@@ -1,0 +1,16 @@
+{
+  "id": "industry-cafe_restaurant-fixture-v1",
+  "industry_id": "cafe_restaurant",
+  "label": "카페·음식점",
+  "feature_ids": [
+    "inquiry-draft",
+    "workflow-status"
+  ],
+  "scenario_ids": [
+    "cafe_restaurant-workflow"
+  ],
+  "demo_templates": [
+    "inquiry-triage-v1"
+  ],
+  "fixture_only": true
+}

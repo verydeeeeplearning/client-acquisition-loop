@@ -1,0 +1,16 @@
+{
+  "id": "industry-home_services-fixture-v1",
+  "industry_id": "home_services",
+  "label": "생활 서비스",
+  "feature_ids": [
+    "inquiry-draft",
+    "workflow-status"
+  ],
+  "scenario_ids": [
+    "home_services-workflow"
+  ],
+  "demo_templates": [
+    "booking-v1"
+  ],
+  "fixture_only": true
+}

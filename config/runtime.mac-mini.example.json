@@ -1,0 +1,100 @@
+{
+  "schema_version": "0.3",
+  "configuration_status": "design_example",
+  "deployment_role": "mac_mini_production_worker",
+  "enabled": false,
+  "platform": { "os": "darwin", "architecture": "arm64" },
+  "source": {
+    "distribution": "git",
+    "repository_url": null,
+    "deployment_branch": null,
+    "update_mode": "manual_pull_then_deploy",
+    "pull_strategy": "fast_forward_only",
+    "require_clean_tracked_checkout": true,
+    "activate_on_git_pull": false
+  },
+  "paths": {
+    "checkout": null,
+    "runtime_root": "~/Library/Application Support/ClientAcquisitionLoop",
+    "releases_subdir": "releases",
+    "staging_subdir": "staging",
+    "active_pointer": "current",
+    "host_config": "config/host.production.json",
+    "campaign_config": "config/campaign.production.json",
+    "secrets_file": "secrets/runtime.env",
+    "logs_subdir": "logs",
+    "temporary_artifacts_subdir": "tmp"
+  },
+  "dependencies": {
+    "node_major": 24,
+    "node_exact_version": null,
+    "npm_exact_version": null,
+    "install_command": "npm ci",
+    "install_on_target_platform": true,
+    "copy_node_modules_between_hosts": false,
+    "browser_version_source": "package-lock.json",
+    "font_manifest_version": null
+  },
+  "hermes": {
+    "profile_name": "client-acquisition",
+    "required_version": null,
+    "update_with_application": false,
+    "reuse_or_create_profile": false,
+    "preserve_existing_user_configuration": true,
+    "schedule_namespace": "client-acquisition",
+    "schedule_sync_mode": "idempotent_owned_jobs_only",
+    "live_schedule_owner": "mac_mini",
+    "business_tasks_run_as": "durable_commands_and_role_agents"
+  },
+  "services": {
+    "supervisor": "launchd",
+    "session_mode": "user_login_session",
+    "worker_label": "local.clientacquisition.worker",
+    "restart_on_failure": true,
+    "explicit_supervisor_handoff": true,
+    "resolve_active_release_once_at_process_start": true,
+    "hermes_registration": "official_profile_gateway_service",
+    "public_inbound_port_required": false
+  },
+  "cloud": {
+    "web_adapter_module": null,
+    "database": "managed_postgresql",
+    "database_connection": "secret_reference",
+    "object_storage": "managed_private_objects",
+    "web_and_webhook_host": "vercel",
+    "webhook_direct_to_durable_inbox": true,
+    "vercel_production_promotion": "coordinated_with_application_release",
+    "preview_uses_production_credentials": false
+  },
+  "deployment": {
+    "immutable_release_per_git_sha": true,
+    "reuse_validated_finalized_release": true,
+    "prepare_in_unique_staging_directory": true,
+    "persistent_deployment_ledger": true,
+    "reconcile_incomplete_before_new_deployment": true,
+    "recover_incomplete_via_reconciliation": true,
+    "keep_deployment_pause_until_state_verified": true,
+    "build_before_drain": true,
+    "drain_timeout_seconds": 900,
+    "on_drain_timeout": "abort_activation_and_restore_prior_controls",
+    "migration_strategy": "expand_then_contract",
+    "require_job_and_api_compatibility": true,
+    "rollback_database_automatically": false,
+    "rollback_preserves_runtime_and_delivery_history": true,
+    "keep_recent_releases": 3,
+    "never_delete_referenced_release": true,
+    "restore_only_deployment_owned_pause": true
+  },
+  "development": {
+    "default_mode": "fixture",
+    "production_credentials_allowed": false,
+    "live_schedules_allowed": false,
+    "database_environment": "development_or_test"
+  },
+  "readiness": {
+    "require_reboot_and_login_recovery_test": true,
+    "require_sleep_and_network_recovery_test": true,
+    "require_mac_pdf_and_browser_smoke_test": true,
+    "require_rollback_drill": true
+  }
+}

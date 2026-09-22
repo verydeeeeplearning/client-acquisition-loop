@@ -1,0 +1,17 @@
+{
+  "name": "orchard-proposal-harness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Two URLs to a source-grounded, branded, three-body-slide proposal",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "setup": "playwright install chromium",
+    "generate": "node --env-file-if-exists=.env src/cli.mjs generate",
+    "collect": "node --env-file-if-exists=.env src/cli.mjs collect",
+    "demo": "node --env-file-if-exists=.env src/cli.mjs demo",
+    "test": "node --test tests/*.test.mjs",
+    "qa": "node --env-file-if-exists=.env src/cli.mjs qa"
+  },
+  "dependencies": { "playwright": "1.62.1" }
+}

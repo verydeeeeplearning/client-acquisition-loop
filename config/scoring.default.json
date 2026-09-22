@@ -1,0 +1,16 @@
+{
+  "id": "smb-service-fit",
+  "version": "draft-v1",
+  "draft": true,
+  "weights": {"service_fit":35,"workflow_burden":25,"digital_gap":15,"operational_complexity":10,"business_scale":10,"change_trigger":5},
+  "thresholds": {"grades":{"A":75,"B":60,"C":40},"min_coverage":0.6,"min_classification_confidence":0.7,"min_candidate_score":60,"min_service_fit":3},
+  "numeric_bands": {},
+  "rubrics": {
+    "service_fit":{"label":"서비스 적합성","description":"승인된 released/configurable 기능과 관측 업무의 대응 정도. 업종 pack 유무는 점수에서 제외한다.","anchors":["관측 요구가 승인 기능과 맞지 않음","주변 업무 하나에만 제한적 대응","주요 요구 일부에 대응","핵심 업무 한 흐름에 대응","핵심 업무 여러 흐름에 대응","확인된 핵심 요구 전반에 직접 대응"]},
+    "workflow_burden":{"label":"업무 부담","description":"확인된 반복·수작업·누락 부담. 웹상 언급 부재는 null.","anchors":["부담 없음이 확인됨","간헐적 단일 수작업","정기적 반복 처리","일상적 반복·다단계 처리","여러 담당자의 반복 인계 부담","반복 인계와 누락·지연 영향이 명시적으로 확인됨"]},
+    "digital_gap":{"label":"디지털 업무 간극","description":"실제 확인된 업무 도구와 요구의 간극. 웹사이트 유무로 추정하지 않는다.","anchors":["요구를 충족하는 통합 처리 확인","사소한 도구 간 불편","일부 수동 전사 필요","여러 도구 간 수동 연결 필요","핵심 업무의 수동·분절 처리가 확인됨","핵심 처리 전반의 분절과 누락 영향이 확인됨"]},
+    "operational_complexity":{"label":"운영 복잡성","description":"출처로 확인된 역할·인계·다점포 업무. 숫자 기준은 optional numeric_bands로 명시한다.","anchors":["단일 역할·단일 단계","한 역할의 여러 단계","복수 역할 또는 지점","복수 역할의 인계 흐름","복수 지점·역할의 상호 의존","복수 지점·역할·예외 처리가 함께 확인됨"]},
+    "business_scale":{"label":"사업 규모","description":"보고된 점포·직원 수와 실제 제품의 목표 규모 대응. 근거 또는 규모 기준이 없으면 null. numeric_bands 설정을 권장한다.","anchors":["명시된 목표 규모 밖","목표 규모의 매우 낮은 범위","목표 규모의 낮은 범위","목표 규모의 중간 범위","목표 규모의 높은 범위","명시된 우선 규모에 정확히 부합"]},
+    "change_trigger":{"label":"변화 계기","description":"출처가 있는 확장·업무 변경·도입 시점. 언급 없음은 null.","anchors":["변경 계획 없음이 명시됨","시점 없는 장기 검토","명시적 변경 관심","구체적 업무 변경 계획","시점이 있는 변경·확장 계획","현재 진행 중인 관련 도입·변경 요구"]}
+  }
+}

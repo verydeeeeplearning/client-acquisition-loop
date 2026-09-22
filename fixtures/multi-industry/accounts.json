@@ -1,0 +1,64 @@
+[
+  {
+    "id": "smb-beauty_wellness",
+    "name": "가상 뷰티·웰니스 사업체",
+    "industry_id": "beauty_wellness",
+    "website": "https://smb-0.example.com/",
+    "email": "contact@smb-0.example.com",
+    "store_count": 2,
+    "identity_verified": true,
+    "brands": []
+  },
+  {
+    "id": "smb-cafe_restaurant",
+    "name": "가상 카페·음식점 사업체",
+    "industry_id": "cafe_restaurant",
+    "website": "https://smb-1.example.com/",
+    "email": "contact@smb-1.example.com",
+    "store_count": 3,
+    "identity_verified": true,
+    "brands": []
+  },
+  {
+    "id": "smb-education",
+    "name": "가상 교육 사업체",
+    "industry_id": "education",
+    "website": "https://smb-2.example.com/",
+    "email": "contact@smb-2.example.com",
+    "store_count": 4,
+    "identity_verified": true,
+    "brands": []
+  },
+  {
+    "id": "smb-home_services",
+    "name": "가상 생활 서비스 사업체",
+    "industry_id": "home_services",
+    "website": "https://smb-3.example.com/",
+    "email": "contact@smb-3.example.com",
+    "store_count": 5,
+    "identity_verified": true,
+    "brands": []
+  },
+  {
+    "id": "smb-suppressed",
+    "name": "가상 연락거부 업체",
+    "industry_id": "beauty_wellness",
+    "website": "https://smb-0.example.com/",
+    "email": "contact@smb-0.example.com",
+    "store_count": 2,
+    "identity_verified": true,
+    "brands": [],
+    "suppressed": true,
+    "suppression_reason": "fixture_contact_opt_out"
+  },
+  {
+    "id": "smb-unsupported",
+    "name": "가상 미지원 업체",
+    "industry_id": "unsupported",
+    "website": "https://smb-0.example.com/",
+    "email": "contact@smb-0.example.com",
+    "store_count": 2,
+    "identity_verified": true,
+    "brands": []
+  }
+]

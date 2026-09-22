@@ -1,0 +1,16 @@
+{
+  "id": "industry-beauty_wellness-fixture-v1",
+  "industry_id": "beauty_wellness",
+  "label": "뷰티·웰니스",
+  "feature_ids": [
+    "inquiry-draft",
+    "workflow-status"
+  ],
+  "scenario_ids": [
+    "beauty_wellness-workflow"
+  ],
+  "demo_templates": [
+    "booking-v1"
+  ],
+  "fixture_only": true
+}

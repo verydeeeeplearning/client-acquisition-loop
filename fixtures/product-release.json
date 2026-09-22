@@ -1,0 +1,15 @@
+{
+  "id": "product-fitness-fixture-v1",
+  "product_id": "synthetic-workflow",
+  "title": "가상 PT 후속 관리",
+  "fixture_only": true,
+  "approved_at": "2026-09-01T00:00:00.000Z",
+  "features": [
+    {"id":"followup-draft","title":"가상 후속 초안","description":"선택한 가상 회원의 후속 안내 초안을 준비합니다. 실제 메시지는 전송하지 않습니다.","status":"released","evidence":[]},
+    {"id":"followup-status","title":"가상 처리 상태","description":"초안 준비와 가상 처리 완료 상태를 브라우저에서 확인하고 초기화합니다.","status":"released","evidence":[]},
+    {"id":"live-integration","title":"실제 회원 시스템 연동","description":"실제 회원 시스템과의 연결은 별도 범위 합의와 구축 검증이 필요합니다.","status":"custom_build","evidence":[]}
+  ],
+  "scenarios": [{"id":"pt-followup","demo_template":"fitness-pt-followup-v1","title":"PT 체험 후속 관리","pain":"체험 이후 다음 행동을 담당자 간에 일관되게 확인할 필요가 있을 수 있습니다.","feature_ids":["followup-draft","followup-status"],"steps":["가상 회원 선택","후속 초안 준비","가상 처리 완료 확인","체험 초기화"]}],
+  "material":{"id":"material-fitness-fixture-v1","layout_version":"cal-korean-v1","accent":"#175b48"},
+  "industry_packs":{"fitness":{"id":"industry-fitness-fixture-v1","feature_ids":["followup-draft","followup-status","live-integration"],"scenario_ids":["pt-followup"]}}
+}

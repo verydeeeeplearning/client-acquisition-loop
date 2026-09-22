@@ -1,0 +1,8 @@
+[
+  {"id":"hq-alpine","name":"가상 알파인 피트니스 본사","industry_id":"fitness","website":"https://alpine.example.com/","email":"contact@alpine.example.com","store_count":12,"identity_verified":true,"brands":[{"id":"brand-alpine-a","name":"가상 알파인 PT"}]},
+  {"id":"hq-harbor","name":"가상 하버 피트니스 본사","industry_id":"fitness","website":"https://harbor.example.com/","email":"contact@harbor.example.com","store_count":8,"identity_verified":true,"brands":[{"id":"brand-harbor-a","name":"가상 하버 피트니스"}]},
+  {"id":"hq-muted","name":"가상 연락거부 본사","industry_id":"fitness","website":"https://muted.example.com/","email":"contact@muted.example.com","store_count":10,"identity_verified":true,"suppressed":true,"suppression_reason":"fixture_contact_opt_out","brands":[]},
+  {"id":"hq-unknown","name":"가상 신원미확인 본사","industry_id":"fitness","website":"https://unknown.example.com/","email":"contact@unknown.example.com","store_count":null,"identity_verified":false,"brands":[]},
+  {"id":"hq-retail","name":"가상 소매 본사","industry_id":"retail","website":"https://retail.example.com/","email":"contact@retail.example.com","store_count":20,"identity_verified":true,"brands":[]},
+  {"id":"hq-alpine","name":"가상 알파인 피트니스 본사","industry_id":"fitness","website":"https://alpine.example.com/","email":"contact@alpine.example.com","store_count":12,"identity_verified":true,"brands":[{"id":"brand-alpine-b","name":"가상 알파인 스튜디오"}]}
+]

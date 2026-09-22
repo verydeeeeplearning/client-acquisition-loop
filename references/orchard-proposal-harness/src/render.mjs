@@ -1,0 +1,45 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { root, esc, json } from './core.mjs';
+
+function hue(hex) {
+  const [r,g,b]=hex.match(/\w\w/g).map(x=>parseInt(x,16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  return !d?145:((max===r?(g-b)/d+(g<b?6:0):max===g?(b-r)/d+2:(r-g)/d+4)*60);
+}
+export function theme(css,brand) {
+  const accent=brand.pages.flatMap(p=>p.colors||[]).find(c=>/^#[0-9a-f]{6}$/i.test(c.color))?.color||'#285b46';
+  const h=hue(accent);
+  css=css.replace(/#([a-f\d]{6})([a-f\d]{2})?\b/gi,(whole,hex,alpha)=>{
+    const [r,g,b]=hex.match(/../g).map(x=>parseInt(x,16)/255);
+    if(g<r*.95||g<b) return whole;
+    const l=(Math.max(r,g,b)+Math.min(r,g,b))/2;
+    const d=Math.max(r,g,b)-Math.min(r,g,b);
+    const s=d?Math.min(48,100*d/(1-Math.abs(2*l-1))):0;
+    return `hsl(${h.toFixed(1)} ${s.toFixed(1)}% ${(l*100).toFixed(1)}%${alpha?` / ${(parseInt(alpha,16)/255).toFixed(3)}`:''})`;
+  });
+  const font=brand.pages[0]?.font||'';
+  if(/(?:^|[,\s"'])serif(?:[,\s"']|$)|명조|batang|georgia|times/i.test(font))css+='\n.title,.cover h1{font-family:"AppleMyungjo","Batang",serif}';
+  return {css,accent};
+}
+const txt=v=>esc(v).replace(/\n/g,'<br>');
+const labels={observed:'확인 사실',proposal:'적용 제안',hypothesis:'검토 가설'};
+const mark=c=>`<span class="claim-type">${labels[c.kind]}</span> ${txt(c.text)}`;
+function foot(n,note) {return `<footer class="slide-foot"><span>${esc(note)}</span><span class="page-mark">Orchardlabs <b>${String(n).padStart(2,'0')}</b></span></footer>`;}
+const top=(n,name)=>`<div class="slide-top"><span>${String(n).padStart(2,'0')} / ORCHARDLABS</span><span class="section-name">${esc(name)}</span></div>`;
+function imageAsset(brand,kind) {const a=brand.assets.find(a=>a.kind===kind);return a&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(a.data)?a.data:null;}
+export async function render(plan,brand,out) {
+  const skin=theme(await fs.readFile(path.join(root,'templates/deck.css'),'utf8'),brand);
+  const script=await fs.readFile(path.join(root,'templates/player.js'),'utf8');
+  const photo=imageAsset(brand,'photo'),logo=imageAsset(brand,'logo');
+  const css=skin.css+`\n.claim-type{font-size:.75em;opacity:.6;font-weight:400}.problem .heading-block .title,.retention .heading-block .title{max-width:57cqw}.cover-content{max-width:60%}.cover.no-photo .cover-content{max-width:85%}.detail-panel li{font-size:15px;line-height:1.8;margin:16px 0}.title,.cover h1{overflow-wrap:anywhere}.branch h3,.branch p{word-break:keep-all;overflow-wrap:anywhere}.cover h1{font-size:4.4cqw}.source-sheet{min-height:10cqw}.branch-list-3{grid-template-columns:repeat(3,1fr)}@media(max-width:760px){.problem .heading-block .title,.retention .heading-block .title,.cover-content{max-width:100%}.cover h1{font-size:40px}.branch-list-3{grid-template-columns:1fr}.branch-list-3 .branch{min-height:110px;border-right:0}.branch-list-3 .branch:nth-child(n+2){border-top:1px solid #aaa}.retention{padding-bottom:65px}.detail-panel li{font-size:13px}}`;
+  const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>${esc(plan.customer)} · Orchardlabs 제안 초안</title><style>${css}</style></head><body>
+<div class="app"><header class="toolbar"><div><span class="wordmark"><i class="orchard-mark"></i>Orchardlabs</span><span class="toolbar-meta">${esc(plan.customer)} · 검토용 초안</span></div><div class="actions"><button class="utility" id="print">PDF / 인쇄</button><button class="utility" id="fullscreen">전체 화면</button></div></header><main class="stage-wrap"><div class="deck" id="deck">
+<section class="slide cover ${photo?'':'no-photo'} active" id="slide-1" aria-label="1 / 4: 제안 표지">${photo?`<img class="cover-photo" src="${photo}" alt="${esc(plan.customer)} 웹사이트에서 수집한 브랜드 이미지">`:''}${top(0,'TAILORED PROPOSAL')}<div class="cover-content"><p class="eyebrow">${esc(plan.customer)} 맞춤 제안</p><h1>${txt(plan.cover.title)}</h1><p class="lede">${txt(plan.cover.subtitle)}</p></div><div class="cover-footer"><div class="cover-client">${logo?`<img class="cover-logo" src="${logo}" alt="${esc(plan.customer)} 로고">`:''}<div>${esc(plan.customer)}<span>Orchardlabs · 맞춤 적용 검토</span></div></div><span class="cover-note">DISCUSSION DRAFT</span></div></section>
+<section class="slide problem" id="slide-2" aria-label="2 / 4: 확인할 일" hidden>${top(1,'확인할 일')}<div class="heading-block"><h2 class="title">${txt(plan.problem.title)}</h2><p class="lede">${txt(plan.problem.context)}</p></div><div class="problem-flow"><div class="source-stack">${plan.problem.signals.map((c,i)=>`<div class="source-sheet"><div class="sheet-head">업무 단서 ${i+1}<span>${labels[c.kind]}</span></div><p class="lede">${txt(c.text)}</p><p class="sheet-note">현재 자료와 함께 확인합니다.</p></div>`).join('')}</div><div class="flow-connector" aria-hidden="true">→</div><div class="focus-area"><div class="focus-label">먼저 판단할 업무</div>${plan.problem.priorities.map((c,i)=>`<div class="focus-line"><span class="mini-num">0${i+1}</span><div>${mark(c)}</div></div>`).join('')}<p>현재 운영 방식과 자료를 확인한 뒤<br>첫 적용 범위를 정합니다.</p></div></div><p class="problem-takeaway"><span>자료를 모으는 다음 단계, 판단할 일이 보이도록.</span></p>${foot(1,'공개 자료 기반의 검토 초안 · 내부 업무는 현장 확인이 필요합니다.')}</section>
+<section class="slide retention" id="slide-3" aria-label="3 / 4: 구체적인 적용 장면" hidden>${top(2,'맞춤 적용 제안')}<div class="heading-block"><h2 class="title">${txt(plan.insight.title)}</h2><p class="lede">${txt(plan.insight.context)}</p></div><div class="journey"><div class="journey-root"><span>${esc(plan.insight.root)}</span><span>자료 확인 후 기준 합의</span></div><div class="branches branch-list-${plan.insight.branches.length}">${plan.insight.branches.map((x,i)=>`<div class="branch"><div class="branch-num">0${i+1} / CHECK</div><h3>${txt(x.title)}</h3><p>${txt(x.body)}</p></div>`).join('')}</div></div><div class="retention-band"><strong>다음 업무까지.</strong><span>${mark(plan.insight.takeaway)}</span></div>${foot(2,'예시 분류이며 연동·구현 범위와 예외 처리는 협의 후 확정합니다.')}</section>
+<section class="slide invitation" id="slide-4" aria-label="4 / 4: 상세 적용안" hidden>${top(3,'첫 적용 범위')}<div class="invitation-main"><div><h2 class="title">${txt(plan.action.title)}</h2><p class="lede">${txt(plan.action.body)}</p><button class="cta" id="open-details" aria-haspopup="dialog">${esc(plan.action.cta)} <span aria-hidden="true">→</span></button><p class="cta-note">검토 업무 · 필요한 자료 · 구축 범위</p></div><div class="document-preview"><div class="document-kicker">ORCHARDLABS / APPLICATION BRIEF</div><h3>${esc(plan.customer)}<br>운영 적용안</h3>${plan.action.topics.map((t,i)=>`<div class="preview-row"><span>0${i+1}</span>${esc(t)}</div>`).join('')}<div class="preview-bottom"><span>맞춤 구축 협의 초안</span><span>OPEN TO EXPLORE ↗</span></div></div></div>${foot(3,'도입 기간·비용·효과를 확약하지 않습니다. 자료 확인 후 협의합니다.')}</section>
+</div></main><nav class="controls" aria-label="슬라이드 이동"><div class="step-links">${['제안','확인할 일','적용 장면','적용안'].map((s,i)=>`<button class="step-link" data-slide="${i}"><span class="step-number">0${i}</span>${s}</button>`).join('')}</div><div class="pager"><span class="keyboard-hint">← → 키로 넘겨보세요</span><span class="counter"><strong id="current-page">01</strong> / 04</span><button class="arrow" id="prev" aria-label="이전 슬라이드">‹</button><button class="arrow" id="next" aria-label="다음 슬라이드">›</button></div></nav></div>
+<div class="sr-only" id="announcement" aria-live="polite"></div><div class="toast" id="toast" hidden></div>
+<dialog id="details" aria-labelledby="detail-title"><div class="detail-head"><div><p class="detail-eyebrow">ORCHARDLABS · APPLICATION BRIEF</p><h2 id="detail-title">${esc(plan.customer)} 운영 적용안</h2></div><button class="close" id="close-details" aria-label="상세 적용안 닫기">×</button></div><div class="detail-tabs" role="tablist" aria-label="적용안 주제">${plan.details.map((d,i)=>`<button class="detail-tab" id="tab-${i}" role="tab" aria-selected="${i===0}" aria-controls="panel-${i}" tabindex="${i===0?0:-1}">${esc(d.title)}</button>`).join('')}</div><div class="detail-body">${plan.details.map((d,i)=>`<section class="detail-panel" id="panel-${i}" role="tabpanel" aria-labelledby="tab-${i}" tabindex="0" ${i?'hidden':''}><span class="detail-status">맞춤 적용 검토</span><h3>${txt(d.heading)}</h3><p class="detail-intro">${txt(d.body)}</p><ul>${d.items.map(c=>`<li>${mark(c)}</li>`).join('')}</ul><p class="detail-note">${txt(d.caveat)}</p></section>`).join('')}</div><div class="detail-footer"><span>공개 자료 기반 제안 · 자료 확인 후 범위 확정</span><span>Orchardlabs</span></div></dialog><script>${script}</script></body></html>`;
+  await fs.writeFile(path.join(out,'proposal.html'),html);await json(path.join(out,'theme.json'),{accent:skin.accent,tone:plan.tone,reason:plan.brand_reason,font:brand.pages[0]?.font,photo:!!photo,logo:!!logo});return html;
+}

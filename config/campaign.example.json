@@ -1,0 +1,161 @@
+{
+  "schema_version": "0.4",
+  "configuration_status": "design_example",
+  "campaign_id": "smb-acquisition",
+  "enabled": false,
+  "mode": "dry_run",
+  "timezone": "Asia/Seoul",
+  "schedule_owner": "hermes",
+  "discovery": { "sources": [] },
+  "monthly_research": {
+    "enabled": true,
+    "max_accounts": 200,
+    "max_age_days": 45,
+    "category_sample_size": 8,
+    "lease_seconds": 300
+  },
+  "schedules": {
+    "weekly_acquisition": { "weekday": "MON", "local_time": "01:00" },
+    "monthly_research": { "day": 1, "local_time": "00:10" },
+    "reconciliation_interval_minutes": 5,
+    "inbox_reconciliation_interval_minutes": 5,
+    "feedback_aggregate": { "weekday": "FRI", "local_time": "18:30" },
+    "material_improvement": { "weekday": "SAT", "local_time": "02:00" },
+    "weekly_report": { "weekday": "MON", "local_time": "09:00" }
+  },
+  "audience": {
+    "industry_ids": [],
+    "country": "KR",
+    "account_unit": "business_entity",
+    "allocation": "balanced",
+    "category_limits": {},
+    "max_new_accounts_per_week": 40,
+    "max_active_contacts_per_account": 1,
+    "require_current_official_identity": true,
+    "company_evidence_ttl_days": 7,
+    "ranking_policy_version": null
+  },
+  "releases": {
+    "product_release_id": null,
+    "industry_pack_release_ids": {},
+    "industry_pack_files": [],
+    "material_selection": {
+      "mode": "active_compatible",
+      "channel": "production",
+      "pinned_release_ids": {}
+    },
+    "freeze_versions_at_batch_creation": true,
+    "reuse_unchanged_assets": true,
+    "summary_total_pages": 3,
+    "catalogue_target_pages": 10,
+    "catalogue_min_pages": 8,
+    "catalogue_max_pages": 12,
+    "demo_mode": "versioned_template_with_synthetic_data",
+    "free_form_product_claims": false
+  },
+  "models": {
+    "primary_generation_model": null,
+    "primary_generation_provider": null,
+    "jev_provider": "typesafe_direct",
+    "jev_model": "jev-1.13.0",
+    "jev_rollout": "shadow",
+    "decision_policy_version": null,
+    "decision_thresholds": { "scenario": null },
+    "decision_pricing": null,
+    "low_confidence_action": "strong_model_then_hold",
+    "allow_jev_to_authorize_sending": false
+  },
+  "agents": {
+    "enabled": true,
+    "workflow_version": "smb-acquisition-v1",
+    "roles": {
+      "research": {}, "strategy": {}, "proposal": {},
+      "review": {}, "outreach": {}, "feedback": {},
+      "lead_assessment": {}, "category_brainstorm": {}
+    }
+  },
+  "runtime": {
+    "worker_concurrency": 3,
+    "browser_concurrency": 2,
+    "send_concurrency": 1,
+    "job_lease_seconds": 300,
+    "heartbeat_seconds": 30,
+    "transient_max_attempts": 3,
+    "retry_backoff_seconds": [60, 300],
+    "max_content_repairs": 2,
+    "company_job_expiry_hours": 72,
+    "catch_up_policy": "create_latest_missing_period_only"
+  },
+  "delivery": {
+    "channel": "email",
+    "provider": null,
+    "sender_identity_id": null,
+    "channel_policy_version": null,
+    "eligibility_registry_path": null,
+    "holiday_calendar_version": null,
+    "allowed_weekdays": ["MON", "TUE", "WED", "THU", "FRI"],
+    "local_window_start": "10:00",
+    "local_window_end": "17:00",
+    "max_messages_per_day": 10,
+    "reserve_capacity_before_provider_call": true,
+    "hold_reservations_while_send_unknown": true,
+    "max_inbox_verification_age_minutes": 15,
+    "first_send_max_calendar_days_after_batch": 7,
+    "max_touches_per_account_per_campaign": 2,
+    "min_business_days_between_touches": 7,
+    "new_campaign_cooldown_days": 30,
+    "follow_up_max_calendar_days_after_first_send": 21,
+    "stop_on_any_correlated_reply": true,
+    "recheck_eligibility_before_every_send": true,
+    "uncertain_send_action": "reconcile_without_blind_resend",
+    "instagram_mode": "eligible_existing_conversation_only"
+  },
+  "publication": {
+    "target": "local",
+    "enabled": false,
+    "default_visibility": "private",
+    "allow_public_pack_in_dry_run": false
+  },
+  "quality": {
+    "policy_version": null,
+    "require_feature_and_fact_ids": true,
+    "require_summary_catalogue_demo_consistency": true,
+    "require_live_link_and_pdf_link_checks": true,
+    "require_demo_smoke_test": true,
+    "require_approved_brand_assets_or_text_fallback": true,
+    "allow_per_customer_manual_approval_gate": false
+  },
+  "improvement": {
+    "generate_candidates_automatically": true,
+    "auto_promote_within_released_policy": true,
+    "experiment_policy_version": null,
+    "allowed_change_types": ["approved_copy_variant", "layout_token", "scenario_order"],
+    "forbidden_change_types": ["new_product_claim", "price", "guaranteed_outcome", "new_capability"],
+    "randomization_unit": "business_entity",
+    "outcome_window_days": 14,
+    "max_concurrent_experiments_per_industry": 1,
+    "missing_policy_or_insufficient_evidence_action": "retain_current_release"
+  },
+  "budgets": {
+    "currency": "USD",
+    "max_batch_ai_spend": null,
+    "max_account_ai_spend": null,
+    "max_monthly_variable_spend": null,
+    "max_generation_call_reservation": null,
+    "max_decision_call_reservation": null,
+    "max_improvement_ai_spend": null,
+    "max_research_ai_spend": null,
+    "max_research_account_ai_spend": null,
+    "cost_bound_evidence_ref": null,
+    "limits_include_retries": true,
+    "missing_budget_action": "block_paid_execution"
+  },
+  "operations": {
+    "notification_destination": null,
+    "notify_on": ["batch_complete", "system_failure", "budget_exhausted", "attention_required"],
+    "quiet_when_unchanged": true,
+    "max_batch_duration_hours_target": 6,
+    "retention_policy_version": null,
+    "live_readiness_profile_id": null
+  }
+}

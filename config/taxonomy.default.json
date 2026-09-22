@@ -1,0 +1,13 @@
+{
+  "id":"smb-industries",
+  "version":"v1",
+  "categories":[
+    {"id":"beauty_wellness","label":"뷰티·웰니스","aliases":["미용실","뷰티","beauty","wellness"],"source_codes":[]},
+    {"id":"cafe_restaurant","label":"카페·음식점","aliases":["카페","음식점","cafe","restaurant"],"source_codes":[]},
+    {"id":"education","label":"교육","aliases":["학원","교육","education"],"source_codes":[]},
+    {"id":"home_services","label":"생활 서비스","aliases":["청소","수리","home services"],"source_codes":[]},
+    {"id":"fitness","label":"피트니스","aliases":["헬스장","피트니스","fitness"],"source_codes":[]},
+    {"id":"retail","label":"소매","aliases":["소매","retail"],"source_codes":[]},
+    {"id":"professional_services","label":"전문 서비스","aliases":["전문 서비스","professional services"],"source_codes":[]}
+  ]
+}

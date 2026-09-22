@@ -1,0 +1,115 @@
+# SMB 고객확보 Agentic Workflow
+
+기존 Hermes Agent가 설치된 Apple Silicon Mac mini에서 실행하는 **화면 없는 배치 워크플로**입니다. 업종별 SMB를 발굴·정리하고, 역할별 에이전트가 조사·전략·제안·메일·피드백을 처리합니다. Node 워커와 PostgreSQL은 실행 상태, 재시도, 비용 예약과 발송 이력을 보존합니다.
+
+**Git은 설치와 코드 업데이트에만 사용합니다. 정상 배치는 설치된 릴리스를 반복 실행하며 git pull, 재설치, 웹 화면 조작을 하지 않습니다.** 고객에게 전달하는 웹 데모·PDF는 워크플로의 산출물입니다.
+
+## 실행 구조
+
+```mermaid
+flowchart LR
+  M[Hermes 월간 예약] --> C[다업종 SMB 수집 · 분류]
+  C --> SC[근거별 적합도 점수 · 정렬]
+  SC --> PP[업종별 Pain Point 가설 · 확인 질문]
+  PP --> DB[(월간 조사 스냅샷)]
+  H[Hermes 주간 예약] --> Q[주간 배치 명령]
+  DB --> D[점수 · 업종 한도로 선정]
+  Q --> D
+  D --> R[Research Agent]
+  R --> S[Strategy Agent + JEV]
+  S --> P[Proposal Agent]
+  P --> V[Review Agent]
+  V -->|수정 지시| P
+  V --> O[Outreach Agent + Review]
+  O --> A[3장 요약 · 10장 카탈로그 · 업무 데모]
+  A --> E[발송 자격 · Outbox · Resend]
+  E --> F[회신 · 수신거부 · 성과]
+  F --> L[Feedback Agent · 후보 실험]
+  L -->|검증한 변경을 다음 배치에 적용| Q
+```
+
+연락 중지·발송 한도·예산·배포 상태는 코드와 DB가 검사합니다. AI 출력은 근거/기능/시나리오 ID로 검사하며 제품의 새 약속이나 연락 권한을 만들 수 없습니다. 작성·검토는 설정한 수정 횟수까지만 반복합니다. 정상 고객별 재승인은 없습니다.
+
+## Mac mini 최초 설치
+
+Node 24가 필요합니다. 이 작업에서는 24.21.0으로 검증했습니다. 기존 Hermes 프로필과 인증은 그대로 사용합니다.
+
+```sh
+git clone https://github.com/verydeeeeplearning/client-acquisition-loop.git
+cd client-acquisition-loop
+node scripts/mac/bootstrap.mjs --profile <EXISTING_HERMES_PROFILE> --apply
+npm ci --ignore-scripts
+```
+
+bootstrap이 체크아웃 밖에 `host.production.json`, 비활성 `campaign.production.json`, `runtime.env.example`을 만듭니다. 기존 파일과 Hermes 프로필은 덮어쓰지 않습니다. 실제 제품/업종 팩, 수집원, 발송 정책, 모델·예산, PostgreSQL URL과 필요한 공급자 값을 한 번 설정합니다.
+
+```sh
+npm run install:mac -- --config /absolute/host.production.json --apply
+npm run doctor:mac -- --config /absolute/host.production.json
+npm run schedules-on:mac -- --config /absolute/host.production.json --apply
+```
+
+설치는 DB migration → 제품/캠페인 등록 → 준비도 검사 → 커밋별 릴리스 검증 → launchd 워커 → Hermes 스킬·예약 등록으로 진행합니다. 예약을 활성화하면 이후 배치는 자동으로 돌아갑니다. 기존 Hermes gateway가 해당 프로필의 예약을 처리해야 합니다. launchd는 운영 계정 로그인 세션에서 실행됩니다.
+
+실행 절차와 설정 항목은 [Mac 설치·운영 설명서](docs/runbooks/mac-mini.md)와 [워크플로 설정](docs/runbooks/agentic-workflow.ko.md)에 있습니다.
+
+## 일상 운영 — Git 작업 없음
+
+```sh
+npm run status:mac -- --config /absolute/host.production.json
+npm run logs:mac -- --config /absolute/host.production.json
+npm run pause:mac -- --config /absolute/host.production.json --apply
+npm run resume:mac -- --config /absolute/host.production.json --apply
+```
+
+Hermes에는 `client-acquisition-loop` 스킬이 설치됩니다. 월간 조사, 점수 조회·재계산, 현재 배치 실행, 상태 확인, 실행 이력, 중지·재개를 요청하면 설치된 프로필 스크립트를 호출합니다. 예약은 월간 조사, 주간 획득, 주기적 대조, 피드백·개선, 주간 보고와 배포 복구를 담당합니다.
+
+코드가 바뀔 때만 아래 명령을 사용합니다. 설정과 비밀값, DB와 생성 자료는 유지합니다.
+
+```sh
+npm run update:mac -- --config /absolute/host.production.json --apply
+# 이미 별도로 pull했다면:
+npm run deploy:mac -- --config /absolute/host.production.json --apply
+```
+
+## 다양한 업종
+
+월간 조사는 매월 1일 00:10 KST에 실행하며, 같은 달 재실행은 저장된 수집·평가 결과를 재사용합니다. 주간 배치는 그 달의 점수와 Pain Point 문서를 고정해 가져옵니다. 월간 예약을 놓쳤다면 첫 주간 실행이 해당 월 조사부터 보완합니다. 업체별 제안 작성 직전에는 기존 정책에 따라 공식 사이트 근거의 유효성을 다시 확인합니다.
+
+조사 분류표에는 미용·웰니스, 카페·식음료, 교육, 생활서비스, 피트니스, 소매, 전문서비스가 있습니다. [점수 정책](config/scoring.default.json)은 서비스 적합성 35, 업무 부담 25, 디지털 간극 15, 운영 복잡성 10, 사업 규모 10, 변화 계기 5의 초안입니다. 자료가 없으면 미확인으로 남기고, 가중치 변경은 새 수집·모델 호출 없이 재계산합니다. [월간 조사 설정·운영](docs/monthly-research-v0.4.md)에 파라미터, 수집원 연결, 조회·재점수 명령을 정리했습니다.
+
+업종은 [industry-packs](industry-packs/README.md)의 데이터 계약입니다. 샘플은 미용·웰니스, 카페·식음료, 교육, 생활서비스이며 실제 특정 고객이나 제품을 뜻하지 않습니다. 같은 배치가 여러 업종을 처리하고 업종별 한도와 선정 순서를 적용합니다.
+
+업종 팩에는 문제 가설과 승인된 기능·시나리오, 업무 명칭과 합성 체험 데이터를 연결합니다. 후속 관리·예약·문의 분류 템플릿을 재사용할 수 있어 새 업종마다 실행 엔진을 바꿀 필요가 없습니다. 새로운 상호작용 자체가 필요한 경우에만 템플릿 코드를 추가합니다.
+
+## 개발 PC에서 전체 흐름 검증
+
+```sh
+npm ci --ignore-scripts
+npm run setup:browser
+npm run fixture
+npm run fixture:research
+npm run check
+npm run test:browser
+```
+
+`fixture`는 운영용 웹 서버 없이 실행합니다. 네 업종의 연구·전략·작성·검토·메일·개선 역할을 합성 응답으로 실행하고, 실제 HTML/PDF/데모 생성·QA와 모의 발송·회신 처리를 검증합니다. 외부 모델·메일 API는 호출하지 않습니다. 결과와 역할별 기록은 `runtime/workflow/workflow-report.json`, `runtime/workflow/agent-trace.jsonl`입니다.
+
+`fixture:research`는 합성 업체 9개의 월간 조사·분류·점수·업종별 가설과 주간 선정 연결을 검증합니다. 결과는 `runtime/research/reports/monthly-research.md`와 같은 경로의 JSON입니다. 미확인·업종 충돌·낮은 서비스 적합성·수신거부 사례를 포함하며 실제 업체 조사 결과는 아닙니다.
+
+운영 모드의 같은 단계들은 [versioned role prompts](agents/roles/README.md)를 Hermes CLI의 별도 세션으로 실행합니다. 역할마다 모델/프로필을 지정할 수 있고, JEV는 시나리오·회신의 typed 판단에 사용합니다. 결과·입력 해시·역할·모델·사용량·수정 시도는 DB에 남습니다. 생성 중단 후에는 완료된 결과를 재사용합니다.
+
+웹 미리보기가 필요한 경우에만 `npm run preview`를 사용합니다. 로컬 dry_run은 S3나 공개 웹 배포 없이 Mac에 자료를 만들 수 있습니다. 실제 발송을 하는 live 모드에서는 원래 설계대로 공개 자료 호스트, private 저장소와 웹훅이 필요합니다.
+
+## 검증 범위와 자료
+
+실제 Mac 서비스/예약 등록, Hermes·JEV 과금 호출, 실제 수신자 발송, Vercel 배포와 원격 Git push는 이 Windows 작업 공간에서 수행하지 않았습니다. 운영 계정·승인 제품·정책을 넣은 대상 환경 검증이 필요합니다. 예산 예약은 공급자의 실제 청구 상한과 동일하지 않으며 불확실한 비용은 예약으로 남깁니다.
+
+- [v0.3 구현 검증](docs/implementation-verification-v0.3.md)
+- [v0.4 월간 조사·점수화](docs/monthly-research-v0.4.md) · [점수 정책 해설](docs/scoring-policy.ko.md)
+- [v0.4 구현 검증](docs/implementation-verification-v0.4.md)
+- [Mac 운영 절차](docs/runbooks/mac-mini.md)
+- [에이전트·업종·정책 설정](docs/runbooks/agentic-workflow.ko.md)
+- [전체 설계](docs/system-design-v0.2.md) · [원본 자료와 출처](references/SOURCES.md)
+
+이전 v0.2 문서의 피트니스 단일 템플릿 제한은 v0.3에서 제거했습니다. 원본 Orchard Harness 파일은 reference로 보존하며 변경하지 않습니다.

@@ -1,0 +1,37 @@
+# Dependencies and platform-specific build output
+node_modules/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+.cache/
+.omx/
+.venv/
+venv/
+
+# Host credentials and local overrides
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local.json
+*.local.yaml
+*.local.yml
+secrets/
+*.pem
+*.key
+.hermes/
+.vercel/
+
+# Runtime state lives outside the Git checkout
+runtime/
+runs/
+logs/
+backups/
+*.log
+*.pid
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db

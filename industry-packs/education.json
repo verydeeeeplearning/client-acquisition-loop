@@ -1,0 +1,16 @@
+{
+  "id": "industry-education-fixture-v1",
+  "industry_id": "education",
+  "label": "교육",
+  "feature_ids": [
+    "inquiry-draft",
+    "workflow-status"
+  ],
+  "scenario_ids": [
+    "education-workflow"
+  ],
+  "demo_templates": [
+    "followup-v1"
+  ],
+  "fixture_only": true
+}

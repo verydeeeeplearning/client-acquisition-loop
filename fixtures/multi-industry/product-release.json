@@ -1,0 +1,315 @@
+{
+  "id": "product-smb-fixture-v1",
+  "product_id": "synthetic-workflow",
+  "title": "가상 소상공인 문의·업무 지원",
+  "fixture_only": true,
+  "approved_at": "2026-09-01T00:00:00.000Z",
+  "features": [
+    {
+      "id": "inquiry-draft",
+      "title": "가상 문의 안내 초안",
+      "description": "선택한 합성 요청의 안내 초안을 준비합니다. 실제 전송은 하지 않습니다.",
+      "status": "released",
+      "evidence": []
+    },
+    {
+      "id": "workflow-status",
+      "title": "가상 업무 처리 상태",
+      "description": "초안 준비와 가상 처리 완료 상태를 확인하고 초기화합니다.",
+      "status": "released",
+      "evidence": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "beauty_wellness-workflow",
+      "demo_template": "booking-v1",
+      "title": "방문 예약 확인",
+      "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "steps": [
+        "예약 고객 선택",
+        "방문 예약 확인 초안",
+        "가상 처리 완료",
+        "체험 초기화"
+      ],
+      "demo_data": {
+        "role_noun": "예약 고객",
+        "synthetic_records": [
+          {
+            "id": "A",
+            "label": "가상 예약 고객 A",
+            "detail": "방문 예약 확인 조건을 확인합니다.",
+            "draft": "가상 예약 고객 A: 방문 예약 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "B",
+            "label": "가상 예약 고객 B",
+            "detail": "방문 예약 확인 조건을 확인합니다.",
+            "draft": "가상 예약 고객 B: 방문 예약 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "C",
+            "label": "가상 예약 고객 C",
+            "detail": "방문 예약 확인 조건을 확인합니다.",
+            "draft": "가상 예약 고객 C: 방문 예약 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          }
+        ],
+        "stages": {
+          "initial": "대기",
+          "prepared": "초안 준비 완료",
+          "completed": "가상 처리 완료 · 실제 발송 없음"
+        },
+        "copy": {
+          "select": "예약 고객 선택",
+          "prepare": "방문 예약 확인 초안",
+          "complete": "가상 처리 완료",
+          "reset": "체험 초기화"
+        }
+      }
+    },
+    {
+      "id": "cafe_restaurant-workflow",
+      "demo_template": "inquiry-triage-v1",
+      "title": "단체 이용 문의 분류",
+      "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "steps": [
+        "단체 문의 선택",
+        "단체 이용 문의 분류 초안",
+        "가상 처리 완료",
+        "체험 초기화"
+      ],
+      "demo_data": {
+        "role_noun": "단체 문의",
+        "synthetic_records": [
+          {
+            "id": "A",
+            "label": "가상 단체 문의 A",
+            "detail": "단체 이용 문의 분류 조건을 확인합니다.",
+            "draft": "가상 단체 문의 A: 단체 이용 문의 분류에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "B",
+            "label": "가상 단체 문의 B",
+            "detail": "단체 이용 문의 분류 조건을 확인합니다.",
+            "draft": "가상 단체 문의 B: 단체 이용 문의 분류에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "C",
+            "label": "가상 단체 문의 C",
+            "detail": "단체 이용 문의 분류 조건을 확인합니다.",
+            "draft": "가상 단체 문의 C: 단체 이용 문의 분류에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          }
+        ],
+        "stages": {
+          "initial": "대기",
+          "prepared": "초안 준비 완료",
+          "completed": "가상 처리 완료 · 실제 발송 없음"
+        },
+        "copy": {
+          "select": "단체 문의 선택",
+          "prepare": "단체 이용 문의 분류 초안",
+          "complete": "가상 처리 완료",
+          "reset": "체험 초기화"
+        }
+      }
+    },
+    {
+      "id": "education-workflow",
+      "demo_template": "followup-v1",
+      "title": "수강 상담 후속 확인",
+      "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "steps": [
+        "수강 상담 선택",
+        "수강 상담 후속 확인 초안",
+        "가상 처리 완료",
+        "체험 초기화"
+      ],
+      "demo_data": {
+        "role_noun": "수강 상담",
+        "synthetic_records": [
+          {
+            "id": "A",
+            "label": "가상 수강 상담 A",
+            "detail": "수강 상담 후속 확인 조건을 확인합니다.",
+            "draft": "가상 수강 상담 A: 수강 상담 후속 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "B",
+            "label": "가상 수강 상담 B",
+            "detail": "수강 상담 후속 확인 조건을 확인합니다.",
+            "draft": "가상 수강 상담 B: 수강 상담 후속 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "C",
+            "label": "가상 수강 상담 C",
+            "detail": "수강 상담 후속 확인 조건을 확인합니다.",
+            "draft": "가상 수강 상담 C: 수강 상담 후속 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          }
+        ],
+        "stages": {
+          "initial": "대기",
+          "prepared": "초안 준비 완료",
+          "completed": "가상 처리 완료 · 실제 발송 없음"
+        },
+        "copy": {
+          "select": "수강 상담 선택",
+          "prepare": "수강 상담 후속 확인 초안",
+          "complete": "가상 처리 완료",
+          "reset": "체험 초기화"
+        }
+      }
+    },
+    {
+      "id": "home_services-workflow",
+      "demo_template": "booking-v1",
+      "title": "방문 서비스 일정 확인",
+      "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "steps": [
+        "방문 요청 선택",
+        "방문 서비스 일정 확인 초안",
+        "가상 처리 완료",
+        "체험 초기화"
+      ],
+      "demo_data": {
+        "role_noun": "방문 요청",
+        "synthetic_records": [
+          {
+            "id": "A",
+            "label": "가상 방문 요청 A",
+            "detail": "방문 서비스 일정 확인 조건을 확인합니다.",
+            "draft": "가상 방문 요청 A: 방문 서비스 일정 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "B",
+            "label": "가상 방문 요청 B",
+            "detail": "방문 서비스 일정 확인 조건을 확인합니다.",
+            "draft": "가상 방문 요청 B: 방문 서비스 일정 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          },
+          {
+            "id": "C",
+            "label": "가상 방문 요청 C",
+            "detail": "방문 서비스 일정 확인 조건을 확인합니다.",
+            "draft": "가상 방문 요청 C: 방문 서비스 일정 확인에 필요한 조건을 확인해주세요. (합성 안내 초안)"
+          }
+        ],
+        "stages": {
+          "initial": "대기",
+          "prepared": "초안 준비 완료",
+          "completed": "가상 처리 완료 · 실제 발송 없음"
+        },
+        "copy": {
+          "select": "방문 요청 선택",
+          "prepare": "방문 서비스 일정 확인 초안",
+          "complete": "가상 처리 완료",
+          "reset": "체험 초기화"
+        }
+      }
+    }
+  ],
+  "material": {
+    "id": "material-smb-fixture-v1",
+    "layout_version": "cal-korean-v1",
+    "accent": "#175b48",
+    "variants": [
+      {
+        "id": "clear-next-step",
+        "change_type": "approved_copy_variant",
+        "patch": {
+          "copy_variant": {
+            "summary_label": "다음 행동을 명확하게",
+            "cta_label": "업무 흐름 직접 확인"
+          }
+        }
+      },
+      {
+        "id": "blue-accent",
+        "change_type": "layout_token",
+        "patch": {
+          "accent": "#254d79"
+        }
+      }
+    ]
+  },
+  "industry_packs": {
+    "beauty_wellness": {
+      "id": "industry-beauty_wellness-fixture-v1",
+      "industry_id": "beauty_wellness",
+      "label": "뷰티·웰니스",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "scenario_ids": [
+        "beauty_wellness-workflow"
+      ],
+      "demo_templates": [
+        "booking-v1"
+      ],
+      "fixture_only": true
+    },
+    "cafe_restaurant": {
+      "id": "industry-cafe_restaurant-fixture-v1",
+      "industry_id": "cafe_restaurant",
+      "label": "카페·음식점",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "scenario_ids": [
+        "cafe_restaurant-workflow"
+      ],
+      "demo_templates": [
+        "inquiry-triage-v1"
+      ],
+      "fixture_only": true
+    },
+    "education": {
+      "id": "industry-education-fixture-v1",
+      "industry_id": "education",
+      "label": "교육",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "scenario_ids": [
+        "education-workflow"
+      ],
+      "demo_templates": [
+        "followup-v1"
+      ],
+      "fixture_only": true
+    },
+    "home_services": {
+      "id": "industry-home_services-fixture-v1",
+      "industry_id": "home_services",
+      "label": "생활 서비스",
+      "feature_ids": [
+        "inquiry-draft",
+        "workflow-status"
+      ],
+      "scenario_ids": [
+        "home_services-workflow"
+      ],
+      "demo_templates": [
+        "booking-v1"
+      ],
+      "fixture_only": true
+    }
+  }
+}
