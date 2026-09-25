@@ -124,9 +124,9 @@ export async function createBatch(db,config,{now=new Date(),period=weekStart(now
    else if(!a.email)reason='no_contact';
    else {
     const prior=(await tx.query(`SELECT id FROM outbound_messages WHERE account_id=$1 AND
-     (campaign_id=$2 OR status IN ('pending','deferred','dispatching','send_unknown') OR accepted_at>$3) LIMIT 1`,
+     (campaign_id=$2 OR status IN ('pending','deferred','dispatching','send_unknown','awaiting_user_check') OR accepted_at>$3) LIMIT 1`,
      [a.id,config.campaign_id,hours(now,-24*config.delivery.new_campaign_cooldown_days)])).rows[0];
-    const preparing=(await tx.query("SELECT id FROM members WHERE account_id=$1 AND status IN ('queued','running','ready') LIMIT 1",[a.id])).rows[0];
+    const preparing=(await tx.query("SELECT id FROM members WHERE account_id=$1 AND status IN ('queued','running','ready','awaiting_user_check') LIMIT 1",[a.id])).rows[0];
     if(prior||preparing)reason='already_contacted_or_reserved';
    }
    if(reason){excluded.push({account_id:a.id,reason});continue;}

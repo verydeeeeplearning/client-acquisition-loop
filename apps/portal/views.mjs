@@ -1,5 +1,5 @@
 import { escapeHtml as e, htmlDocument } from '../../packages/artifacts/index.mjs';
-const labels={pending:'대기',queued:'대기',running:'실행 중',completed:'완료',done:'완료',held:'보류',failed:'실패',published:'발행 완료',qa_passed:'검사 통과',accepted:'공급자 접수',delivered:'전달',replied:'회신',reply_paused:'회신으로 후속 중지',suppressed:'연락 제외',unknown:'전송 확인 필요',keep:'현행 유지',promote:'다음 배치 승격',active:'진행 중',paused:'중지'};
+const labels={pending:'대기',queued:'대기',running:'실행 중',completed:'완료',done:'완료',held:'보류',failed:'실패',published:'발행 완료',qa_passed:'검사 통과',accepted:'공급자 접수',delivered:'전달',replied:'회신',reply_paused:'회신으로 후속 중지',suppressed:'연락 제외',unknown:'전송 확인 필요',awaiting_user_check:'사용자 확인 대기',keep:'현행 유지',promote:'다음 배치 승격',active:'진행 중',paused:'중지'};
 const state=value=>`<span class="tag">${e(labels[value] || value || '미확인')}</span>`;
 const empty=text=>`<p class="muted">${text}</p>`;
 const time=value=>value&&Number.isFinite(new Date(value).getTime())?e(new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(value))):'—';

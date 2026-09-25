@@ -1,7 +1,7 @@
 // Deterministic checks run before a booklet IR is saved (system design v0.7, section 9).
 // Every rule reports {code, path, message}; the caller decides whether to reject or
 // return repair instructions.
-import { usableMaster, EXAMPLE_VARIABLES, STORE_LABEL, ANONYMOUS_STORE } from '../master/index.mjs';
+import { usableMaster, slotKeysIn, EXAMPLE_VARIABLES, STORE_LABEL, ANONYMOUS_STORE } from '../master/index.mjs';
 import { validate } from '../master/schema.mjs';
 import { composeBookletIr, allowedCards } from './compose.mjs';
 import { bookletIrSchema, insideExample, ARCHETYPES } from './ir.mjs';
@@ -154,4 +154,26 @@ export function checkBookletIr(ir, context) {
     if (canonical) for (const path of differences(ir, canonical)) add('IR_FIELD_LOCKED', path, 'this field comes from master content and cannot be edited');
   }
   return { passed: errors.length === 0, errors };
+}
+
+// Review criteria the app can check (system design v0.7, 10). Page 2 must show at least
+// one customer fact, through a fact slot of the hero scene or a grounded scene
+// adjustment, and page 6 must answer every FAQ topic of the template.
+export function reviewCriteria(ir, { master, mode = 'fixture' }) {
+  const usable = usableMaster(master, { mode });
+  const problems = [];
+  const hero = usable.booklets.find(item => item.card === ir.cards.hero);
+  const sceneKeys = hero ? slotKeysIn(hero.pain) : new Set();
+  const defs = new Map(usable.segments.slots.items.map(slot => [slot.key, slot]));
+  const scene = [];
+  const collect = value => { if (typeof value === 'string') scene.push(value); else if (Array.isArray(value)) value.forEach(collect); else if (value && typeof value === 'object') Object.values(value).forEach(collect); };
+  collect(ir.pages[1]);
+  const shown = slot => { const format = defs.get(slot.key)?.format; return scene.some(value => value.includes(format ? format.replace('{value}', slot.value) : slot.value)); };
+  const factSlot = ir.slots.some(slot => slot.source === 'fact' && sceneKeys.has(slot.key) && shown(slot));
+  const adjusted = ir.scene_adjustments.some(item => item.target.startsWith('pain.') && item.evidence_ids.length > 0);
+  if (!factSlot && !adjusted) problems.push({ code: 'PAGE2_FACT', path: 'pages[1]', message: 'page 2 needs a customer fact: a fact slot in the scene or a grounded scene adjustment' });
+  const topics = new Set(ir.pages[5].faq.map(item => item.topic));
+  const missing = usable.template.faq_topics.map(topic => topic.id).filter(topic => !topics.has(topic));
+  if (missing.length) problems.push({ code: 'FAQ_TOPICS', path: 'pages[5].faq', message: `page 6 must answer ${missing.join(', ')}` });
+  return { passed: problems.length === 0, problems };
 }

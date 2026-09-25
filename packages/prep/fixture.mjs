@@ -48,8 +48,12 @@ export async function runFixtureStage({ prep, job, member, now }) {
     }
     case 'render': return (await prep.renderBooklet(claim)).output;
     case 'review': {
+      // The fixture cannot write scene adjustments, so a booklet that misses an app review
+      // criterion waits for the user instead of passing.
       const state = await prep.view(claim);
-      return (await prep.recordReview({ ...claim, booklet_version: state.booklet.version, verdict: 'pass', lenses: FIXTURE_LENSES, instructions: [] })).output;
+      const { passed, problems } = state.booklet.review_criteria;
+      const lenses = passed ? FIXTURE_LENSES : { ...FIXTURE_LENSES, customer: { verdict: 'hold', notes: problems.map(problem => problem.code) } };
+      return (await prep.recordReview({ ...claim, booklet_version: state.booklet.version, verdict: passed ? 'pass' : 'hold', lenses, instructions: [] })).output;
     }
     case 'outreach': {
       const state = await prep.view(claim);

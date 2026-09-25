@@ -15,7 +15,7 @@ import { loadMaster } from '../master/index.mjs';
 import { validate, types } from '../master/schema.mjs';
 import { composeBookletIr, allowedCards } from '../booklet/compose.mjs';
 import { ADJUSTABLE_TARGETS } from '../booklet/ir.mjs';
-import { checkBookletIr, allowedNumbers, textIssues } from '../booklet/checks.mjs';
+import { checkBookletIr, allowedNumbers, textIssues, reviewCriteria } from '../booklet/checks.mjs';
 import { renderBooklet } from '../booklet/render.mjs';
 import { renderCatalogue } from '../booklet/catalogue.mjs';
 import { demoModel, checkDemo, demoHtml } from '../booklet/demo.mjs';
@@ -222,7 +222,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
   // Stages ---------------------------------------------------------------------------
   async function view(input = {}) {
     const job = await resolveJob(input, null);
-    const { member, account } = await context(job);
+    const { member, account, master: content, config } = await context(job);
     const latest = await latestVersion(member.id);
     const render = latest?.render;
     return {
@@ -233,7 +233,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       research_final: Boolean(member.research?.final),
       segment: member.segment ?? null,
       booklet_plan: member.booklet_plan ?? null,
-      booklet: latest ? { version: latest.version, ir_hash: latest.ir_hash, ir: latest.ir, render: render ? { passed: render.passed, instructions: render.instructions, pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path), pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null } : null } : null,
+      booklet: latest ? { version: latest.version, ir_hash: latest.ir_hash, ir: latest.ir, render: render ? { passed: render.passed, instructions: render.instructions, pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path), pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null } : null, review_criteria: reviewCriteria(latest.ir, { master: content, mode: config.mode }) } : null,
       reviews: (await reviewsOf(member.id)).map(review => ({ iteration: review.iteration, booklet_version: review.booklet_version, verdict: review.verdict, instructions: review.instructions })),
       email_draft: member.email_draft ?? null,
     };
@@ -408,7 +408,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
 
   async function recordReview(input = {}) {
     const job = await resolveJob(input, 'review');
-    const { member, config } = await context(job);
+    const { member, config, master: content } = await context(job);
     const review = { booklet_version: input.booklet_version, verdict: input.verdict, lenses: input.lenses, instructions: input.instructions ?? [] };
     const problems = validate(reviewShape, review, 'review');
     if (problems.length) throw invalid('INVALID_REVIEW', `The review record is invalid: ${summary(problems)}`, problems);
@@ -416,6 +416,10 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(review.verdict !== 'repair' || review.instructions.length > 0, 'A repair verdict needs repair instructions', 'INVALID_REVIEW');
     const latest = await latestVersion(member.id);
     requireValue(latest?.render?.passed && latest.version === review.booklet_version, `Review the latest rendered version ${latest?.version ?? '-'}`, 'VERSION_CONFLICT');
+    if (review.verdict === 'pass') {
+      const criteria = reviewCriteria(latest.ir, { master: content, mode: config.mode });
+      if (!criteria.passed) throw invalid('REVIEW_CRITERIA', `A passing review must meet the app criteria: ${summary(criteria.problems)}`, criteria.problems);
+    }
     const iteration = (await reviewsOf(member.id)).length + 1;
     const maxReviews = config.runtime?.max_booklet_reviews ?? 2;
     const outcome = review.verdict === 'repair' && iteration >= maxReviews ? 'limit' : review.verdict;
@@ -425,8 +429,10 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       if (outcome === 'repair') return { iteration, verdict: 'repair', booklet_version: review.booklet_version, next_stage: 'booklet_write', instructions: review.instructions };
       return null;
     }, { keep: outcome === 'pass' || outcome === 'repair' });
-    if (outcome === 'hold') return { iteration, ...(await hold(job, 'REVIEW_HELD', 'The reviewer held the booklet for the user')) };
-    if (outcome === 'limit') return { iteration, ...(await hold(job, 'REVIEW_LIMIT', `The booklet did not pass after ${iteration} reviews`)) };
+    // The user sees the reviewer's reasons in the hold reason.
+    const notes = LENSES.filter(name => review.lenses[name].verdict !== 'pass').flatMap(name => review.lenses[name].notes.map(note => `${name}: ${note}`));
+    if (outcome === 'hold') return { iteration, ...(await hold(job, 'REVIEW_HELD', ['The reviewer held the booklet for the user', ...notes.slice(0, 3)].join('; '))) };
+    if (outcome === 'limit') return { iteration, ...(await hold(job, 'REVIEW_LIMIT', [`The booklet did not pass after ${iteration} reviews`, ...review.instructions.slice(0, 3)].join('; '))) };
     return { iteration, verdict: outcome, ...(await finish(job, output, input)) };
   }
 

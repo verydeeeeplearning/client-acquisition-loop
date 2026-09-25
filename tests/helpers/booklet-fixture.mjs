@@ -61,14 +61,19 @@ export function fakeCatalogue(log = []) {
     const files = [];
     for (const [name, kind, mime] of [['catalogue.pdf', 'catalogue_pdf', 'application/pdf'], ['catalogue.html', 'catalogue_html', 'text/html; charset=utf-8']]) {
       const body = Buffer.from(`${name} ${role}`);
-      await fs.writeFile(path.join(directory, name), body);
+      // Parallel renders share this directory while other companies hash the files, so
+      // each file is replaced in one step, like the staged cache of renderCatalogue.
+      const staged = path.join(directory, `.${name}.${Math.random().toString(36).slice(2)}`);
+      await fs.writeFile(staged, body);
+      await fs.rename(staged, path.join(directory, name));
       files.push({ name, kind, mime, path: path.join(directory, name), sha256: hash(body) });
     }
     return { role, files, layout: { passed: true, problems: [], pdf_pages: 10 }, reused: log.filter(item => item === role).length > 1 };
   };
 }
 
-export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, passes, orchard, configure } = {}) {
+// count > 1 seeds that many fictional headquarters in one batch.
+export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure } = {}) {
   const db = await openDatabase({ mode: 'fixture' });
   t.after(() => db.close());
   await migrate(db);
@@ -77,7 +82,7 @@ export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.
   const config = structuredClone(fixture.config);
   config.campaign_id = 'fixture-booklet';
   config.audience.industry_ids = ['cafe_restaurant'];
-  config.audience.max_new_accounts_per_week = 1;
+  config.audience.max_new_accounts_per_week = count;
   Object.assign(config.releases, { proposal_format: 'booklet-v1', summary_total_pages: 6, product_release_id: release.id, industry_pack_release_ids: { cafe_restaurant: release.industry_packs.cafe_restaurant.id } });
   config.agents = { ...config.agents, executor };
   config.orchard = { repository_analysis: 'per_commit' };
@@ -92,9 +97,10 @@ export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.
     ],
     ...overrides,
   };
-  const [normalized] = normalizeAccounts([{ ...account, collected_at: now.toISOString(), facts: [{ id: 'W1', text: '가상 검증 데이터입니다.', source_url: account.website, as_of_date: '2026-09-01', synthetic: true }], eligibility: { allowed: true, policy_version: config.delivery.channel_policy_version, valid_until: '2026-10-25T00:00:00Z', evidence_ref: 'fixture:synthetic-consent' } }]).accounts;
+  const records = Array.from({ length: count }, (_, index) => count === 1 ? account : { ...account, id: `${account.id}-${index + 1}`, name: `${account.name} ${index + 1}`, email: `ops${index + 1}@sodam.example.com` });
+  const { accounts } = normalizeAccounts(records.map(record => ({ ...record, collected_at: now.toISOString(), facts: [{ id: 'W1', text: '가상 검증 데이터입니다.', source_url: record.website, as_of_date: '2026-09-01', synthetic: true }], eligibility: { allowed: true, policy_version: config.delivery.channel_policy_version, valid_until: '2026-10-25T00:00:00Z', evidence_ref: 'fixture:synthetic-consent' } })));
   await registerRelease(db, release);
-  await upsertAccounts(db, [normalized], now);
+  await upsertAccounts(db, accounts, now);
   const { batch } = await createBatch(db, config, { now });
   const dataDir = await tempDir(t, 'prep');
   const renders = [];

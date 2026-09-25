@@ -234,7 +234,7 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 | `tests/booklet-flow.test.mjs` | enrich부터 발송까지. MCP 도구 호출 경로를 포함한다. |
 | `docs/implementation-verification-v0.7.md` | 실행 명령, 결과, 이 환경에서 검증하지 못한 항목 |
 | 문서 갱신 | README, `docs/runbooks/agentic-workflow.ko.md`, `docs/runbooks/mac-mini.md` |
-| `release.contract.json` | 작업 계약 3, DB 스키마 4, 템플릿 버전 |
+| `release.contract.json` | 작업 계약 3, DB 스키마 5(6단계의 005 마이그레이션 포함), 템플릿 버전 |
 
 완료 기준: 실제 Hermes, OpenAI, 메일 호출 없이 전체 단계와 거부 사례가 통과한다. 운영 Mac에서 확인할 항목을 목록으로 남긴다.
 
@@ -249,8 +249,9 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 | `booklet_versions(member_id, version, ir, ir_hash, checks, render, created_at)` | 책자 IR 버전과 렌더링 결과 |
 | `booklet_reviews(member_id, iteration, booklet_version, lenses, verdict, created_at)` | 관점별 검토 기록 |
 | `improvement_proposals(id, campaign_id, source, card_id, segment, proposal, evidence, status, created_at)` | 개선 제안함 |
+| `calibration_checks(message_id, campaign_id, decision, actor, note, created_at, decided_at)` | 초기 사용자 확인의 결정 기록. 6단계에서 `db/migrations/005_calibration.sql`로 더했다(10.6). |
 
-메일의 사용자 확인 대기(`awaiting_user_check`)와 결과 상태 `pilot_agreed`는 기존 텍스트 열의 새 값이다.
+메일과 업체의 사용자 확인 대기(`awaiting_user_check`)와 결과 상태 `pilot_agreed`는 기존 텍스트 열의 새 값이다.
 
 ## 8. 운영 절차 변경
 
@@ -280,8 +281,8 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 | 2. 책자 IR, 검사, 렌더러, 카탈로그 | 완료 | `43e8e5a` | `tests/booklet.test.mjs` 12건과 `tests/master.test.mjs` 11건 통과. 전체 단위 테스트 179건 중 174건 통과(실패 5건은 3장의 기존 실패). 표본 책자 9부가 결정적 검사와 레이아웃 검사를 통과했다. |
 | 3. 고객별 Orchard 분석과 단계 순서 | 완료 | `6e6bf3a` | `tests/orchard-booklet.test.mjs` 7건과 `tests/prep.test.mjs` 9건 통과. 전체 단위 테스트 195건 중 190건 통과(실패 5건은 3장의 기존 실패). |
 | 4. MCP 서버와 Skills | 완료 | `3eac70f` | `tests/mcp.test.mjs` 8건 통과. 전체 단위 테스트 203건 중 198건 통과(실패 5건은 3장의 기존 실패). |
-| 5. 장면 데모와 화면 자산 | 완료 | 5단계 커밋 | `tests/demo.test.mjs` 7건 통과. 전체 단위 테스트 210건 중 205건 통과(실패 5건은 3장의 기존 실패). 표본 9부의 장면 데모가 검사를 통과했다. |
-| 6. 품질 검토와 성과 측정 | 대기 | | |
+| 5. 장면 데모와 화면 자산 | 완료 | `6481b7c` | `tests/demo.test.mjs` 7건 통과. 전체 단위 테스트 210건 중 205건 통과(실패 5건은 3장의 기존 실패). 표본 9부의 장면 데모가 검사를 통과했다. |
+| 6. 품질 검토와 성과 측정 | 완료 | 6단계 커밋 | `tests/review-metrics.test.mjs` 4건 통과. 전체 단위 테스트 214건 중 209건 통과(실패 5건은 3장의 기존 실패). |
 | 7. 통합 검증 | 대기 | | |
 
 ### 10.1 1단계 기록
@@ -343,3 +344,17 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 - 데모 페이지는 외부 요청 없이 한 파일로 동작하고, 글꼴을 내장하지 않고 시스템 글꼴을 쓴다. 단계 이동에 따라 `demo_started`, `demo_completed`, `demo_reset`을 팩의 기존 이벤트 경로로 보낸다. 6단계의 데모 방문 집계가 이 기록을 쓴다.
 - 표본 폴더(`output/pdf/booklet-v0.7-samples/`)에 표본마다 `demo.html`을 더했다. 브라우저로 열어 단계 이동을 확인할 수 있다.
 - 준비 서비스 테스트는 카탈로그 렌더러 대신 대역 함수를 쓴다. 실제 카탈로그 렌더링은 2단계 테스트가 확인한다.
+
+### 10.6 6단계 기록
+
+- 테스트(`tests/review-metrics.test.mjs`)를 먼저 작성했고, 검토 기준, 초기 사용자 확인, 집계가 없어 3건 모두 실패하는 것을 확인했다. 구현 중에 fixture 검토자의 보류와 취소된 대기 메일의 자리 반환을 확인하는 검사를 더해 4건이 됐다. 검토 반복 한도는 3단계의 `tests/prep.test.mjs`가 이미 확인한다.
+- 앱이 확인하는 검토 기준은 두 가지다. 2쪽에는 고객사 사실이 1개 이상 있어야 한다. 대표 카드의 2쪽 문구에 있는 사실 개인화 칸이 사실 값으로 채워져 보이거나, 근거가 있는 2쪽 장면 조정이 있으면 통과한다. 6쪽 자주 받는 질문은 틀 문구의 4개 주제(설치, 기존 도구 병행, 대체 수단, 자료 보관)를 모두 다뤄야 한다. pass 판단이 기준을 못 맞추면 `REVIEW_CRITERIA`로 거부한다. Hermes는 `get_account` 결과의 `booklet.review_criteria`로 기준 충족 여부를 미리 본다.
+- 가맹점주 카드(C1~C3)의 2쪽 문구에는 사실 개인화 칸이 없다. 이 카드들은 Hermes가 근거 있는 장면 조정을 써야 통과한다. fixture 실행기는 장면 조정을 쓰지 못하므로, 기준을 못 맞춘 책자를 hold로 기록하고 사용자 검토 대기로 보낸다. 보류 사유에는 통과하지 못한 관점의 메모가 붙는다(예: `REVIEW_HELD: ...; customer: PAGE2_FACT`). 반복 한도로 보류할 때는 마지막 수정 지시가 붙는다.
+- 초기 사용자 확인의 결정 기록은 새 표 `calibration_checks`에 둔다(`db/migrations/005_calibration.sql`). 7장은 기존 열의 새 값만 쓰려 했지만, 확인한 메일이 발송된 뒤에도 몇 건을 확인했는지 세려면 결정 기록이 따로 있어야 한다. 마이그레이션 실행기는 적용한 파일의 체크섬을 검사하므로 004를 고치지 않고 005를 더했다. 7단계 릴리스 계약의 DB 스키마는 5가 된다.
+- 캠페인의 첫 메일(touch 1)은 `delivery.initial_user_check_sends`건까지 `awaiting_user_check`로 만든다. 승인한 건은 자리를 계속 차지하고, 거절한 건과 대기 중에 취소된 건(회신, 수신 거부, 결과 기록)은 자리를 돌려준다. 거절하면 메일과 업체를 취소하고 사유를 `USER_REJECTED: <사유>`로 남긴다. 승인한 메일은 발송 대기열로 가서 기존 발송 검사를 모두 다시 거친다. dry_run 모드는 메일을 보내지 않으므로 확인 대기를 만들지 않는다. 대기 중인 업체는 다른 캠페인의 배치에서도 선택하지 않는다.
+- 이 설정은 `booklet-v1` 캠페인의 dry_run과 live 준비 상태(readiness)에서 필수다. 첫 캠페인은 10, 확인 없이 보내려면 0을 명시한다. 예시 설정 파일(`config/campaign.example.json`)은 `category-v1` 형식이라 이 값을 넣지 않았다. 넣으면 기존 fixture 흐름의 첫 메일이 사용자 확인에서 멈춘다.
+- 명령은 CLI(`node scripts/cli.mjs <명령>`)로 쓴다. `calibration-list`, `calibration-approve --message-id <ID> [--note <메모>]`, `calibration-reject --message-id <ID> --reason <사유>`, `metrics`, `outcome --account-id <ID> --status <결과>`를 더했다. 포털 관리 API는 명령 이름에 하이픈을 받지 않으므로 이 명령들은 기존 `research-monthly`처럼 CLI 전용이다. 운영 화면은 새 상태를 '사용자 확인 대기'로 표시한다.
+- 성과 집계(`packages/core/metrics.mjs`)의 값은 모두 업체 수다. 데모 방문은 첫 메일이 접수된 뒤의 `demo_started` 기록만 센다. 사용자가 확인 기간에 팩을 열어 본 기록을 빼기 위해서다. 시연 요청은 상담 예약과 상담 완료 결과를 센다. 결과 `won`은 파일럿 합의로도 센다. 개발 예정 기능별 수치는 그 기능을 제안한 책자를 받은 업체 수와 그중 관심을 보인 업체 수다.
+- 결과 상태에 `pilot_agreed`를 더했다. 관심 이상의 결과(`interested`, `consultation_booked`, `consultation_completed`, `pilot_agreed`, `won`)는 후속 메일을 멈추고, 기존 실험 평가에서도 긍정 결과로 센다.
+- MCP `status` 도구에 성과 집계(`metrics`), 초기 사용자 확인 현황(`user_check`), 사용자가 거절한 사유(`user_rejections`)를 더했다. campaign-learn Skill이 이 값을 근거로 개선 제안을 쓴다. booklet-review, outreach-plan, reply-triage Skill의 설명도 새 규칙에 맞췄다.
+- 11개 업체 테스트에서 카탈로그 대역 함수의 경쟁 상태를 찾았다. 여러 업체가 같은 파일을 동시에 다시 쓰는 사이에 다른 업체가 그 파일을 해시하면 `Artifact changed after QA`로 보류된다. 대역 함수가 임시 파일에 쓴 뒤 이름을 바꾸도록 고쳤다. 실제 카탈로그 렌더러는 준비 폴더를 캐시 위치로 한 번에 옮기므로 같은 문제가 없다.

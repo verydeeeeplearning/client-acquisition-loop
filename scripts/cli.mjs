@@ -119,7 +119,7 @@ export async function main(args=process.argv.slice(2),env=process.env){
  requireValue(Number(process.versions.node.split('.')[0])===24,'Node 24 is required (see .node-version)');
  if(env===process.env&&!env.VERCEL){try{process.loadEnvFile('.env');}catch(error){if(error.code!=='ENOENT')throw error;}}
  const [command='help',...rest]=args,opt=options(rest);
- if(command==='help'){print({commands:['verify-workflow --suite multi-industry','verify-monthly','research-monthly [--once]','research-scores [--month YYYY-MM] [--category ID] [--min-score N] [--version-id ID]','research-briefs [--month YYYY-MM]','research-rescore --policy PATH [--month YYYY-MM] [--preview] [--once]','workflow [--once]','run-once','worker [--once]','status','trace [--batch-id ID]','pause','resume','migrate','init','discover','reconcile','feedback','report','check','serve (optional preview)'],options:['--config PATH','--release PATH','--accounts PATH','--data-dir PATH'],default:'Headless SMB agent workflow. Git updates are separate operator commands.'});return;}
+ if(command==='help'){print({commands:['verify-workflow --suite multi-industry','verify-monthly','research-monthly [--once]','research-scores [--month YYYY-MM] [--category ID] [--min-score N] [--version-id ID]','research-briefs [--month YYYY-MM]','research-rescore --policy PATH [--month YYYY-MM] [--preview] [--once]','workflow [--once]','run-once','worker [--once]','status','trace [--batch-id ID]','metrics','calibration-list','calibration-approve --message-id ID [--note TEXT]','calibration-reject --message-id ID --reason TEXT','outcome --account-id ID --status STATUS [--batch-id ID] [--note TEXT] [--event-id ID]','pause','resume','migrate','init','discover','reconcile','feedback','report','check','serve (optional preview)'],options:['--config PATH','--release PATH','--accounts PATH','--data-dir PATH'],default:'Headless SMB agent workflow. Git updates are separate operator commands.'});return;}
  if(command==='migrate'){
   requireValue(env.DATABASE_URL,'DATABASE_URL is required for explicit PostgreSQL migration');
   const db=await openDatabase({mode:'live',url:env.DATABASE_URL});try{await migrate(db);print({migrated:true});}finally{await db.close();}return;
@@ -145,6 +145,12 @@ export async function main(args=process.argv.slice(2),env=process.env){
   else if(['readiness','check'].includes(command)){const result=service.readiness();print(result);if(!result.ready)process.exitCode=1;}
   else if(command==='status')print(await service.status());
   else if(command==='trace')print(await service.trace({batchId:opt['batch-id']}));
+  else if(['metrics','calibration-list'].includes(command))print(await service.command(command));
+  else if(['calibration-approve','calibration-reject'].includes(command))print(await service.command(command,{message_id:opt['message-id'],note:opt.note,reason:opt.reason}));
+  else if(command==='outcome'){
+   requireValue(typeof opt['account-id']==='string'&&typeof opt.status==='string','outcome needs --account-id and --status');
+   print(await service.command(command,{account_id:opt['account-id'],batch_id:opt['batch-id'],status:opt.status,note:opt.note,event_id:opt['event-id']}));
+  }
   else if(command==='research-scores')print(scoreSummary(await service.monthly.scores({period:opt.month,industry:opt.category,minScore:Number(opt['min-score']??0),limit:Number(opt.limit??1000),versionId:opt['version-id']})));
   else if(command==='research-briefs')print(await service.monthly.briefs({period:opt.month}));
   else if(command==='research-monthly'&&opt.once===true)print(await service.monthly.run());

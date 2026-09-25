@@ -19,6 +19,7 @@ metadata:
 
 - review 처리권.
 - `mcp_cal_get_account`의 최신 책자 버전, IR, 쪽별 PNG 경로, 사실, 세그먼트, 책자 계획, 이전 검토.
+- 같은 결과의 `booklet.review_criteria`. 앱이 확인한 두 기준(2쪽 고객사 사실, 6쪽 자주 받는 질문 4개 주제)의 결과다.
 - `mcp_cal_get_master`의 규칙, 기능, 카드.
 
 ## 사용하는 도구
@@ -32,7 +33,7 @@ metadata:
 2. `mcp_cal_get_account`와 `mcp_cal_get_master`로 검토 자료를 모은다.
 3. 업종, 컨셉, 고객 관점을 하위 작업 3개로 나눠 맡긴다. 각 하위 작업에는 IR의 문장, 사실 목록, 규칙, 해당 관점의 통과 기준만 준다. 각 작업은 판단(pass, repair, hold), 근거 메모, 수정 지시를 돌려준다.
 4. 이미지 관점은 직접 본다. 6쪽 PNG에서 제목 위계, 글자 잘림, 겹침, 대비, '예시 화면 · 가상 데이터' 표시를 확인한다.
-5. 네 관점이 모두 pass면 pass로 기록한다. 줄바꿈이나 근거 있는 장면 조정으로 고칠 수 있는 문제가 있으면 repair로 기록하고 쪽과 위치를 적은 수정 지시를 넣는다. 카드 문장 자체가 문제면 hold로 기록하고 메모에 이유를 적는다.
+5. 네 관점이 모두 pass이고 `review_criteria.passed`가 true면 pass로 기록한다. 줄바꿈이나 근거 있는 장면 조정으로 고칠 수 있는 문제가 있으면 repair로 기록하고 쪽과 위치를 적은 수정 지시를 넣는다. 2쪽에 고객사 사실이 없으면(`PAGE2_FACT`) 사실 ID를 적어 장면 조정을 지시한다. 카드 문장 자체가 문제면 hold로 기록하고 메모에 이유를 적는다.
 6. `mcp_cal_record_review`에 검토한 `booklet_version`을 그대로 넣는다. 예약 작업이 claim_next를 false로 보내라고 했으면 따른다.
 
 ## 출력
@@ -55,6 +56,7 @@ metadata:
 
 - `VERSION_CONFLICT`: 검토하는 사이 새 버전이 저장됐다. `mcp_cal_get_account`로 최신 버전을 다시 읽고 검토한다.
 - `INVALID_REVIEW`: 모든 관점이 pass일 때만 pass를 쓰고, repair에는 수정 지시를 넣는다.
+- `REVIEW_CRITERIA`: pass를 기록했지만 앱 기준을 통과하지 못했다. `details`의 코드(`PAGE2_FACT`, `FAQ_TOPICS`)를 보고 repair나 hold로 다시 기록한다.
 - `REVIEW_LIMIT`, `REVIEW_HELD`: 업체가 사용자 검토 대기로 갔다.
 
 ## 비용과 작업 한도
@@ -65,7 +67,7 @@ metadata:
 ## 검토 기준
 
 - 수정 지시는 쪽, 위치, 바꿀 내용을 한 문장으로 적는다.
-- hold의 메모는 사용자가 카드를 고칠 수 있을 만큼 구체적이다.
+- hold의 메모는 사용자가 카드를 고칠 수 있을 만큼 구체적이다. 통과하지 못한 관점의 메모는 사용자 검토 대기 사유에 그대로 보인다.
 
 ## 예시
 

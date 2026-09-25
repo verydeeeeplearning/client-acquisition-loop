@@ -47,7 +47,7 @@ export async function evaluateExperiments(db,now=new Date()) {
   const policy=exp.policy;
   const rows=(await db.query(`SELECT a.*,
    EXISTS(SELECT 1 FROM outcomes o WHERE o.account_id=a.account_id AND o.occurred_at>=a.assigned_at AND o.occurred_at<=a.assigned_at+($2::integer*interval '1 day')
-    AND o.status IN ('interested','consultation_booked','consultation_completed','won')) positive,
+    AND o.status IN ('interested','consultation_booked','consultation_completed','pilot_agreed','won')) positive,
    EXISTS(SELECT 1 FROM inbound_events e WHERE e.account_id=a.account_id AND e.received_at>=a.assigned_at AND e.type IN ('email.complained','email.unsubscribed')) unsafe
    FROM experiment_assignments a WHERE a.experiment_id=$1`,[exp.id,policy.outcome_window_days])).rows;
   const counts={control:{n:0,positive:0,unsafe:0},candidate:{n:0,positive:0,unsafe:0}};

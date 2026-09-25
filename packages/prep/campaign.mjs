@@ -2,6 +2,8 @@
 // and 11). Neither function changes master content, limits or send eligibility.
 import { id, iso, requireValue } from '../core/util.mjs';
 import { paused } from '../core/store.mjs';
+import { calibrationCounts } from '../core/calibration.mjs';
+import { campaignMetrics } from '../core/metrics.mjs';
 import { validate, types } from '../master/schema.mjs';
 
 const { string, text, array, object, optional, oneOf } = types;
@@ -31,8 +33,9 @@ export async function recordProposal(db, { campaignId, master, now = new Date(),
 }
 
 // Batch progress for one campaign: members by status, contract 3 stages, companies
-// waiting for review, recent replies and hero cards in use.
-export async function campaignStatus(db, { campaignId, mode, batchId = null }) {
+// waiting for review, recent replies, hero cards in use, results by card, segment and
+// planned feature, and the initial user check with the user's rejection reasons.
+export async function campaignStatus(db, { campaignId, mode, batchId = null, config = null }) {
   const batches = (await db.query('SELECT id,period_start,status,created_at FROM batches WHERE campaign_id=$1 AND ($2::text IS NULL OR id=$2) ORDER BY created_at DESC LIMIT 5', [campaignId, batchId])).rows;
   const ids = batches.map(batch => batch.id);
   const members = ids.length ? (await db.query('SELECT batch_id,status,count(*)::integer n FROM members WHERE batch_id=ANY($1) GROUP BY batch_id,status', [ids])).rows : [];
@@ -41,6 +44,7 @@ export async function campaignStatus(db, { campaignId, mode, batchId = null }) {
   const heroes = ids.length ? (await db.query("SELECT booklet_plan->>'hero_card_id' card_id,status,count(*)::integer n FROM members WHERE batch_id=ANY($1) AND booklet_plan IS NOT NULL GROUP BY 1,2 ORDER BY 1,2", [ids])).rows : [];
   const replies = (await db.query("SELECT o.account_id,a.name account_name,o.status,o.note,o.occurred_at FROM outcomes o JOIN accounts a ON a.id=o.account_id JOIN batches b ON b.id=o.batch_id WHERE b.campaign_id=$1 AND o.actor='reply-classifier' ORDER BY o.occurred_at DESC LIMIT 20", [campaignId])).rows;
   const proposals = Number((await db.query("SELECT count(*)::integer n FROM improvement_proposals WHERE campaign_id=$1 AND status='open'", [campaignId])).rows[0].n);
+  const rejections = (await db.query("SELECT a.name account_name,m.booklet_plan->>'hero_card_id' card_id,m.reason FROM members m JOIN accounts a ON a.id=m.account_id JOIN batches b ON b.id=m.batch_id WHERE b.campaign_id=$1 AND m.status='cancelled' AND m.reason LIKE 'USER_REJECTED:%' ORDER BY m.id DESC LIMIT 20", [campaignId])).rows;
   return {
     campaign_id: campaignId,
     mode,
@@ -51,5 +55,8 @@ export async function campaignStatus(db, { campaignId, mode, batchId = null }) {
     hero_cards: heroes.map(row => ({ card_id: row.card_id, status: row.status, count: row.n })),
     recent_replies: replies.map(row => ({ account_id: row.account_id, account_name: row.account_name, classification: row.status, excerpt: [...String(row.note ?? '')].slice(0, 500).join(''), occurred_at: iso(row.occurred_at) })),
     open_proposals: proposals,
+    metrics: await campaignMetrics(db, { campaignId }),
+    ...(config ? { user_check: await calibrationCounts(db, config) } : {}),
+    user_rejections: rejections.map(row => ({ account_name: row.account_name, card_id: row.card_id, reason: row.reason.replace(/^USER_REJECTED: /, '') })),
   };
 }

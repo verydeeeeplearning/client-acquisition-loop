@@ -2,6 +2,7 @@ import {randomBytes} from 'node:crypto';
 import {id,hash,iso,hours,requireValue,audit,escaped,safeError} from './util.mjs';
 import {kstParts,inWindow,nextWindow,businessDaysAfter} from './time.mjs';
 import {paused,enqueueJob,lockWorkClaim} from './store.mjs';
+import {calibrationDue} from './calibration.mjs';
 
 const token=()=>randomBytes(24).toString('base64url');
 export async function enqueueMessage(db,{member,pack,config,baseUrl,env={},touch=1,now=new Date(),runAfter}) {
@@ -27,12 +28,16 @@ export async function enqueueMessage(db,{member,pack,config,baseUrl,env={},touch
   const expires=hours(batch.created_at,24*config.delivery.first_send_max_calendar_days_after_batch);
   const existing=(await tx.query('SELECT * FROM outbound_messages WHERE campaign_id=$1 AND account_id=$2 AND touch=$3',[config.campaign_id,account.id,touch])).rows[0];
   if(existing)return existing;
+  // The first sends of a campaign wait for the user check (initial calibration).
+  const check=touch===1&&config.mode!=='dry_run'&&await calibrationDue(tx,config);
   const result=await tx.query(`INSERT INTO outbound_messages(id,campaign_id,batch_id,account_id,pack_id,touch,status,payload,payload_hash,reply_token,optout_token,run_after,expires_at,idempotency_key,provider,simulated,created_at)
    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
    ON CONFLICT(campaign_id,account_id,touch) DO NOTHING RETURNING *`,
-   [msgId,config.campaign_id,member.batch_id,account.id,pack.id,touch,config.mode==='dry_run'?'dry_run':'pending',payload,hash(payload),reply,optout,iso(runAfter??now),expires,hash([config.campaign_id,account.id,touch]),config.delivery.provider??'dry-run',config.mode==='fixture',iso(now)]);
-  await tx.query('UPDATE members SET status=$2 WHERE id=$1',[member.id,config.mode==='dry_run'?'prepared':'ready']);
-  return result.rows[0]??(await tx.query('SELECT * FROM outbound_messages WHERE campaign_id=$1 AND account_id=$2 AND touch=$3',[config.campaign_id,account.id,touch])).rows[0];
+   [msgId,config.campaign_id,member.batch_id,account.id,pack.id,touch,config.mode==='dry_run'?'dry_run':check?'awaiting_user_check':'pending',payload,hash(payload),reply,optout,iso(runAfter??now),expires,hash([config.campaign_id,account.id,touch]),config.delivery.provider??'dry-run',config.mode==='fixture',iso(now)]);
+  const message=result.rows[0]??(await tx.query('SELECT * FROM outbound_messages WHERE campaign_id=$1 AND account_id=$2 AND touch=$3',[config.campaign_id,account.id,touch])).rows[0];
+  if(result.rows.length&&check)await tx.query('INSERT INTO calibration_checks(message_id,campaign_id,created_at) VALUES($1,$2,$3)',[message.id,config.campaign_id,iso(now)]);
+  await tx.query('UPDATE members SET status=$2 WHERE id=$1',[member.id,config.mode==='dry_run'?'prepared':message.status==='awaiting_user_check'?'awaiting_user_check':'ready']);
+  return message;
  });
 }
 async function reason(tx,message,config,account,now,{final=false}={}) {
@@ -186,7 +191,8 @@ export async function ingestEvent(db,event,{provider='resend',now=new Date()}={}
    const suppress=['email.bounced','email.complained','email.unsubscribed'].includes(event.type);
    if(isReply||suppress){
     await tx.query(`UPDATE accounts SET reply_paused=reply_paused OR $2,suppressed=suppressed OR $3,contact_generation=contact_generation+1 WHERE id=$1`,[message.account_id,isReply,suppress]);
-    await tx.query("UPDATE outbound_messages SET status='cancelled',last_error='Inbound stop' WHERE account_id=$1 AND status IN ('pending','deferred')",[message.account_id]);
+    await tx.query("UPDATE outbound_messages SET status='cancelled',last_error='Inbound stop' WHERE account_id=$1 AND status IN ('pending','deferred','awaiting_user_check')",[message.account_id]);
+    await tx.query("UPDATE members SET status='cancelled',reason='Inbound stop' WHERE account_id=$1 AND status='awaiting_user_check'",[message.account_id]);
     if(isReply){
      const pack=(await tx.query('SELECT member_id FROM packs WHERE id=$1',[message.pack_id])).rows[0];
      await enqueueJob(tx,{memberId:pack.member_id,batchId:message.batch_id,stage:'classify_reply',input:{event_id:eventId},now});
@@ -202,7 +208,8 @@ export async function optOut(db,opaqueToken,now=new Date()) {
   const msg=(await tx.query('SELECT * FROM outbound_messages WHERE optout_token=$1',[opaqueToken])).rows[0];
   requireValue(msg,'Unknown unsubscribe token','NOT_FOUND');
   const changed=await tx.query('UPDATE accounts SET suppressed=true,contact_generation=contact_generation+1 WHERE id=$1 AND suppressed=false RETURNING id',[msg.account_id]);
-  await tx.query("UPDATE outbound_messages SET status='cancelled',last_error='Unsubscribed' WHERE account_id=$1 AND status IN ('pending','deferred')",[msg.account_id]);
+  await tx.query("UPDATE outbound_messages SET status='cancelled',last_error='Unsubscribed' WHERE account_id=$1 AND status IN ('pending','deferred','awaiting_user_check')",[msg.account_id]);
+  await tx.query("UPDATE members SET status='cancelled',reason='Unsubscribed' WHERE account_id=$1 AND status='awaiting_user_check'",[msg.account_id]);
   if(changed.rows.length){
    await tx.query("INSERT INTO inbound_events(id,provider,provider_event_id,type,message_id,account_id,data,occurred_at,received_at) VALUES($1,'portal',$2,'email.unsubscribed',$3,$4,$5,$6,$6) ON CONFLICT DO NOTHING",[id('event-'),'unsubscribe:'+msg.account_id,msg.id,msg.account_id,{source:'unsubscribe_link'},iso(now)]);
    await audit(tx,'unsubscribed',{account_id:msg.account_id,batch_id:msg.batch_id},now);

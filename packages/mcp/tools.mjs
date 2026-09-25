@@ -77,7 +77,7 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     },
     {
       name: 'get_account', title: '업체 상태 읽기', annotations: read,
-      description: '처리권 업체의 사실, 세그먼트, 책자 계획, 최신 책자 버전, 검토 기록, 메일 초안을 읽는다. booklet_write 단계면 앱이 조합한 책자 IR 초안과 수정 지시를 함께 준다.',
+      description: '처리권 업체의 사실, 세그먼트, 책자 계획, 최신 책자 버전과 앱 검토 기준의 확인 결과(review_criteria), 검토 기록, 메일 초안을 읽는다. booklet_write 단계면 앱이 조합한 책자 IR 초안과 수정 지시를 함께 준다.',
       inputSchema: record({ claim_id: claimId }),
       handler: async ({ claim_id }) => {
         const view = await prep.view({ claim_id });
@@ -129,7 +129,7 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     },
     {
       name: 'record_review', title: '책자 검토 기록', annotations: write,
-      description: 'review 처리권으로 업종, 컨셉, 고객, 이미지 네 관점의 판단을 기록한다. 검토한 책자 버전이 최신 렌더링 버전과 다르면 거부한다. repair는 수정 지시가 필요하고, 두 번째 검토에서도 통과하지 못하면 사용자 검토 대기로 간다.',
+      description: 'review 처리권으로 업종, 컨셉, 고객, 이미지 네 관점의 판단을 기록한다. 검토한 책자 버전이 최신 렌더링 버전과 다르면 거부한다. pass는 앱이 두 기준(2쪽에 고객사 사실 1개 이상, 6쪽 자주 받는 질문 4개 주제)을 다시 확인하고, 맞지 않으면 REVIEW_CRITERIA로 거부한다. repair는 수정 지시가 필요하고, 두 번째 검토에서도 통과하지 못하면 사용자 검토 대기로 간다.',
       inputSchema: record({ claim_id: claimId, booklet_version: { type: 'integer', minimum: 1 }, verdict: { type: 'string', enum: ['pass', 'repair', 'hold'] }, lenses: record({ industry: lens, concept: lens, customer: lens, image: lens }), instructions: list(str(300), 10), claim_next: claimNext }, ['claim_id', 'booklet_version', 'verdict', 'lenses']),
       handler: args => prep.recordReview(args),
     },
@@ -157,9 +157,9 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     },
     {
       name: 'status', title: '캠페인 진행 현황', annotations: read,
-      description: '이 캠페인의 배치별 업체 상태, 단계별 작업 수, 사용자 검토 대기 업체, 최근 회신, 대표 카드 사용 현황, 열린 개선 제안 수를 읽는다.',
+      description: '이 캠페인의 배치별 업체 상태, 단계별 작업 수, 사용자 검토 대기 업체, 최근 회신, 대표 카드 사용 현황, 열린 개선 제안 수, 대표 카드·세그먼트·개발 예정 기능별 성과, 초기 사용자 확인 현황과 사용자가 거절한 사유를 읽는다.',
       inputSchema: record({ batch_id: str(80) }, []),
-      handler: ({ batch_id = null }) => campaignStatus(db, { campaignId: config.campaign_id, mode: config.mode, batchId: batch_id }),
+      handler: ({ batch_id = null }) => campaignStatus(db, { campaignId: config.campaign_id, mode: config.mode, batchId: batch_id, config }),
     },
   ];
   return tools;

@@ -29,6 +29,7 @@ export function validateConfig(c) {
  requireValue(c.runtime.heartbeat_seconds<c.runtime.job_lease_seconds,'Heartbeat must be shorter than lease');
  for(const field of ['worker_concurrency','browser_concurrency','heartbeat_seconds'])requireValue(Number.isInteger(c.runtime[field])&&c.runtime[field]>0&&c.runtime[field]<=100,'Invalid runtime.'+field);
  requireValue(c.delivery.stop_on_any_correlated_reply===true,'Correlated replies must pause follow-ups');
+ if(c.delivery.initial_user_check_sends!==undefined)requireValue(Number.isInteger(c.delivery.initial_user_check_sends)&&c.delivery.initial_user_check_sends>=0&&c.delivery.initial_user_check_sends<=1000,'delivery.initial_user_check_sends must be an integer 0..1000');
  requireValue(c.models.allow_jev_to_authorize_sending===false,'JEV cannot authorize delivery');
  if(c.agents?.enabled){
   requireValue(c.agents.workflow_version==='smb-acquisition-v1','Unsupported agent workflow version');
@@ -78,6 +79,8 @@ export function readiness(c,env=process.env,{release,now=new Date()}={}) {
   need(Boolean(env.OPENAI_API_KEY&&env.OPENAI_MODEL),'Orchard OpenAI API key and pinned model');
   need(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(release?.source_repository?.url??'')&&/^[a-f0-9]{40}$/i.test(release?.source_repository?.commit??''),'Approved product release must pin source_repository URL and commit');
   need(Boolean(c.booklet?.sender?.company&&c.booklet?.sender?.contact),'booklet.sender company and contact');
+  // The operator states how many first sends wait for the user check (10 for a first campaign, 0 for none).
+  need(Number.isInteger(c.delivery.initial_user_check_sends),'delivery.initial_user_check_sends');
   need(Number.isFinite(c.budgets.max_harness_customer_reservation)&&c.budgets.max_harness_customer_reservation>0,'budgets.max_harness_customer_reservation');
   // One pass claims every Hermes stage once; repairs need more room than this minimum.
   need(c.budgets.hermes_stage_reservation*HERMES_STAGES.length+(c.budgets.max_harness_customer_reservation??0)<=c.budgets.max_account_ai_spend,'Hermes stage and Orchard reservations must fit the account budget');
