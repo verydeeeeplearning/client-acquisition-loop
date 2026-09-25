@@ -1,5 +1,6 @@
 // Shared fixture for work contract 3 tests: one fictional cafe headquarters, a master
 // release from master/, and a renderer stand-in that writes six pages and a PDF.
+import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { mkdtemp } from 'node:fs/promises';
@@ -72,8 +73,30 @@ export function fakeCatalogue(log = []) {
   };
 }
 
-// count > 1 seeds that many fictional headquarters in one batch.
-export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure } = {}) {
+// A minimal MCP client over handle(): initialize once, then call tools by name.
+export async function connectMcp(server) {
+  let id = 0;
+  const request = (method, params) => server.handle({ jsonrpc: '2.0', id: ++id, method, params });
+  const init = await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+  assert.equal(await server.handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+  const tool = async (name, args = {}) => {
+    const response = await request('tools/call', { name, arguments: args });
+    assert.ok(response.result, JSON.stringify(response.error));
+    const value = JSON.parse(response.result.content[0].text);
+    assert.equal(Boolean(response.result.isError), Boolean(value.error));
+    return value;
+  };
+  return { init, request, tool };
+}
+
+// A delivery stand-in that accepts every message and keeps what it was given.
+export function fakeProvider(log = []) {
+  return { sent: log, send: async payload => { log.push(payload); return { status: 'accepted', provider_id: `fixture-provider-${log.length}`, accepted_at: now.toISOString() }; } };
+}
+
+// count > 1 seeds that many fictional headquarters in one batch. realRender uses the
+// Playwright booklet and catalogue renderers instead of the stand-ins.
+export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure, provider, realRender = false } = {}) {
   const db = await openDatabase({ mode: 'fixture' });
   t.after(() => db.close());
   await migrate(db);
@@ -104,12 +127,11 @@ export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.
   const { batch } = await createBatch(db, config, { now });
   const dataDir = await tempDir(t, 'prep');
   const renders = [];
-  const renderer = fakeRenderer(renders, passes);
   const catalogues = [];
-  const catalogueRenderer = fakeCatalogue(catalogues);
-  const env = { CAL_PUBLIC_BASE_URL: 'http://127.0.0.1:4318' };
+  const renderers = realRender ? {} : { renderer: fakeRenderer(renders, passes), catalogueRenderer: fakeCatalogue(catalogues) };
+  const env = { CAL_PUBLIC_BASE_URL: 'http://127.0.0.1:4318', ...(process.env.CAL_BROWSER_EXECUTABLE ? { CAL_BROWSER_EXECUTABLE: process.env.CAL_BROWSER_EXECUTABLE } : {}) };
   const store = new LocalArtifactStore({ root: path.join(dataDir, 'store') });
-  const service = createService({ db, config, dataDir, env, store, clock: () => now, renderPdf: false, bookletRenderer: renderer, catalogueRenderer });
-  const prep = createPrepService({ db, dataDir, env, clock: () => now, renderer, catalogueRenderer, ...(orchard ? { orchard } : {}) });
-  return { db, config, batch, dataDir, env, renderer, renders, catalogueRenderer, catalogues, service, prep, release };
+  const service = createService({ db, config, dataDir, env, store, provider, clock: () => now, renderPdf: false, ...(realRender ? {} : { bookletRenderer: renderers.renderer, catalogueRenderer: renderers.catalogueRenderer }) });
+  const prep = createPrepService({ db, dataDir, env, clock: () => now, ...renderers, ...(orchard ? { orchard } : {}) });
+  return { db, config, batch, dataDir, env, store, ...renderers, renders, catalogues, service, prep, release };
 }

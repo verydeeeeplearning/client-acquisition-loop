@@ -3,6 +3,7 @@
 // same tool. Sending, limits, unsuppression and master content changes are not tools.
 import { HERMES_STAGES } from '../core/store.mjs';
 import { usableMaster } from '../master/index.mjs';
+import { ADJUSTABLE_TARGETS } from '../booklet/ir.mjs';
 import { recordProposal, campaignStatus, PROPOSAL_SOURCES } from '../prep/campaign.mjs';
 
 export const SERVER_NAME = 'cal';
@@ -62,6 +63,12 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     followup_subject: str(60), followup_opening: str(160),
   });
   const segment = record({ industry_id: str(40), entity_role: { type: 'string', enum: ['independent_business', 'franchise_headquarters', 'franchisee'] }, size_band: str(4), subsegment_id: str(40) }, ['industry_id']);
+  // The two changes Hermes may make to the composed draft (see save_booklet_ir).
+  const headline = list(str(60), 2, 1);
+  const changes = record({
+    headlines: record({ cover: headline, pain: headline, workflow: headline }, []),
+    scene_adjustments: list(record({ target: { type: 'string', enum: [...ADJUSTABLE_TARGETS] }, text: str(200), evidence_ids: list(str(4, { pattern: '^F\\d{1,3}$' }), 5, 1) }), ADJUSTABLE_TARGETS.length),
+  }, []);
 
   const tools = [
     {
@@ -82,8 +89,8 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
       handler: async ({ claim_id }) => {
         const view = await prep.view({ claim_id });
         if (view.stage !== 'booklet_write') return view;
-        const { ir, previous_version, repair, allowed_changes } = await prep.draftIr({ claim_id });
-        return { ...view, booklet: view.booklet && { ...view.booklet, ir: undefined }, draft: { ir, previous_version, repair, allowed_changes } };
+        const { ir, previous_version, repair, allowed_changes, review_criteria } = await prep.draftIr({ claim_id });
+        return { ...view, booklet: view.booklet && { ...view.booklet, ir: undefined }, draft: { ir, previous_version, repair, allowed_changes, review_criteria } };
       },
     },
     {
@@ -111,14 +118,14 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
       handler: async args => {
         const result = await prep.runOrchard(args);
         if (result.next_claim?.stage !== 'booklet_write') return result;
-        const { ir, allowed_changes } = await prep.draftIr({ claim_id: result.next_claim.claim_id });
-        return { ...result, draft: { ir, allowed_changes } };
+        const { ir, allowed_changes, review_criteria } = await prep.draftIr({ claim_id: result.next_claim.claim_id });
+        return { ...result, draft: { ir, allowed_changes, review_criteria } };
       },
     },
     {
       name: 'save_booklet_ir', title: '책자 IR 저장', annotations: write,
-      description: 'booklet_write 처리권으로 책자 IR을 저장한다. 앱이 스키마, 기능 ID, 금지 표현, 숫자 출처, 잠금 필드를 검사한다. 바꿀 수 있는 것은 제목 줄바꿈과 근거가 있는 장면 조정뿐이다. 실패하면 details가 수정 지시다.',
-      inputSchema: record({ claim_id: claimId, ir: { type: 'object' }, claim_next: claimNext }, ['claim_id', 'ir']),
+      description: 'booklet_write 처리권으로 책자를 저장한다. 초안 IR 전체(ir)나 허용된 변경만(changes: 제목 줄바꿈 headlines, 장면 조정 전체 목록 scene_adjustments) 보낸다. changes를 보내면 앱이 계획과 변경으로 IR을 조합한다. 앱이 스키마, 기능 ID, 금지 표현, 숫자 출처, 잠금 필드를 검사하고, 실패하면 details가 수정 지시다.',
+      inputSchema: record({ claim_id: claimId, ir: { type: 'object' }, changes, claim_next: claimNext }, ['claim_id']),
       handler: args => prep.saveBookletIr(args),
     },
     {

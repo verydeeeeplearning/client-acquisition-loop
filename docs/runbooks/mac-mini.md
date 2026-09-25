@@ -43,6 +43,25 @@ node scripts/mac/cli.mjs rollback FULL_PREVIOUS_SHA --config "$CAL_HOST" --apply
 
 Hermes CLI interfaces are based on the official [cron documentation](https://hermes-agent.nousresearch.com/docs/user-guide/features/cron), [profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles), and [skills](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills). Foreign skills/scripts and existing profile configuration are preserved; owned skill files carry an ownership marker and update atomically.
 
+## v0.7 booklet workflow (booklet-v1)
+
+Switching a campaign to `releases.proposal_format: "booklet-v1"` with `summary_total_pages: 6` and `agents.executor: "hermes_mcp"` makes new batches prepare a six-page booklet, a scene demo and a role catalogue per company. Batches created before the switch finish in their original format. Settings, stages and operator commands are described in [the workflow runbook](agentic-workflow.ko.md).
+
+- Deploy applies the additive migrations `004_booklet_pipeline.sql` and `005_calibration.sql`. `release.contract.json` declares work contract 3 and database schema 1–5, so a rollback to a release that supports only schema 3 is refused after this deploy.
+- Hermes sync installs eight Skills (`prospect-research`, `opportunity-match`, `brand-kit`, `booklet-build`, `booklet-review`, `outreach-plan`, `reply-triage`, `campaign-learn`) and six agent crons named `client-acquisition:booklet-research`, `booklet-build`, `booklet-review`, `booklet-outreach`, `reply-triage` and `campaign-learn`. New crons are paused, as with the script-only crons.
+- Sync reads `config get mcp_servers --json`. When the `cal` server block is missing or different, it prints the block and stops; it never edits the profile configuration. Paste the printed block into the profile's `config.yaml`, then run sync again. The block starts `scripts/mcp-server.mjs` from the runtime `current` release with the secrets file, the campaign config and the production worker role.
+- Give the cron agents only web, browser, vision, delegation and the CAL MCP server. The MCP server has no tool that sends mail, changes limits, lifts a suppression or edits master content.
+- Keep the first campaign on `delivery.initial_user_check_sends: 10`. Its first ten messages wait as `awaiting_user_check` until the operator approves or rejects each one with `calibration-list`, `calibration-approve` and `calibration-reject`.
+- All master content is `draft` in this release. Dry-run and live campaigns have no usable card until the operator approves the charter, segments, pilot offer, booklet template, cards, booklet copy and scene demos (`npm run master:check`).
+
+Verify on the target Mac before resuming the agent crons:
+
+1. The installed Hermes version shows the CAL tools as `mcp_cal_<tool>` and completes one `next_work` call from a chat session.
+2. `cron create --skill` accepts several Skills for one job and the job runs with those Skills loaded.
+3. The output format of `config get mcp_servers --json` matches what sync expects, and a one-hour tool call (the first Orchard repository analysis) is not cut off by the configured timeout.
+4. The configured OpenAI model returns JSON that follows the strict `booklet_plan` schema.
+5. A dry-run batch reaches `mark_ready` for one approved card, and the PDF, the page PNGs and the demo render on macOS with Pretendard.
+
 ## Deployment safety details
 
 # Mac mini deployment runbook

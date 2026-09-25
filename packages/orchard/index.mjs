@@ -22,7 +22,8 @@ async function readJson(file) {
 }
 
 // What the final call sees: the allowed cards with the sentences a scene adjustment may
-// replace, the facts, and the product features the repository evidence refers to.
+// replace and the fact slots of their page 2 scene, the facts, and the product features
+// the repository evidence refers to.
 function planInput({ master, mode, account, facts, segment, pages, evidence, planning }) {
   const usable = usableMaster(master, { mode });
   const cards = allowedCards(master, segment, { mode }).map(card => {
@@ -32,7 +33,7 @@ function planInput({ master, mode, account, facts, segment, pages, evidence, pla
       const value = target === 'cover.support' ? booklet.cover.support : booklet.pain.timeline[Number(index)]?.[key];
       return [target, typeof value === 'object' && value !== null ? value.text : value ?? null];
     }));
-    return { id: card.id, area: card.area, title: card.title, target: card.target, scene: card.scene, cause: card.cause, features: card.features, slots: [...slotKeysIn([card, booklet])], adjustable_text: targets };
+    return { id: card.id, area: card.area, title: card.title, target: card.target, scene: card.scene, cause: card.cause, features: card.features, slots: [...slotKeysIn([card, booklet])], scene_slots: [...slotKeysIn(booklet.pain)], adjustable_text: targets };
   });
   const withheld = usable.charter.boundary_cases.items.filter(item => item.sales_use === 'withheld').flatMap(item => item.withheld_phrases);
   return {

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadMaster } from '../packages/master/index.mjs';
 import { composeBookletIr } from '../packages/booklet/compose.mjs';
-import { checkBookletIr } from '../packages/booklet/checks.mjs';
+import { checkBookletIr, reviewCriteria } from '../packages/booklet/checks.mjs';
 import { renderBooklet } from '../packages/booklet/render.mjs';
 import { renderCatalogue } from '../packages/booklet/catalogue.mjs';
 import { demoModel, checkDemo, demoHtml } from '../packages/booklet/demo.mjs';
@@ -52,7 +52,7 @@ async function renderSamples(master, { only, out, pdf }) {
       const demo = demoModel({ master, mode: 'fixture', cardId: entry.hero, company: ir.company });
       await fs.writeFile(path.join(target, 'demo.html'), demoHtml(demo, { tokens: master.template.design_tokens }));
       const demoCheck = checkDemo(demo, { master, facts: context.facts });
-      results.push({ hero: entry.hero, supporting: entry.supporting, company: ir.company, check: [...check.errors, ...demoCheck.errors], layout: rendered.layout.problems, pages: rendered.layout.pdf_pages, font: rendered.layout.font.family });
+      results.push({ hero: entry.hero, supporting: entry.supporting, company: ir.company, check: [...check.errors, ...demoCheck.errors], layout: rendered.layout.problems, pages: rendered.layout.pdf_pages, font: rendered.layout.font.family, criteria: reviewCriteria(ir, { master, mode: 'fixture' }) });
     }
   } finally {
     await fs.rm(work, { recursive: true, force: true });
@@ -60,13 +60,14 @@ async function renderSamples(master, { only, out, pdf }) {
   if (!only) await fs.writeFile(path.join(out, 'README.md'), samplesIndex(master, results));
   const failed = results.filter(item => item.check.length || item.layout.length);
   if (failed.length) process.exitCode = 1;
-  return { out, content_hash: master.content_hash, samples: results.map(item => ({ hero: item.hero, check_errors: item.check.length, layout_problems: item.layout.length, pages: item.pages })) };
+  return { out, content_hash: master.content_hash, samples: results.map(item => ({ hero: item.hero, check_errors: item.check.length, layout_problems: item.layout.length, pages: item.pages, review_criteria: item.criteria.problems.map(problem => problem.code) })) };
 }
 
 function samplesIndex(master, results) {
   const readers = master.template.reader_labels;
   const cardTitle = id => master.cards.find(card => card.id === id).title;
-  const rows = results.map(item => `| [${item.hero}](${item.hero}/) | ${item.company.name} | ${readers[item.company.entity_role]} · ${item.company.size_band} | ${item.hero} ${cardTitle(item.hero)} | ${item.supporting.join(', ')} | ${item.check.length ? `오류 ${item.check.length}건` : '통과'} | ${item.layout.length ? `문제 ${item.layout.length}건` : '통과'} |`);
+  const criteria = item => item.criteria.passed ? '충족' : item.criteria.problems.map(problem => (problem.code === 'PAGE2_FACT' ? '2쪽 고객 사실 없음' : problem.code)).join(', ');
+  const rows = results.map(item => `| [${item.hero}](${item.hero}/) | ${item.company.name} | ${readers[item.company.entity_role]} · ${item.company.size_band} | ${item.hero} ${cardTitle(item.hero)} | ${item.supporting.join(', ')} | ${item.check.length ? `오류 ${item.check.length}건` : '통과'} | ${item.layout.length ? `문제 ${item.layout.length}건` : '통과'} | ${criteria(item)} |`);
   return [
     '# 표본 책자 v0.7',
     '',
@@ -74,8 +75,10 @@ function samplesIndex(master, results) {
     '',
     `마스터 콘텐츠 해시는 \`${master.content_hash}\`이다. 글꼴은 ${results[0]?.font ?? '-'}를 썼다. 각 폴더에는 쪽별 PNG, 책자 IR(\`booklet-ir.json\`), 브라우저로 여는 장면 데모(\`demo.html\`)가 있다. PDF가 필요하면 \`--pdf\`를 붙여 다시 생성한다.`,
     '',
-    '| 표본 | 가상 고객사 | 독자 · 규모 | 대표 카드 | 보조 카드 | 결정적 검사 | 레이아웃 검사 |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '검토 기준 열은 앱이 검토 통과를 기록할 때 확인하는 기준이다. \'2쪽 고객 사실 없음\'인 카드는 2쪽 장면에 사실 개인화 칸이 없다. 운영에서는 Hermes가 사실 근거가 있는 장면 조정을 넣어야 검토를 통과한다.',
+    '',
+    '| 표본 | 가상 고객사 | 독자 · 규모 | 대표 카드 | 보조 카드 | 결정적 검사 | 레이아웃 검사 | 검토 기준 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
   ].join('\n');

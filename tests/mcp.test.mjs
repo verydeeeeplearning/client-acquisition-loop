@@ -11,25 +11,10 @@ import { createMcpServer, PROTOCOL_VERSIONS } from '../packages/mcp/protocol.mjs
 import { TOOL_NAMES, hermesToolName } from '../packages/mcp/tools.mjs';
 import { createCalMcpServer } from '../packages/mcp/index.mjs';
 import { HermesSync, BOOKLET_SKILLS, agentSchedules, mcpServerConfig, mcpServerBlock } from '../integrations/hermes/sync.mjs';
-import { now, researchFacts, passLenses, emailDraft, seedBooklet } from './helpers/booklet-fixture.mjs';
+import { now, researchFacts, passLenses, emailDraft, seedBooklet, connectMcp as connect } from './helpers/booklet-fixture.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const rows = async (db, sql, args = []) => (await db.query(sql, args)).rows;
-// A minimal MCP client over handle(): initialize once, then call tools by name.
-async function connect(server) {
-  let id = 0;
-  const request = (method, params) => server.handle({ jsonrpc: '2.0', id: ++id, method, params });
-  const init = await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-  assert.equal(await server.handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
-  const tool = async (name, args = {}) => {
-    const response = await request('tools/call', { name, arguments: args });
-    assert.ok(response.result, JSON.stringify(response.error));
-    const value = JSON.parse(response.result.content[0].text);
-    assert.equal(Boolean(response.result.isError), Boolean(value.error));
-    return value;
-  };
-  return { init, request, tool };
-}
 async function calServer(ctx, { clock = () => now, env = ctx.env } = {}) {
   return createCalMcpServer({ db: ctx.db, config: ctx.config, dataDir: ctx.dataDir, env, clock, prepOptions: { renderer: ctx.renderer, catalogueRenderer: ctx.catalogueRenderer } });
 }

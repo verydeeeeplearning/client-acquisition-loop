@@ -92,7 +92,7 @@ test('Orchard instructions are verbatim copies of the original Harness', async (
     assert.ok(source.includes(`safety+'${instruction}'`), instruction.slice(0, 50));
   }
   const prompt = await bookletPlanPrompt();
-  for (const field of ['segment', 'hero_card_id', 'supporting_card_ids', 'slots', 'scene_adjustments', 'email_hook', 'open_questions']) assert.ok(prompt.includes(field), field);
+  for (const field of ['segment', 'hero_card_id', 'supporting_card_ids', 'slots', 'scene_slots', 'scene_adjustments', 'email_hook', 'open_questions']) assert.ok(prompt.includes(field), field);
 });
 
 test('the repository is fetched at the approved commit only', async t => {
@@ -198,6 +198,10 @@ test('customers reuse the commit evidence while site collection and planning run
   assert.deepEqual(first.names, ['solution_evidence', 'source_selection', 'source_evidence', 'booklet_plan']);
   assert.deepEqual(first.planInputs[0].allowed_cards.map(card => card.id), ['B1', 'B2', 'B3']);
   assert.deepEqual(first.planInputs[0].facts.map(item => item.id), ['F1', 'F2', 'F3']);
+  // Page 2 needs a customer fact: the model sees which cards have fact slots in the scene.
+  const inputCards = new Map(first.planInputs[0].allowed_cards.map(card => [card.id, card]));
+  assert.deepEqual(inputCards.get('B1').scene_slots, []);
+  assert.ok(['매장 수', '신메뉴'].every(key => inputCards.get('B3').scene_slots.includes(key)));
 
   const second = fakeAI(plan);
   const b = await run('customer-b', second);

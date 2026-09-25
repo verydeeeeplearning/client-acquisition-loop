@@ -86,6 +86,27 @@ npm run deploy:mac -- --config /absolute/host.production.json --apply
 
 새 `category-v1` 형식은 [7개 업종 × 3개 메시지 카드](config/message-cards.v1.json)를 바탕으로 맞춤 제안서를 6장으로 만듭니다. 매출·재방문, 고객관리, 운영·수익성을 각각 질문으로 제시하고, 승인된 기능이 연결된 한 영역만 가상 데모로 체험하게 합니다. [자료 생성·제품 연결 계약](docs/category-proposal-pipeline-v0.6.md)을 참고하세요.
 
+## v0.7 책자 흐름
+
+`releases.proposal_format: "booklet-v1"` 캠페인은 업체마다 6쪽 인포그래픽 책자, 클릭형 장면 데모, 역할별 기능 카탈로그를 보냅니다. 책자 문장은 사용자가 승인한 마스터 콘텐츠(`master/`)에서만 오고, 고객사마다 바뀌는 것은 사실 근거가 있는 개인화 값과 장면 조정뿐입니다. 조사부터 메일 초안까지는 Hermes가 CAL MCP 도구와 Skills 8개로 처리하고, 발송 자격과 한도는 워커가 검사합니다.
+
+```mermaid
+flowchart LR
+  E[워커 enrich] --> R[Hermes 조사 · 분류]
+  R --> O[Orchard 책자 계획]
+  O --> B[책자 IR 저장 · 렌더링]
+  B --> V[네 관점 검토 + 앱 기준]
+  V -->|수정 지시| B
+  V --> W[메일 초안 · 발송 준비]
+  W --> P[워커 게시 · Outbox]
+  P --> U[초기 사용자 확인]
+  U --> S[발송 검사 · 발송]
+  S --> M[회신 · 데모 방문 · 결과 기록 → 성과 집계]
+  M --> L[주간 개선 제안함]
+```
+
+첫 캠페인의 처음 10건은 사용자가 책자와 메일을 확인한 뒤에 발송합니다(`delivery.initial_user_check_sends`). 결과는 대표 카드, 세그먼트, 제안한 개발 예정 기능별로 집계합니다. 설정, 명령, 승인 절차는 [워크플로 설정](docs/runbooks/agentic-workflow.ko.md)의 v0.7 절에 있습니다. 지금은 마스터 콘텐츠가 모두 `draft`라서 dry_run과 live 모드에서 쓸 카드가 없습니다. `npm run master:check`로 모드별 사용 가능 카드와 막힌 이유를 봅니다.
+
 ## 개발 PC에서 전체 흐름 검증
 
 ```sh
@@ -95,6 +116,14 @@ npm run fixture
 npm run fixture:research
 npm run check
 npm run test:browser
+```
+
+v0.7 책자 흐름은 아래 명령으로 확인합니다. `booklet:samples`는 카드 9장마다 표본 책자, 쪽별 PNG, 장면 데모를 `output/pdf/booklet-v0.7-samples/`에 만듭니다. Playwright가 기대하는 브라우저 빌드가 없는 환경에서는 `CAL_BROWSER_EXECUTABLE`에 Chromium 실행 파일을 지정합니다.
+
+```sh
+npm run master:check
+npm run booklet:samples
+node --test --test-concurrency=1 tests/booklet-flow.test.mjs tests/review-metrics.test.mjs
 ```
 
 `fixture`는 운영용 웹 서버 없이 실행합니다. 네 업종의 연구·전략·작성·검토·메일·개선 역할을 합성 응답으로 실행하고, 실제 HTML/PDF/데모 생성·QA와 모의 발송·회신 처리를 검증합니다. 외부 모델·메일 API는 호출하지 않습니다. 결과와 역할별 기록은 `runtime/workflow/workflow-report.json`, `runtime/workflow/agent-trace.jsonl`입니다.
@@ -116,6 +145,7 @@ Orchard Harness를 활성화하면 고객별 자료 생성 때 공식 웹사이�
 - [v0.4 구현 검증](docs/implementation-verification-v0.4.md)
 - [v0.5 Orchard Harness 통합·검증](docs/orchard-harness-integration-v0.5.md) · [검증 기록](docs/implementation-verification-v0.5.md)
 - [v0.6 업종별 6장 제안서·데모](docs/category-proposal-pipeline-v0.6.md) · [구현 검증](docs/implementation-verification-v0.6.md)
+- [v0.7 시스템 설계](docs/system-design-v0.7.md) · [구현 계획과 진행 기록](docs/plans/PLAN_v0.7_booklet_hermes.md) · [구현 검증](docs/implementation-verification-v0.7.md) · [마스터 콘텐츠 검토 문서](docs/master/)
 - [StoreManager 업종별 3대 Pain Point·확장 제안서 v0.3](docs/storemanager-three-painpoint-proposal-v0.3.md) · [매출 관점 v0.2](docs/storemanager-revenue-messaging-v0.2.md) · [업종별 초안 v0.1](docs/storemanager-category-message-brainstorm-v0.1.md)
 - [Mac 운영 절차](docs/runbooks/mac-mini.md)
 - [에이전트·업종·정책 설정](docs/runbooks/agentic-workflow.ko.md)

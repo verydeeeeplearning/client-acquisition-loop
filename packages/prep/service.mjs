@@ -322,7 +322,8 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
   }
 
   // The composed booklet for the saved plan. Hermes may change only headline line breaks
-  // and grounded scene adjustments before saving it back.
+  // and grounded scene adjustments before saving it back. review_criteria tells whether
+  // the draft already meets the app review criteria (page 2 fact, FAQ topics).
   async function draftIr(input = {}) {
     const job = await resolveJob(input, 'booklet_write');
     const ctx = await context(job);
@@ -338,19 +339,31 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
         review_instructions: lastReview?.verdict === 'repair' && lastReview.booklet_version === latest?.version ? lastReview.instructions : [],
       },
       allowed_changes: { headline_line_breaks: ['pages[0]', 'pages[1]', 'pages[2]'], scene_adjustment_targets: [...ADJUSTABLE_TARGETS] },
+      review_criteria: reviewCriteria(ir, { master: ctx.master, mode: ctx.config.mode }),
     };
   }
 
+  // Takes either a full IR or only the allowed changes ({headlines, scene_adjustments});
+  // with changes the app composes the IR, so derived fields such as the cited facts stay
+  // consistent. scene_adjustments replaces the plan's list when given.
   async function saveBookletIr(input = {}) {
     const job = await resolveJob(input, 'booklet_write');
     const ctx = await context(job);
-    requireValue(input.ir && typeof input.ir === 'object' && !Array.isArray(input.ir), 'ir must be a booklet IR object', 'INVALID_INPUT');
-    const checks = checkBookletIr(input.ir, composition(ctx));
+    requireValue((input.ir === undefined) !== (input.changes === undefined), 'Send either ir or changes', 'INVALID_INPUT');
+    let ir = input.ir;
+    if (input.changes !== undefined) {
+      requireValue(input.changes && typeof input.changes === 'object' && !Array.isArray(input.changes), 'changes must be an object', 'INVALID_INPUT');
+      const { headlines, scene_adjustments: adjustments } = input.changes;
+      try { ir = composeBookletIr({ ...composition(ctx), overrides: { ...(headlines ? { headlines } : {}), ...(adjustments ? { scene_adjustments: adjustments } : {}) } }); }
+      catch (error) { throw invalid('BOOKLET_IR_INVALID', `The changes cannot be applied: ${error.message}`, [{ code: error.code ?? 'COMPOSE_FAILED', path: 'changes', message: error.message }]); }
+    }
+    requireValue(ir && typeof ir === 'object' && !Array.isArray(ir), 'ir must be a booklet IR object', 'INVALID_INPUT');
+    const checks = checkBookletIr(ir, composition(ctx));
     if (!checks.passed) throw invalid('BOOKLET_IR_INVALID', `The booklet IR failed ${checks.errors.length} checks: ${summary(checks.errors)}`, checks.errors);
-    const irHash = hash(input.ir);
+    const irHash = hash(ir);
     const output = await checkpoint(job, async tx => {
       const version = ((await latestVersion(ctx.member.id, tx))?.version ?? 0) + 1;
-      await tx.query('INSERT INTO booklet_versions(member_id,version,ir,ir_hash,checks,created_at) VALUES($1,$2,$3,$4,$5,$6)', [ctx.member.id, version, input.ir, irHash, { passed: true, errors: [] }, iso(now())]);
+      await tx.query('INSERT INTO booklet_versions(member_id,version,ir,ir_hash,checks,created_at) VALUES($1,$2,$3,$4,$5,$6)', [ctx.member.id, version, ir, irHash, { passed: true, errors: [] }, iso(now())]);
       return { booklet_version: version, ir_hash: irHash };
     });
     return { booklet_version: output.booklet_version, ir_hash: irHash, ...(await finish(job, output, input)) };
@@ -365,7 +378,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     await fs.writeFile(path.join(outputDir, 'demo.html'), body);
     const files = [{ name: 'demo.html', kind: 'demo_html', mime: 'text/html; charset=utf-8', path: path.join(outputDir, 'demo.html'), sha256: hash(body) }];
     for (const step of model.steps.filter(item => item.asset)) files.push({ name: path.basename(step.asset.file), kind: 'screen_asset', mime: 'image/png', path: path.join(REPOSITORY_ROOT, step.asset.file), sha256: step.asset.sha256 });
-    const catalogue = await limit(() => catalogueRenderer({ master: content, role: ir.company.entity_role, mode: config.mode, cacheDir: path.join(dataDir, 'catalogues'), industryId: ir.company.industry_id }));
+    const catalogue = await limit(() => catalogueRenderer({ master: content, role: ir.company.entity_role, mode: config.mode, cacheDir: path.join(dataDir, 'catalogues'), industryId: ir.company.industry_id, browserExecutable: env.CAL_BROWSER_EXECUTABLE }));
     if (!catalogue.layout.passed) return { hold: { code: 'CATALOGUE_LAYOUT', message: `The ${ir.company.entity_role} catalogue has layout problems` } };
     files.push(...catalogue.files.filter(file => ['catalogue_pdf', 'catalogue_html'].includes(file.kind)).map(({ name, kind, mime, path: file, sha256 }) => ({ name, kind, mime, path: file, sha256 })));
     return { files, demo: { card_id: model.card_id, steps: model.steps.length, screen_assets: model.steps.filter(item => item.asset).map(item => item.asset.id) }, catalogue: { role: ir.company.entity_role, reused: Boolean(catalogue.reused) } };

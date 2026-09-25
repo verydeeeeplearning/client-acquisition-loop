@@ -1,6 +1,6 @@
 # v0.7 책자·Hermes 연결 구현 계획
 
-작성일: 2026-09-25 · 상태: 진행 중 · 설계: [시스템 설계 v0.7](../system-design-v0.7.md) · 진행 기록: 10장
+작성일: 2026-09-25 · 상태: 7단계 완료, 마스터 콘텐츠 승인 대기 · 설계: [시스템 설계 v0.7](../system-design-v0.7.md) · 진행 기록: 10장
 
 ## 1. 목적과 범위
 
@@ -50,6 +50,8 @@
 | 6. 가맹본부용 제품명 표기 | 역할별 `product_name` 값으로 분리한다. 기본값은 세 역할 모두 '내 가게 매니저'다. | `master/concept-charter.yaml` |
 
 구현 중 설계와 마스터 콘텐츠가 맞지 않는 곳을 1건 확인했다. 설계 7.3은 데모를 3~4단계로 정했지만, 카드 B3의 데모 장면은 5단계다(기준 배포, 매장 수신, 사진 등록, 다른 사진 표시, 점주 연락). 카드 문장은 사용자 승인 대상이므로 고치지 않는다. 스키마는 3~5단계를 허용하고, 이 차이를 사용자 확인 사항으로 남긴다.
+
+7단계에서 사용자 확인 사항을 1건 더 찾았다. 카드 6장(A2, A3, B1, C1~C3)의 2쪽 문구에는 사실 개인화 칸이 없어서, Hermes가 근거 있는 장면 조정을 넣어야 6단계의 검토 기준(2쪽 고객 사실)을 맞춘다. 카드별 책자 문구에 개인화 칸을 더할지는 사용자가 정한다(10.7).
 
 ## 5. 실행 모델
 
@@ -282,8 +284,8 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 | 3. 고객별 Orchard 분석과 단계 순서 | 완료 | `6e6bf3a` | `tests/orchard-booklet.test.mjs` 7건과 `tests/prep.test.mjs` 9건 통과. 전체 단위 테스트 195건 중 190건 통과(실패 5건은 3장의 기존 실패). |
 | 4. MCP 서버와 Skills | 완료 | `3eac70f` | `tests/mcp.test.mjs` 8건 통과. 전체 단위 테스트 203건 중 198건 통과(실패 5건은 3장의 기존 실패). |
 | 5. 장면 데모와 화면 자산 | 완료 | `6481b7c` | `tests/demo.test.mjs` 7건 통과. 전체 단위 테스트 210건 중 205건 통과(실패 5건은 3장의 기존 실패). 표본 9부의 장면 데모가 검사를 통과했다. |
-| 6. 품질 검토와 성과 측정 | 완료 | 6단계 커밋 | `tests/review-metrics.test.mjs` 4건 통과. 전체 단위 테스트 214건 중 209건 통과(실패 5건은 3장의 기존 실패). |
-| 7. 통합 검증 | 대기 | | |
+| 6. 품질 검토와 성과 측정 | 완료 | `3b43b88` | `tests/review-metrics.test.mjs` 4건 통과. 전체 단위 테스트 214건 중 209건 통과(실패 5건은 3장의 기존 실패). |
+| 7. 통합 검증 | 완료 | 7단계 커밋 | `tests/booklet-flow.test.mjs` 3건 통과. 전체 단위 테스트 217건 중 212건 통과(실패 5건은 3장의 기존 실패). 검증 기록은 [구현 검증](../implementation-verification-v0.7.md). |
 
 ### 10.1 1단계 기록
 
@@ -358,3 +360,17 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 - 결과 상태에 `pilot_agreed`를 더했다. 관심 이상의 결과(`interested`, `consultation_booked`, `consultation_completed`, `pilot_agreed`, `won`)는 후속 메일을 멈추고, 기존 실험 평가에서도 긍정 결과로 센다.
 - MCP `status` 도구에 성과 집계(`metrics`), 초기 사용자 확인 현황(`user_check`), 사용자가 거절한 사유(`user_rejections`)를 더했다. campaign-learn Skill이 이 값을 근거로 개선 제안을 쓴다. booklet-review, outreach-plan, reply-triage Skill의 설명도 새 규칙에 맞췄다.
 - 11개 업체 테스트에서 카탈로그 대역 함수의 경쟁 상태를 찾았다. 여러 업체가 같은 파일을 동시에 다시 쓰는 사이에 다른 업체가 그 파일을 해시하면 `Artifact changed after QA`로 보류된다. 대역 함수가 임시 파일에 쓴 뒤 이름을 바꾸도록 고쳤다. 실제 카탈로그 렌더러는 준비 폴더를 캐시 위치로 한 번에 옮기므로 같은 문제가 없다.
+
+### 10.7 7단계 기록
+
+- 통합 테스트(`tests/booklet-flow.test.mjs`)를 먼저 작성해 6단계까지의 구현에 돌렸다. 첫 실행의 실패 두 건은 테스트 쪽 오류(6쪽 행동 문구의 형식, 카탈로그 파일 순서)였다. 테스트를 쓰면서 카탈로그 렌더러가 서비스 환경의 브라우저 경로를 받지 않는 것을 찾았다. 두 렌더러가 받은 경로를 확인하는 검사를 더하고, 고치기 전에 이 검사가 실패하는 것을 확인했다.
+- 표본 9부에 6단계 검토 기준을 적용하자 6부(A2, A3, B1, C1~C3)가 2쪽 고객 사실 기준을 맞추지 못했다. 이 카드들은 2쪽 문구에 사실 개인화 칸이 없어 장면 조정으로만 기준을 맞출 수 있다. 가맹점주 흐름 테스트와 Orchard 입력 검사를 먼저 쓰고 실패를 확인한 뒤 네 가지를 고쳤다.
+  - Orchard 계획 입력의 카드마다 2쪽 개인화 칸 목록(`scene_slots`)을 넣고, 계획 지시문에 2쪽 규칙을 더했다.
+  - 책자 초안(`draftIr`, `get_account`와 `run_orchard` 결과의 `draft`)에 앱 검토 기준 결과(`review_criteria`)를 붙였다.
+  - `save_booklet_ir`가 초안 IR 전체 대신 허용된 변경만(`changes`: 제목 줄바꿈 `headlines`, 장면 조정 전체 목록 `scene_adjustments`) 받을 수 있게 했다. 앱이 계획과 변경으로 IR을 조합하므로 인용 사실 목록 같은 파생 필드가 어긋나지 않는다. 4단계 도구 계약에 입력 하나를 더한 변경이고, IR 전체를 보내는 방식도 그대로 받는다.
+  - booklet-build Skill을 이 흐름에 맞췄다.
+- fixture Orchard 계획은 장면 조정을 만들지 않는다. fixture 모드에서 2쪽 개인화 칸이 없는 카드가 대표 카드가 되면 6단계처럼 검토 대기로 간다.
+- `release.contract.json`에 작업 계약 3, 단계 구현 버전 3, DB 스키마 1~5, 템플릿 `booklet-v1`과 `scene-demo-v1`을 적었다. 6.7의 DB 스키마 4는 6단계의 005 마이그레이션 때문에 5가 됐다. 이 릴리스를 배포한 뒤에는 스키마 3까지만 지원하는 이전 릴리스로 되돌릴 수 없다.
+- 패키지 버전을 0.7.0으로 올렸다. MCP 서버가 이 값을 서버 버전으로 알린다. npm 명령 `metrics`, `calibration:list`, `calibration:approve`, `calibration:reject`, `outcome`을 더했다.
+- 표본 책자 목록(`output/pdf/booklet-v0.7-samples/README.md`)에 검토 기준 열을 더했다. 표본 파일은 다시 만들지 않고 목록만 바꿨다.
+- README, `docs/runbooks/agentic-workflow.ko.md`, `docs/runbooks/mac-mini.md`에 v0.7 설정, 단계, 승인 절차, 초기 사용자 확인, 성과 집계, 운영 Mac 확인 항목을 적었다. 검증 결과와 이 환경에서 검증하지 못한 항목은 `docs/implementation-verification-v0.7.md`에 있다.
