@@ -9,11 +9,15 @@
 | 초기 워크플로 v0.2 | C:/Users/aquap/AppData/Local/Temp/다업종_본사영업_자동화_워크플로_v0.2.md | [original-workflow-v0.2.md](original-workflow-v0.2.md) |
 | HTML 설명서 | C:/Users/aquap/AppData/Local/Temp/다업종_본사영업_자동화_설명서.html | 본문 검토; 중복 보관하지 않음 |
 | Orchard Harness v1.0.0 | C:/Users/aquap/Downloads/orchard-proposal-harness-v1.0.0.zip | [원본 추출 디렉터리](orchard-proposal-harness/README.md) |
+| 파이프라인 상세 설계 v0.1 (2026-09-25 추가) | StoreManager 작업 트리 `docs/biz/다업종_본사영업_자동화_파이프라인_설계_v0.1.md` | [pipeline-design-v0.1.md](pipeline-design-v0.1.md) |
 
 SHA-256:
 
 - ZIP: 256818A1AB65A890E64E2EC76F0EDB9E21DF5757AEB22FB59CB352E8AB1C397E
 - 초기 워크플로 MD: 1825BEAA1B376631EB8530BF6E1F2615050D43F1ABC339A4240D0C7160883F9E
+- 파이프라인 상세 설계 v0.1 MD: 80CF7182DE15DDBE8E589A41FDA6E092163088637210802AF47A42BBF15D5D0A
+
+파이프라인 상세 설계 v0.1은 워크플로 v0.2가 참조하는 상세 초안이다. 해결책 카드, 기능 대장, Hermes Skills 8개 정의가 이 문서에만 있어 v0.7 설계의 근거로 보관한다. 문서 안의 링크는 StoreManager 저장소 기준의 상대 경로이므로 이 저장소에서는 열리지 않는다.
 
 추출한 Harness의 파일은 원본 ZIP과 대조한다. 코드·의존성·예제는 실행하거나 설치하지 않았으며 설계에서 구현 상태를 확인하기 위해 읽었다.
 
