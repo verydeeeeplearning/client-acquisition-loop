@@ -1,0 +1,237 @@
+schema: cal.master.segments/v1
+version: "0.1"
+title: 세그먼트 모델
+written_on: 2026-09-25
+state_note: 사용자 확정 전 초안
+approval:
+  status: draft
+preamble:
+  - 세그먼트 모델은 고객별 책자가 어떤 카드를 쓸 수 있는지 정한다. 업종과 세부 업종은 장면의 대상과 품목을, 역할은 구매 결정자와 권한을, 규모 구간은 운영 방식의 차이를 나타낸다.
+  - 근거는 [시스템 설계 v0.7](../system-design-v0.7.md) 5.2장, [파이프라인 상세 설계 v0.1](../../references/pipeline-design-v0.1.md) 3장, [업종 조사](../korean-smb-franchise-industry-research-2026.md)의 분류 구조 제안이다. 역할과 규모 구간은 앱이 사실로 계산하고, 세부 업종은 Hermes가 사실로 제안하면 앱이 허용 목록과 대조한다.
+industries:
+  title: 업종과 세부 업종
+  items:
+    - id: cafe_restaurant
+      label: 카페·음식점
+      subsegments:
+        - id: coffee_beverage
+          label: 커피·음료
+          ftc_categories:
+            - 커피
+            - 음료(커피 외)
+          base_scene: true
+        - id: bakery_dessert
+          label: 제과·디저트
+          ftc_categories:
+            - 제과제빵
+            - 아이스크림/빙수
+          base_scene: true
+        - id: general_restaurant
+          label: 일반 식당
+          ftc_categories:
+            - 한식
+            - 분식
+            - 중식
+            - 일식
+            - 서양식
+            - 기타 외국식
+          aliases:
+            - korean_food
+          base_scene: false
+        - id: quick_delivery
+          label: 간편식·배달
+          ftc_categories:
+            - 패스트푸드
+            - 치킨
+            - 피자
+          base_scene: false
+        - id: pub_bar
+          label: 주점
+          ftc_categories:
+            - 주점
+          base_scene: false
+  notes:
+    - v0.1 카드는 커피·음료와 제과·디저트를 기준 장면으로 작성했다. 나머지 세부 업종은 카드의 '세부 업종 변형'으로 장면을 바꾼다.
+    - 시스템 설계 5.2의 값 예시 `korean_food`(한식)는 업종 조사의 분류를 따라 `general_restaurant`의 별칭으로 둔다. 공정위 정보공개서 업종 가운데 '기타 외식'은 세부 업종을 정하지 않고 확인 불가로 남긴다.
+roles:
+  title: 역할
+  items:
+    - id: independent_business
+      label: 독립 점주
+      rule: 공정위 가맹사업 정보공개서에 등록되지 않았다는 확인 사실이 있고, 특정 브랜드의 가맹점이라는 사실이 없다.
+    - id: franchise_headquarters
+      label: 가맹본부
+      rule: 공정위 가맹사업 정보공개서 등록 사실이 있다.
+    - id: franchisee
+      label: 가맹점주
+      rule: 특정 브랜드의 가맹점이라는 사실이 있고, 정보공개서 등록 사실이 없다.
+  notes:
+    - 앱이 사실의 종류로 역할을 정한다. 정보공개서 등록 사실과 미등록 확인 사실이 함께 있으면 충돌로 보고 검토 대기로 보낸다. 판단할 사실이 없으면 확인 불가로 보고 검토 대기로 보낸다.
+size_bands:
+  title: 규모 구간
+  items:
+    - id: L1
+      label: 1~3개 매장
+      roles:
+        - independent_business
+        - franchisee
+      min: 1
+      max: 3
+    - id: S1
+      label: 5~19개점
+      roles:
+        - franchise_headquarters
+      min: 5
+      max: 19
+    - id: S2
+      label: 20~49개점
+      roles:
+        - franchise_headquarters
+      min: 20
+      max: 49
+    - id: S3
+      label: 50~149개점
+      roles:
+        - franchise_headquarters
+      min: 50
+      max: 149
+    - id: S4
+      label: 150~299개점
+      roles:
+        - franchise_headquarters
+      min: 150
+      max: 299
+    - id: U
+      label: 확인 불가
+      roles:
+        - independent_business
+        - franchise_headquarters
+        - franchisee
+  notes:
+    - 운영 매장 수는 직영점과 가맹점을 합한 수다. 매장 수 사실이 여러 개면 기준일이 가장 늦은 사실을 쓰고, 같은 기준일에 값이 다르면 확인 불가(U)로 둔다.
+    - 범위 밖 매장 수(가맹본부 1~4개와 300개 이상, 독립 점주와 가맹점주 4개 이상)에는 구간을 부여하지 않고 검토 대기로 보낸다. 파이프라인 상세 설계 3장은 이 범위를 초기 파트너 관찰과 별도 기업영업 대상으로 둔다.
+    - 독립 점주와 가맹점주의 L1은 이 문서에서 새로 붙인 이름이다. 시스템 설계 5.2의 '매장 수 1~3개를 기본 대상으로 한다'를 구간으로 표현했다.
+fact_kinds:
+  title: 사실 종류
+  items:
+    - id: store_count
+      label: 운영 매장 수
+      value: integer
+    - id: franchise_disclosure
+      label: 가맹사업 정보공개서 등록
+      value: text
+    - id: franchise_disclosure_absent
+      label: 정보공개서 미등록 확인
+      value: text
+    - id: franchisee_of
+      label: 가맹 브랜드
+      value: text
+    - id: ftc_category
+      label: 정보공개서 업종
+      value: text
+    - id: signature_menu
+      label: 대표 메뉴
+      value: text
+    - id: recent_menu
+      label: 최근 신메뉴
+      value: text
+    - id: menu_category
+      label: 메뉴 카테고리
+      value: text
+    - id: menu_list
+      label: 메뉴 목록
+      value: text
+    - id: price_range
+      label: 대표 메뉴 가격대
+      value: text
+    - id: membership_program
+      label: 멤버십·적립 제도
+      value: text
+    - id: delivery_apps
+      label: 입점 배달앱
+      value: text
+    - id: sv_count
+      label: SV 인원
+      value: integer
+    - id: region
+      label: 매장 지역
+      value: text
+    - id: business_hours
+      label: 영업 시간
+      value: text
+    - id: store_name
+      label: 매장 이름
+      value: text
+    - id: brand_color
+      label: 대표 색상
+      value: color
+    - id: observation
+      label: 기타 공개 사실
+      value: none
+  notes:
+    - 모든 사실은 출처 URL, 인용, 수집 시각을 가진다. `store_name`으로 기록한 매장 이름은 예시 화면에 쓸 수 없다(헌장 9장 7번).
+slots:
+  title: 개인화 칸
+  items:
+    - key: 상호
+      source: company_name
+      labels:
+        - 상호
+    - key: 브랜드명
+      source: company_name
+      labels:
+        - 브랜드명
+    - key: 매장 수
+      fact_kind: store_count
+      labels:
+        - 매장 수
+    - key: 대표 메뉴
+      fact_kind: signature_menu
+      labels:
+        - 대표 메뉴
+    - key: 신메뉴
+      fact_kind: recent_menu
+      labels:
+        - 최근 신메뉴 이름
+    - key: SV 인원
+      fact_kind: sv_count
+      format: SV {value}명
+      fallback: 담당 SV
+      labels:
+        - SV 인원
+    - key: 메뉴 카테고리
+      fact_kind: menu_category
+      labels:
+        - 메뉴 카테고리
+    - key: 메뉴 목록
+      fact_kind: menu_list
+      labels:
+        - 메뉴 목록
+    - key: 대표 메뉴 가격대
+      fact_kind: price_range
+      labels:
+        - 대표 메뉴 가격대
+    - key: 영업 시간대
+      fact_kind: business_hours
+      labels:
+        - 주요 영업 시간대
+        - 영업 시간
+    - key: 적립 제도
+      fact_kind: membership_program
+      labels:
+        - 적립 제도 여부
+        - 멤버십 앱 여부
+        - 본사 멤버십 제도
+    - key: 배달앱
+      fact_kind: delivery_apps
+      labels:
+        - 입점한 배달앱
+        - 배달앱 입점 여부
+    - key: 매장 지역
+      fact_kind: region
+      labels:
+        - 매장 지역
+        - 매장 지역 분포
+  notes:
+    - 카드 문장의 중괄호는 이 표의 칸 이름이다. 칸 뒤에 조사가 오면 `{상호}[이/가]`처럼 적고, 앱이 채운 값에 맞춰 조사를 고른다.
+    - 근거가 없는 칸은 칸에 적은 대체 문구를 쓰거나, 문장 단위의 대체 문장을 쓴다(시스템 설계 6.4).

@@ -1,0 +1,440 @@
+schema: cal.master.feature_ledger/v1
+version: "0.1"
+title: 내 가게 매니저 기능 대장
+written_on: 2026-09-25
+state_note: 사용자 확정 전 초안
+source:
+  repository: https://github.com/verydeeeeplearning/storemanager
+  commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+preamble:
+  - 이 문서는 고객확보 자료가 사용할 기능 목록이다. 해결책 카드, 책자, 카탈로그, 데모는 이 문서의 기능 ID로만 제품 기능을 설명해야 한다. 또한 모든 기능은 [제품 컨셉 헌장](concept-charter-v0.1.md)의 판단 기준을 통과해야 한다. 기능 이름은 개발 용어가 아니라 사장님이 업무에서 쓰는 말로 적는다.
+users:
+  - id: hq
+    label: 본사
+  - id: owner
+    label: 사장님
+  - id: franchisee_owner
+    label: 가맹점주
+  - id: manager
+    label: 매니저
+  - id: staff
+    label: 직원
+  - id: all
+    label: 전체
+statuses:
+  title: 상태 정의
+  items:
+    - id: provided
+      label: 제공 중
+      meaning: StoreManager 저장소에 화면, API, 테스트가 있어 시연할 수 있는 기능
+      customer_use: 사용
+      screen_asset: 중립 데모 데이터로 다시 캡처한 실제 화면
+    - id: planned
+      label: 개발 예정
+      meaning: 컨셉 안에 있지만 아직 구현하지 않은 기능
+      customer_use: 사용
+      screen_asset: 제품 디자인 체계로 만든 예시 화면
+    - id: out_of_concept
+      label: 컨셉 밖
+      meaning: 컨셉 헌장 7장에 해당하는 기능
+      customer_use: 사용 금지
+      screen_asset: 없음
+  notes:
+    - "'제공 중'은 코드와 로컬 검증 기준이다. 따라서 상용 운영 준비와는 다르다. [PLAN_66](https://github.com/verydeeeeplearning/storemanager/blob/2fb2894e37c73446129f5a00a3304fd9831323e3/docs/plans/PLAN_66_franchise_b2b_commercial_readiness.md)은 프랜차이즈 정식 출시를 보류하고 있으며, 8개 출시 게이트는 실행되지 않았다. 이 차이는 고객 자료에 표시하지 않고, 파일럿 범위를 정할 때 내부에서 사용한다."
+provided_section:
+  title: 제공 중 기능
+  intro: 근거 경로는 StoreManager 저장소의 `src/infrastructure/api/` 기준이다.
+planned_section:
+  title: 개발 예정 기능
+  intro: 아래 기능은 카페·음식점 해결책 카드 v0.1에 필요한 기능이다. 모두 컨셉 헌장 6장의 5가지 기준을 통과한다고 판단했으며, 사용자 확정이 필요하다. N09, N10, N11은 2026-09-25 고객 관점, 컨셉, 업종 검토 결과로 추가했다. 예를 들어 N09는 사진 판단의 주체를 드러내 달라는 검토 의견에 따라, 이미 있는 Vision 판단 코드를 확인 요청 신호로만 사용하는 기능으로 정의했다.
+features:
+  - id: F01
+    name: 오늘 브리핑
+    status: provided
+    scene: 아침에 확인할 매장과 결정 3건을 먼저 확인
+    users:
+      - hq
+      - owner
+    evidence:
+      - manager.py:394-408
+    screens:
+      - /today
+    limits: 고정 규칙으로 우선순위 계산
+    approval:
+      status: draft
+  - id: APR
+    name: 승인함과 자동 처리 범위
+    short_name: 승인함
+    status: provided
+    scene: 제안을 채택하거나 거절하고, 감지, 집계, 초안처럼 외부 영향이 없는 작업만 자동 처리 범위로 설정
+    users:
+      - hq
+      - owner
+    evidence:
+      - main.py:541-626
+      - manager.py:1907-1972
+    screens:
+      - /notifications/approvals
+      - /settings/policy
+    limits: 채택 후 외부 실행은 없음. 발송, 업무 지시, 금전 조치는 점주나 본사 승인(SSOT 8.1 T1), 급여, 환불, 계약은 자동 처리 불가(T2)
+    approval:
+      status: draft
+  - id: AST
+    name: 매장 숫자 질문
+    status: provided
+    scene: 마진이 가장 낮은 매장처럼 매장 숫자에 대한 질문에 답변
+    users:
+      - owner
+    evidence:
+      - assistant.py:146-183
+    screens:
+      - 사장님 화면의 질문 패널
+    limits: 숫자는 코드로 계산. 범용 대화 기능으로 소개하지 않음
+    approval:
+      status: draft
+  - id: F02
+    name: 체크리스트와 사진 점검
+    status: provided
+    scene: 직원이 사진을 보내고 매니저가 통과, 재확인을 판단
+    users:
+      - staff
+      - manager
+    evidence:
+      - operations.py:3275
+      - operation_sessions.py:2485-2613
+    screens:
+      - /work
+      - /ops/checklist-status
+    limits: 판단은 사람이 함
+    approval:
+      status: draft
+  - id: HQ
+    name: 본사 기준 배포와 수행 확인
+    short_name: 본사 기준 배포
+    status: provided
+    scene: 본사가 기준을 작성, 배포하고 매장이 수신, 수행하며 본사가 재검토
+    users:
+      - hq
+      - staff
+    evidence:
+      - operation_standards.py:352-432
+      - declaration_inbox.py
+    screens:
+      - /ops/standards
+      - /ops/distributions
+      - /work/standards
+    limits: 수신 현황은 전 매장 집계, 수행 현황은 매장별 조회. 수신은 수행 완료를 뜻하지 않음
+    approval:
+      status: draft
+  - id: F03
+    name: 근무표와 예상 인건비
+    status: provided
+    scene: 가능 시간을 모아 근무표 초안과 예상 인건비를 만들고 확정
+    users:
+      - owner
+      - staff
+    evidence:
+      - schedules.py:3539-3632
+    screens:
+      - /ops/schedule
+      - /work/schedule
+    limits: 규칙 기반 초안
+    approval:
+      status: draft
+  - id: F04
+    name: 출퇴근과 근태
+    status: provided
+    scene: 출근 기록, 정정 요청, 월말 마감
+    users:
+      - staff
+      - owner
+    evidence:
+      - operations.py:3112-3256
+    screens:
+      - /work/attendance
+      - /ops/attendance
+    limits: 급여 금액은 노무 검토 후 공개
+    approval:
+      status: draft
+  - id: TSK
+    name: 업무 지시
+    status: provided
+    scene: 마감 청소 확인 후 사진 남기기 같은 지시와 완료 확인
+    users:
+      - owner
+      - staff
+    evidence:
+      - operations.py:3322-3394
+    screens:
+      - /ops/tasks
+      - /work
+    limits: 앱 안에서만 알림
+    approval:
+      status: draft
+  - id: F05
+    name: 메뉴별 마진
+    status: provided
+    scene: 가격, 원가, 판매량으로 손해 메뉴와 7일 추이를 확인
+    users:
+      - owner
+      - hq
+    evidence:
+      - finance.py:1928-2014
+    screens:
+      - /store/margin
+    limits: 수기 입력 또는 CSV, 기준값은 같은 점주의 다른 매장 중앙값
+    approval:
+      status: draft
+  - id: F06
+    name: 지원사업 찾기
+    status: provided
+    scene: 기업마당 공고를 매장 조건과 대조하고 서류를 준비
+    users:
+      - owner
+    evidence:
+      - grants.py:174
+      - grants.py:2150-2286
+    screens:
+      - /store/grants
+    limits: 접수는 사장님이 직접
+    approval:
+      status: draft
+  - id: F07
+    name: 재고와 발주안
+    status: provided
+    scene: 재고를 세고 발주안을 받아 CSV로 전달
+    users:
+      - owner
+    evidence:
+      - internal_operations.py:2435-2629
+    screens:
+      - /store/inventory
+    limits: 공급사에 대신 주문하지 않음
+    approval:
+      status: draft
+  - id: F08
+    name: 고객 문의 처리
+    status: provided
+    scene: 불만 접수, 직원 사실 확인, 답변 초안, 종결
+    users:
+      - owner
+      - manager
+    evidence:
+      - customer_cases.py:981-1118
+    screens:
+      - /store/inquiries
+    limits: 고객에게 자동 전송하지 않음
+    approval:
+      status: draft
+  - id: F09
+    name: 사고 접수
+    status: provided
+    scene: 직원이 고장, 사고를 보고하고 사장님이 종결
+    users:
+      - staff
+      - owner
+    evidence:
+      - incidents.py:1036-1240
+    screens:
+      - /work/incident
+      - /store/incidents
+    limits: 기관 신고는 대행하지 않음
+    approval:
+      status: draft
+  - id: F10
+    name: 캠페인 발송안
+    status: provided
+    scene: 한가한 시간의 판촉 효과를 검토하고 발송안을 작성
+    users:
+      - owner
+    evidence:
+      - growth.py:2463-2578
+    screens:
+      - /store/campaigns
+    limits: 외부 발송 없음, 수신 동의 고객 필요
+    approval:
+      status: draft
+  - id: ONB
+    name: 매장 등록과 직원 초대
+    status: provided
+    scene: 매장 추가, 초대 링크, 역할 변경
+    users:
+      - owner
+      - hq
+    evidence:
+      - onboarding.py:1771-1902
+      - invitations.py:737
+    screens:
+      - /onboarding
+      - /settings/members
+    limits: 초대 링크는 직접 전달
+    approval:
+      status: draft
+  - id: SUP
+    name: 문의하기와 자료 반환
+    status: provided
+    scene: 직원, 매니저, 본사 사이의 문의와 탈퇴 시 자료 반환
+    users:
+      - all
+    evidence:
+      - internal_operations.py:2687
+      - governance.py:267
+    screens:
+      - /support
+      - /settings/data-return
+    limits: 본사와 플랫폼 사이 지원은 미설정
+    approval:
+      status: draft
+  - id: N01
+    name: 단골 방문 공백 알림
+    status: planned
+    scene: 자주 오던 손님의 방문 공백을 운영 신호로 알림
+    users:
+      - owner
+    extends:
+      - F01
+      - F10
+    requirements: 적립, 멤버십, POS 결제와 고객 식별 연결, 수신 동의
+    approval:
+      status: draft
+  - id: N02
+    name: 승인 후 안내 발송
+    status: planned
+    scene: 사장님이 승인한 쿠폰, 안내를 카카오톡이나 문자로 발송
+    users:
+      - owner
+    extends:
+      - F10
+      - APR
+    requirements: 발송 공급업체, 수신 동의와 거부 관리
+    approval:
+      status: draft
+  - id: N03
+    name: 매장별 회원 재방문율 비교
+    status: planned
+    scene: 본사가 같은 기준으로 매장별 회원 재방문율을 비교하고, 하락 매장의 확인 할 일을 제안하면 본사가 배정
+    users:
+      - hq
+    extends:
+      - N01
+      - F01
+    requirements: 회원 결제나 멤버십 기록, 매장 간 비교 기준
+    approval:
+      status: draft
+  - id: N04
+    name: 주문 변경 요청 기록
+    status: planned
+    scene: 단체 주문의 수량, 수령 시간 변경을 요청 1건으로 기록하고 최종 확인을 할 일로 연결
+    users:
+      - owner
+      - staff
+    extends:
+      - F08
+    requirements: 주문 항목, 수령 시각, 최종 확인 담당 필드
+    approval:
+      status: draft
+  - id: N05
+    name: 매장 간 고객 요청 집계
+    status: planned
+    scene: 본사가 매장별 고객 요청 유형과 처리 시간을 비교하고 반복 유형을 기준 개정으로 연결
+    users:
+      - hq
+    extends:
+      - F08
+      - HQ
+    requirements: 요청 유형 분류, 매장 간 집계 권한
+    approval:
+      status: draft
+  - id: N06
+    name: 리뷰 수집과 응대 연결
+    status: planned
+    scene: 배달앱, 지도 리뷰를 고객 요청으로 가져와 응대 초안과 본사 응대 기준에 연결. 게시는 점주가 직접 함
+    users:
+      - franchisee_owner
+      - owner
+    extends:
+      - F08
+      - HQ
+    extends_note: 리뷰 서명 웹훅(`review_webhooks.py`)
+    requirements: 플랫폼별 수집 방식과 이용 조건
+    approval:
+      status: draft
+  - id: N07
+    name: POS 판매 데이터 가져오기
+    status: planned
+    scene: 메뉴별 판매량을 POS에서 읽어 마진 계산에 사용
+    users:
+      - owner
+      - hq
+    extends:
+      - F05
+    extends_note: POS 서명 웹훅(`pos_webhooks.py`)
+    requirements: POS 공급업체 연동, 읽기 전용
+    approval:
+      status: draft
+  - id: N08
+    name: 전 매장 기준 수행 현황
+    status: planned
+    scene: 본사가 모든 매장의 기준 수신, 수행 상태를 한 화면에서 확인하고 미수행 매장만 재확인. 매장의 수신과 수행 사진 등록은 오늘 할 일 1건으로 연결
+    users:
+      - hq
+      - staff
+    extends:
+      - HQ
+      - F02
+    requirements: 매장 간 수행 집계 화면, 오늘 할 일 연결
+    approval:
+      status: draft
+  - id: N09
+    name: 사진 기준 대조
+    status: planned
+    scene: 등록된 사진을 기준 사진과 비교해 다른 사진을 먼저 표시하고, SV나 매니저가 최종 판단
+    users:
+      - hq
+      - manager
+    extends:
+      - F02
+      - HQ
+    extends_note: 기존 Vision 판단 코드(`evaluate_manual_check.py`, `judge_against_standard.py`)
+    requirements: 대조 결과는 확인 요청 신호로만 사용, 최종 판단은 사람, 화면 연결
+    approval:
+      status: draft
+  - id: N10
+    name: 가격 조정안 작성
+    status: planned
+    scene: 원가가 오른 메뉴의 가격 조정안을 작성하고, 사장님이 승인하면 POS 가격 변경을 할 일로 연결
+    users:
+      - owner
+    extends:
+      - F05
+      - APR
+    requirements: 가격 변경은 사장님이 POS에서 직접 실행
+    approval:
+      status: draft
+  - id: N11
+    name: 배달 주문 마진
+    status: planned
+    scene: 배달앱 수수료와 점주 부담 배달비를 빼고 메뉴별 배달 주문 마진을 계산
+    users:
+      - owner
+    extends:
+      - F05
+      - N07
+    requirements: 배달앱 수수료율 입력이나 정산 자료
+    approval:
+      status: draft
+out_of_concept:
+  title: 컨셉 밖으로 판단한 기능
+  items:
+    - name: 판매 예측에 따른 자동 발주
+      basis: 승인 단계가 없음
+    - name: 매장 결제, POS 대체
+      basis: ERP, POS 대체에 해당
+    - name: 손님 응대 챗봇
+      basis: 자영업자용 챗봇에 해당
+    - name: 회원권 판매와 정산 대행
+      basis: ERP 대체에 해당
+screen_assets:
+  title: 화면 자산 준비
+  paragraphs:
+    - StoreManager의 승인 커밋 화면은 제목과 색상이 제품 브랜드(내 가게 매니저)가 아니라 특정 회사 브랜드로 설정되어 있다(`web/app/layout.tsx:93`, `web/app/globals.css`). 잠재 고객이 이 화면을 보면 제품을 다른 회사 전용 제품으로 오해할 수 있다. 따라서 기존 캡처 화면은 고객확보 자료에 사용하지 않고, StoreManager의 캡처 기능(`pnpm run e2e:demo:capture`, 29개 화면)을 제품 브랜드와 중립 데모 데이터로 다시 실행해야 한다. 중립 데모 데이터 스크립트는 이전 작업 트리에만 있으므로, StoreManager 저장소에서 별도 작업이 필요하다.
