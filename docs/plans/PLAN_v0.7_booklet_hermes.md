@@ -285,7 +285,7 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 | 4. MCP 서버와 Skills | 완료 | `3eac70f` | `tests/mcp.test.mjs` 8건 통과. 전체 단위 테스트 203건 중 198건 통과(실패 5건은 3장의 기존 실패). |
 | 5. 장면 데모와 화면 자산 | 완료 | `6481b7c` | `tests/demo.test.mjs` 7건 통과. 전체 단위 테스트 210건 중 205건 통과(실패 5건은 3장의 기존 실패). 표본 9부의 장면 데모가 검사를 통과했다. |
 | 6. 품질 검토와 성과 측정 | 완료 | `3b43b88` | `tests/review-metrics.test.mjs` 4건 통과. 전체 단위 테스트 214건 중 209건 통과(실패 5건은 3장의 기존 실패). |
-| 7. 통합 검증 | 완료 | 7단계 커밋 | `tests/booklet-flow.test.mjs` 3건 통과. 전체 단위 테스트 217건 중 212건 통과(실패 5건은 3장의 기존 실패). 검증 기록은 [구현 검증](../implementation-verification-v0.7.md). |
+| 7. 통합 검증 | 완료 | `1ebb3a3` | `tests/booklet-flow.test.mjs` 3건 통과. 전체 단위 테스트 217건 중 212건 통과(실패 5건은 3장의 기존 실패). 검증 기록은 [구현 검증](../implementation-verification-v0.7.md). |
 
 ### 10.1 1단계 기록
 
