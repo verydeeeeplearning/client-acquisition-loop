@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AGENT_ROLES, PROMPT_VERSIONS, HermesRoleRunner, FixtureRoleRunner, validateAgentOutput } from '../packages/agents/index.mjs';
+import {cardsForIndustry} from '../packages/industries/messaging.mjs';
 
 function context() { return { account: { id: 'a', name: '테스트 기업', industry_id: 'retail', facts: [{ id: 'f', value: '업무 현황을 공개하고 있습니다.' }] }, release: { features: [{ id: 'draft', status: 'released' }], scenarios: [{ id: 's', title: '업무 확인', feature_ids: ['draft'] }], industry_packs: { retail: { scenario_ids: ['s'] } } }, scenario: { id: 's' }, feedback: { events: [{ id: 'event' }] }, variants: [{ id: 'variant' }] }; }
 test('all versioned fixture roles emit valid typed outputs without live calls', async () => {
@@ -14,10 +15,28 @@ test('Hermes runner uses stdin/no tools, role overrides and preserves usage', as
   const runner = new HermesRoleRunner({ command: '/path with spaces/hermes', profile: 'base', model: 'base-model', roles: { outreach: { profile: 'writer', model: 'writer-model' } }, runner: async (command, args, options) => {
     called = true; assert.equal(command, '/path with spaces/hermes');
     assert.deepEqual(args, ['-p', 'writer', 'chat', '--query-file', '-', '--oneshot', '--format', 'stream-json', '--toolsets', 'none', '--max-turns', '1', '--ignore-rules', '--model', 'writer-model']);
-    assert.doesNotMatch(options.input, /DO_NOT_SEND/); assert.equal(JSON.parse(options.input).prompt_version, 'outreach-v1');
+    assert.doesNotMatch(options.input, /DO_NOT_SEND/); assert.equal(JSON.parse(options.input).prompt_version, PROMPT_VERSIONS.outreach);
     return { code: 0, stdout: [ { type: 'system', model: 'actual-model' }, { type: 'result', exit_code: 0, text: JSON.stringify(output), tokens: { input: 10, output: 5, total: 15 }, session_id: 'session' } ].map(JSON.stringify).join('\n') };
   } });
   const result = await runner.run({ role: 'outreach', input }); assert.ok(called); assert.equal(result.model, 'actual-model'); assert.equal(result.profile, 'writer'); assert.equal(result.session_id, 'session'); assert.equal(result.usage.tokens.total, 15); assert.equal(result.simulated, false);
+});
+test('category questions reach the proposal role as hypotheses without provider secrets',async()=>{
+  const input=context();input.scenario.pain_area='customer_care';input.message_cards=cardsForIndustry('retail');input.account.api_key='DO_NOT_SEND';
+  const expected=(await new FixtureRoleRunner().run({role:'proposal',input})).output;
+  const runner=new HermesRoleRunner({runner:async(_command,_args,{input:body})=>{
+    const sent=JSON.parse(body);assert.equal(sent.prompt_version,'proposal-v2');assert.deepEqual(sent.context.message_cards,input.message_cards);
+    assert.doesNotMatch(body,/DO_NOT_SEND/);
+    return {code:0,stdout:JSON.stringify({type:'result',exit_code:0,text:JSON.stringify(expected)})};
+  }});
+  assert.deepEqual((await runner.run({role:'proposal',input})).output,expected);
+});
+test('monthly category brainstorming preserves one hypothesis per message area',async()=>{
+  const input=context();input.industry={industry_id:'retail',label:'소매',scenario_ids:['s']};input.message_cards=cardsForIndustry('retail');
+  const output=(await new FixtureRoleRunner().run({role:'category_brainstorm',input})).output;
+  assert.deepEqual(output.pain_points.map(point=>point.id),input.message_cards.map(card=>card.id));
+  assert.ok(output.pain_points.every(point=>point.evidence_level==='hypothesis'&&point.feature_ids.length===0));
+  const missing=structuredClone(output);missing.pain_points.pop();
+  assert.throws(()=>validateAgentOutput('category_brainstorm',missing,input),{code:'INVALID_AGENT_OUTPUT'});
 });
 test('invalid evidence/scenarios/reviews/outreach/feedback fail closed', async () => {
   const input = context(); input.research = (await new FixtureRoleRunner().run({ role: 'research', input })).output;

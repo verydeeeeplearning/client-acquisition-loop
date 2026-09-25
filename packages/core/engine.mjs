@@ -17,6 +17,7 @@ import {recordedDecision} from './decision-journal.mjs';
 import {recentFeedback} from './feedback-input.mjs';
 import {validateAgentOutput} from '../agents/index.mjs';
 import {createMonthlyResearch} from '../research/workflow.mjs';
+import {cardsForIndustry} from '../industries/messaging.mjs';
 
 const ensurePath=(root,name)=>path.join(root,name);
 function limiter(limit){let active=0;const waiting=[];return async action=>{if(active>=limit)await new Promise(resolve=>waiting.push(resolve));else active++;try{return await action();}finally{const next=waiting.shift();if(next)next();else active--;}};}
@@ -70,6 +71,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
    industry,release:{...product,scenarios:product.scenarios.filter(s=>industry.scenario_ids.includes(s.id)),features:product.features.filter(f=>industry.feature_ids.includes(f.id))},
    research:member.research,strategy:member.strategy,scenario:product.scenarios.find(s=>s.id===(member.strategy?.scenario_id??member.plan?.scenario_id)),plan:member.plan,category_research:member.snapshot.category_research};
  }
+ const withMessageCards=(input,account,cfg)=>cfg.releases.proposal_format==='category-v1'?{...input,message_cards:cardsForIndustry(account.industry_id)}:input;
  const roleCall=(job,role,input,iteration=0)=>runRecordedAgent({db,runner:typeof agents==='function'?agents(job.config):agents,role,input,iteration,job,config:job.config,clock:now});
  async function checkpoint(job,write){
   return db.transaction(async tx=>{
@@ -106,13 +108,13 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
    });
   }
   if(job.stage==='research'){
-   const input=agentContext(member,await productFor(member));
+   const input=withMessageCards(agentContext(member,await productFor(member)),account,cfg);
    const result=await roleCall(job,'research',input);
    requireValue(result.output.recommendation==='proceed','Research held: '+result.output.reason,'RESEARCH_HELD');
    return checkpoint(job,async tx=>{await tx.query('UPDATE members SET research=$2 WHERE id=$1',[member.id,result.output]);return {agent_run_id:result.run_id,research_hash:hash(result.output)};});
   }
   if(job.stage==='strategy'){
-   const input=agentContext(member,await productFor(member));
+   const input=withMessageCards(agentContext(member,await productFor(member)),account,cfg);
    if(activeJev&&cfg.mode!=='fixture'){
     const decision=await recordedDecision({db,job,client:activeJev,clock:now,state:{research:input.research,industry:input.industry.label,account:input.account},questions:{scenario:{type:'choice',instructions:'근거와 업무 가설을 승인된 업종 시나리오와 연결하세요. 불충분하면 insufficient_evidence를 선택하세요.',criteria:{...Object.fromEntries(input.release.scenarios.map(s=>[s.id,s.title+': '+s.pain])),none_fit:'관련 업무 없음',insufficient_evidence:'근거 부족'}}}});
     if(cfg.models.jev_rollout==='enabled'){
@@ -125,14 +127,14 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
    return checkpoint(job,async tx=>{await tx.query('UPDATE members SET strategy=$2 WHERE id=$1',[member.id,result.output]);return {agent_run_id:result.run_id,scenario_id:result.output.scenario_id};});
   }
   if(job.stage==='plan'&&job.contract_version==='2'){
-   const product=await productFor(member),input=agentContext(member,product);
+   const product=await productFor(member),input=withMessageCards(agentContext(member,product),account,cfg);
    requireValue(input.scenario,'Strategy must select an approved scenario');
    let previousPlan=null,review=null,repairInstructions='';
    for(let iteration=0;iteration<=cfg.runtime.max_content_repairs;iteration++){
     let written;
     try{
      written=await roleCall(job,'proposal',{...input,previous_plan:previousPlan,review,repair_instructions:repairInstructions},iteration);
-     validatePack({account,release:product,scenario:input.scenario,plan:written.output,packId:'validation',token:'validation-token',baseUrl:env.CAL_PUBLIC_BASE_URL});
+     validatePack({account,release:product,scenario:input.scenario,plan:written.output,packId:'validation',token:'validation-token',baseUrl:env.CAL_PUBLIC_BASE_URL,proposalFormat:cfg.releases.proposal_format});
     }catch(error){
      if(!['INVALID_AGENT_OUTPUT','INVALID_PACK'].includes(error.code))throw error;
      requireValue(iteration<cfg.runtime.max_content_repairs,'Proposal repair limit: '+safeError(error),'REPAIR_LIMIT');
@@ -148,7 +150,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
    }
   }
   if(job.stage==='outreach'){
-   const input=agentContext(member,await productFor(member));
+   const input=withMessageCards(agentContext(member,await productFor(member)),account,cfg);
    let previous=null,instructions='';
    for(let iteration=0;iteration<=cfg.runtime.max_content_repairs;iteration++){
     let result;
@@ -188,7 +190,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
     plan=await activeGenerator.generate({account,release:product,scenario});
     await settleBudget(db,reservation,undefined);
    }
-   validatePack({account,release:product,scenario,plan,packId:'validation',token:'validation-token',baseUrl:env.CAL_PUBLIC_BASE_URL??'http://127.0.0.1:4318'});
+   validatePack({account,release:product,scenario,plan,packId:'validation',token:'validation-token',baseUrl:env.CAL_PUBLIC_BASE_URL??'http://127.0.0.1:4318',proposalFormat:cfg.releases.proposal_format});
    return checkpoint(job,async tx=>{
     await tx.query('UPDATE members SET plan=$2 WHERE id=$1',[member.id,plan]);
     return {scenario_id:scenario.id,plan_hash:hash(plan)};
@@ -215,11 +217,11 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
     const evidence=await fs.readFile(path.join(orchardDir,'evidence.json'),'utf8').then(JSON.parse).catch(error=>{if(error.code==='ENOENT'&&cfg.mode==='fixture')return {findings:[]};throw error;});
     const cited=new Set();const gather=value=>{if(!value||typeof value!=='object')return;if(Array.isArray(value.evidence_ids))value.evidence_ids.forEach(id=>cited.add(id));Object.values(value).forEach(gather);};gather(orchardPlan);
     const orchardEvidence=(evidence.findings??[]).filter(f=>cited.has(f.source_id)).map(({source_id,status,statement,quote})=>({source_id,status,statement,quote}));
-    const reviewed=await roleCall(job,'review',{...agentContext(member,product),orchard_plan:orchardPlan,orchard_evidence:orchardEvidence});
+    const reviewed=await roleCall(job,'review',{...withMessageCards(agentContext(member,product),account,cfg),orchard_plan:orchardPlan,orchard_evidence:orchardEvidence});
     requireValue(reviewed.output.verdict==='pass','Orchard proposal review held: '+reviewed.output.issues.map(x=>x.reason).join('; '),'REVIEW_HELD');
    }
    const {rendered,qa}=await browser(async()=>{
-    const rendered=await createPack({account,release:product,scenario,plan:member.plan,packId,token:packToken,baseUrl:env.CAL_PUBLIC_BASE_URL,outputDir,renderPdf,catalogueCacheDir:path.join(dataDir,'catalogues',product.material.id),orchard});
+    const rendered=await createPack({account,release:product,scenario,plan:member.plan,packId,token:packToken,baseUrl:env.CAL_PUBLIC_BASE_URL,outputDir,renderPdf,catalogueCacheDir:path.join(dataDir,'catalogues',product.material.id),orchard,proposalFormat:cfg.releases.proposal_format,publishLegacyOrchard:cfg.releases.proposal_format!=='category-v1'});
     return {rendered,qa:await qaPack({outputDir,browserExecutable:env.CAL_BROWSER_EXECUTABLE})};
    });
    requireValue(qa.passed,'Artifact QA failed: '+qa.errors.join('; '),'QA_FAILED');
@@ -374,7 +376,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
     if(!a?.facts?.length)return {passed:false,errors:['No representative verified facts']};
     const scenario=candidate.scenarios.find(s=>candidate.industry_packs[industryId].scenario_ids.includes(s.id));
     const outputDir=path.join(dataDir,'candidates',candidate.material.id);
-    await createPack({account:a,release:candidate,scenario,plan:{headline:'업무 체험을 더 명확하게',context:scenario.pain,call_to_action:'가상 업무 체험',scenario_id:scenario.id,fact_ids:a.facts.map(x=>x.id)},packId:candidate.material.id,token:hash(candidate.material.id).slice(0,40),baseUrl:env.CAL_PUBLIC_BASE_URL,outputDir,renderPdf:true});
+    await createPack({account:a,release:candidate,scenario,plan:{headline:'업무 체험을 더 명확하게',context:scenario.pain,call_to_action:'가상 업무 체험',scenario_id:scenario.id,fact_ids:a.facts.slice(0,4).map(x=>x.id)},packId:candidate.material.id,token:hash(candidate.material.id).slice(0,40),baseUrl:env.CAL_PUBLIC_BASE_URL,outputDir,renderPdf:true,proposalFormat:config.releases.proposal_format});
     return qaPack({outputDir,browserExecutable:env.CAL_BROWSER_EXECUTABLE});
    }}));
   }

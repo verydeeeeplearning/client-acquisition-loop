@@ -10,6 +10,32 @@ import { createPack,qaPack } from '../../packages/artifacts/index.mjs';
 import { renderDashboard,renderPackLanding } from '../../apps/portal/views.mjs';
 import { loadMultiIndustryFixture } from '../../packages/industries/fixtures.mjs';
 
+test('category proposal renders six pages and one supported area across PDF and demo', {timeout:180000},async()=>{
+ const {release,accounts}=await loadMultiIndustryFixture();
+ const account=accounts[0];
+ const scenario=release.scenarios.find(item=>release.industry_packs[account.industry_id].scenario_ids.includes(item.id));
+ const outputDir=await mkdtemp(path.join(os.tmpdir(),'cal-category-browser-'));
+ try {
+  const pack=await createPack({account,release,scenario,plan:{headline:'다음 이용과 고객 응대를 함께 확인합니다',context:scenario.pain,call_to_action:'한 업무 장면을 확인하세요.',scenario_id:scenario.id,fact_ids:[account.facts[0].id]},packId:account.id,token:'category-'+account.id,baseUrl:'http://127.0.0.1:4100',outputDir,proposalFormat:'category-v1',renderPdf:true});
+  assert.equal(pack.manifest.summary_pages,6);
+  const qa=await qaPack({outputDir});assert.equal(qa.passed,true,qa.errors.join('\n'));
+  const pdf=await readFile(path.join(outputDir,'summary.pdf'));
+  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,6);
+  const browser=await chromium.launch({headless:true,...(process.env.CAL_BROWSER_EXECUTABLE?{executablePath:process.env.CAL_BROWSER_EXECUTABLE}:{})});
+  try {
+   const page=await browser.newPage();
+   await page.goto(pathToFileURL(path.join(outputDir,'summary.html')).href);
+   assert.equal(await page.locator('.category-area').count(),3);
+   assert.equal(await page.locator('.category-area[data-support="active"]').count(),1);
+   assert.equal(await page.locator('.category-area[data-support="validation-only"]').count(),2);
+   assert.equal(await page.locator('.topbar').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(48, 59, 66)');
+   await page.goto(pathToFileURL(path.join(outputDir,'demo.html')).href);
+   assert.equal(await page.locator('[data-pain-area]').count(),3);
+   await page.click('#prepare');await page.click('#complete');assert.equal(await page.textContent('#status'),scenario.demo_data.stages.completed);
+  } finally {await browser.close();}
+ } finally {await rm(outputDir,{recursive:true,force:true});}
+});
+
 test('approved material design changes reach computed style, copy and catalogue order', {timeout:180000},async()=>{
  const {release,accounts}=await loadMultiIndustryFixture();const account=accounts[0],scenario=release.scenarios[0];
  for(const variant of release.material.variants)Object.assign(release.material,variant.patch);

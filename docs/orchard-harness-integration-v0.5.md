@@ -1,5 +1,7 @@
 # Orchard Proposal Harness 연결
 
+후속 `category-v1` 형식은 [v0.6 업종별 자료 계약](category-proposal-pipeline-v0.6.md)을 따른다. 원본 Harness 분석·QA는 실행하지만 기존 녹색 4쪽 제안서는 고객에게 발행하지 않고, 업종별 6쪽 제안서를 제공한다. 아래 공개 설명은 `legacy-v1` 형식 기준이다.
+
 원본 Harness v1.0.0의 [두 URL 수집](../references/orchard-proposal-harness/src/collect.mjs), [OpenAI Responses API 기반 근거 분석·계획](../references/orchard-proposal-harness/src/plan.mjs), [브랜드 제안 렌더](../references/orchard-proposal-harness/src/render.mjs), [브라우저·4쪽 PDF QA](../references/orchard-proposal-harness/src/qa.mjs)를 자료 생성 단계에서 직접 호출합니다. ZIP에서 보관한 원본 파일은 수정하지 않았습니다. 연결 코드는 [orchard.mjs](../packages/artifacts/orchard.mjs)입니다.
 
 월간 조사 → 주간 고객 선정 → Hermes Research/Strategy/Proposal/Review/Outreach → **고객별 원본 Harness 분석·제안 생성 → Hermes의 Harness 결과 검토 → 기존 3장 요약·10장 카탈로그·데모와 함께 QA·발행** → Outbox 순서로 동작합니다. 고객별 페이지에는 원본 Harness의 표지+본문 3장 제안(`proposal.html`, `proposal.pdf`)을 추가합니다. 원래 요청의 총 3장 맞춤 요약(`summary.pdf`)도 남겨 둡니다. 메일은 동일 고객 자료 페이지로 연결되어 네 자료를 보여 줍니다.

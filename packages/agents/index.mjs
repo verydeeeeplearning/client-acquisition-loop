@@ -4,7 +4,8 @@ import { assert, object, boundedBytes, ProviderError } from '../providers/common
 import { classifyFromSource } from '../research/scoring.mjs';
 
 export const AGENT_ROLES = Object.freeze(['research', 'strategy', 'proposal', 'review', 'outreach', 'feedback', 'lead_assessment', 'category_brainstorm']);
-export const PROMPT_VERSIONS = Object.freeze(Object.fromEntries(AGENT_ROLES.map(role => [role, `${role}-v1`])));
+const ROLE_VERSIONS = Object.freeze({ category_brainstorm: 2, proposal: 2, review: 2, outreach: 2 });
+export const PROMPT_VERSIONS = Object.freeze(Object.fromEntries(AGENT_ROLES.map(role => [role, `${role}-v${ROLE_VERSIONS[role] ?? 1}`])));
 export const listAgentRoles = () => AGENT_ROLES.map(role => ({ role, prompt_version: PROMPT_VERSIONS[role] }));
 const fields = {
   lead_assessment: ['classification', 'signals'],
@@ -31,7 +32,7 @@ function clean(value) {
   return Object.fromEntries(Object.entries(value).filter(([key]) => !/secret|password|credential|api[_-]?key|authorization|access[_-]?token|refresh[_-]?token/i.test(key)).map(([key, val]) => [key, clean(val)]));
 }
 function context(input) {
-  return clean(Object.fromEntries(['account', 'release', 'industry', 'research', 'strategy', 'scenario', 'plan', 'orchard_plan', 'orchard_evidence', 'previous_plan', 'outreach', 'previous_outreach', 'repair_instructions', 'review', 'feedback', 'variants', 'decision', 'taxonomy', 'scoring_rubric', 'observations', 'category_research', 'source_classification', 'product'].filter(k => input[k] !== undefined).map(k => [k, input[k]])));
+  return clean(Object.fromEntries(['account', 'release', 'industry', 'research', 'strategy', 'scenario', 'message_cards', 'plan', 'orchard_plan', 'orchard_evidence', 'previous_plan', 'outreach', 'previous_outreach', 'repair_instructions', 'review', 'feedback', 'variants', 'decision', 'taxonomy', 'scoring_rubric', 'observations', 'category_research', 'source_classification', 'product'].filter(k => input[k] !== undefined).map(k => [k, input[k]])));
 }
 const criteria = ['service_fit', 'workflow_burden', 'digital_gap', 'operational_complexity', 'business_scale', 'change_trigger'];
 const categories = input => Array.isArray(input.taxonomy) ? input.taxonomy : input.taxonomy?.categories ?? [];
@@ -70,6 +71,7 @@ function validate(role, output, input = {}) {
   if (role === 'category_brainstorm') {
     assert(output.industry_id === categoryId(input), 'Category mismatch'); text(output.summary);
     assert(Array.isArray(output.pain_points) && output.pain_points.length <= 20, 'Invalid category pain points');
+    if(input.message_cards)assert(output.pain_points.length===input.message_cards.length&&output.pain_points.every((pain,index)=>pain.id===input.message_cards[index].id),'Category brief must cover each approved message area once');
     const knownFacts = new Set(observationFacts(input).map(f => f.id)), seen = new Set();
     const allowedScenarios = new Set(categoryScenarios(input).map(s => s.id));
     for (const p of output.pain_points) {
@@ -140,7 +142,7 @@ export class HermesRoleRunner {
     assert(AGENT_ROLES.includes(role) && object(input), 'Invalid role invocation');
     const profile = this.roles[role]?.profile ?? this.profile;
     const model = this.roles[role]?.model ?? this.model;
-    const prompt = readFileSync(new URL(`../../agents/roles/${role}.v1.md`, import.meta.url), 'utf8');
+    const prompt = readFileSync(new URL(`../../agents/roles/${role}.v${ROLE_VERSIONS[role] ?? 1}.md`, import.meta.url), 'utf8');
     const body = JSON.stringify({ prompt_version: PROMPT_VERSIONS[role], instructions: prompt, context: context(input) }); boundedBytes(body, this.maxBytes);
     const args = [...(profile ? ['-p', profile] : []), 'chat', '--query-file', '-', '--oneshot', '--format', 'stream-json', '--toolsets', 'none', '--max-turns', '1', '--ignore-rules', ...(model ? ['--model', model] : [])];
     const result = await this.runner(this.command, args, { input: body, signal, timeoutMs: this.timeoutMs, maxBytes: this.maxBytes });
@@ -169,12 +171,13 @@ export class FixtureRoleRunner {
     const industryLabel = input.industry?.label ?? input.release?.industry_packs?.[input.account?.industry_id]?.label ?? '업무';
     const scenarioTitle = fullScenario?.title ?? '업무 흐름';
     const pain = fullScenario?.pain ?? '업무 진행과 다음 행동을 확인할 필요가 있을 수 있습니다.';
+    const focusCard=input.message_cards?.find(card=>card.area===fullScenario?.pain_area);
     const actionable = events(input).filter(e => ['email.received', 'email.replied', 'email.clicked', 'link.clicked', 'interested', 'consultation_booked', 'consultation_completed', 'won'].includes(e.type));
     const variant = input.variants?.[0];
     const outputs = {
       research: { recommendation: fact_ids.length ? 'proceed' : 'hold', reason: '제공된 근거를 기준으로 검토했습니다.', pain_points: fact_ids.length ? [{ id: 'workflow-followup', title: `${scenarioTitle} 적합성 확인`, hypothesis: `합성 검토 가설 (${industryLabel}): ${pain}`, fact_ids }] : [], evidence_gaps: fact_ids.length ? [] : ['회사 사실 근거가 필요합니다.'] },
       strategy: { scenario_id: scenario?.id, selected_pain_ids: (input.research?.pain_points ?? []).map(p => p.id), rationale: '승인된 업종 시나리오와 확인된 근거를 연결합니다.', fact_ids },
-      proposal: { headline: `${scenarioTitle} 검토 제안`.slice(0, 80), context: `합성 예시: ${industryLabel} 분야의 승인 시나리오인 ‘${scenarioTitle}’의 적용 가능성을 검토합니다. 검토 가설: ${pain} 실제 회사의 문제로 단정하지 않으며 업무 담당자의 확인이 필요합니다.`.slice(0, 320), call_to_action: '현재 업무 흐름에 맞는지 검토해 보시겠습니까?', scenario_id: scenario?.id, fact_ids: fact_ids.slice(0, 4) },
+      proposal: { headline: `${scenarioTitle} 검토 제안`.slice(0, 80), context: `합성 예시: ${industryLabel} 분야의 승인 시나리오인 ‘${scenarioTitle}’의 적용 가능성을 검토합니다. ${focusCard?`확인 질문: ${focusCard.question}`:`검토 가설: ${pain}`} 실제 회사의 문제로 단정하지 않으며 업무 담당자의 확인이 필요합니다.`.slice(0, 320), call_to_action: '현재 업무 흐름에 맞는지 검토해 보시겠습니까?', scenario_id: scenario?.id, fact_ids: fact_ids.slice(0, 4) },
       review: { verdict: 'pass', issues: [], repair_instructions: '' },
       outreach: { subject: `${scenarioTitle} 검토 제안`.slice(0, 180), opening: `합성 안내 초안: ${industryLabel} 분야의 ‘${scenarioTitle}’ 시나리오가 담당 업무에 적합한지 확인하기 위한 자료입니다. 실제 도입 효과나 현재 문제를 단정하지 않습니다.`, call_to_action: '담당 업무와 관련이 있는지 확인해 주시겠습니까?', followup_subject: `${scenarioTitle} 추가 검토 안내`.slice(0, 180), followup_opening: `합성 후속 초안: ‘${scenarioTitle}’ 검토 자료에 관해 추가 설명이 필요하시면 알려 주세요.` },
       feedback: variant && actionable.length ? { decision: 'experiment', variant_id: variant.id, reason: '제공된 반응 근거를 바탕으로 승인된 변형의 제한 실험을 제안합니다. 성과 향상으로 단정하거나 배포하지 않습니다.', event_ids: actionable.map(e => e.id) } : { decision: 'keep', variant_id: null, reason: '추가 근거가 확보될 때까지 현재 구성을 유지합니다.', event_ids: events(input).map(e => e.id) },
@@ -210,6 +213,12 @@ export class FixtureRoleRunner {
           validation_questions: seed.validation_questions, disconfirming_signals: seed.disconfirming_signals, priority: seed.priority,
         }));
       }
+      if(Array.isArray(input.message_cards))outputs.category_brainstorm.pain_points=input.message_cards.map((card,i)=>({
+        id:card.id,title:card.title,actor:'해당 업무 담당자',workflow:card.title,trigger:'해당 고객 접점의 다음 상태를 확인할 때',hypothesis:card.hypothesis,
+        observable_signals:[card.validation_question],impact_hypothesis:'해당 업무의 실제 영향은 고객사 자료로 확인해야 합니다.',
+        feature_ids:[],scenario_ids:[],supporting_fact_ids:[],evidence_level:'hypothesis',confidence:'low',
+        validation_questions:[card.validation_question],disconfirming_signals:[card.disconfirming_signal],priority:i+1,
+      }));
     }
     if (role === 'review') {
       try { validateAgentOutput('proposal', input.plan, input); }

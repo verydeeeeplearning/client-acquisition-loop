@@ -6,6 +6,7 @@ import {loadEligibilityRegistry,applyEligibility} from '../core/eligibility.mjs'
 import {scoreLead,validateScoringPolicy,classifyFromSource} from './scoring.mjs';
 import {researchSettings,researchMonth} from './settings.mjs';
 import painSeeds from '../../config/pain-hypotheses.default.json' with {type:'json'};
+import {cardsForIndustry} from '../industries/messaging.mjs';
 
 const terminal=status=>['completed','completed_with_holds'].includes(status);
 const productInput=release=>({id:release.id,title:release.title,approved_at:release.approved_at,fixture_only:release.fixture_only,
@@ -94,6 +95,7 @@ export function createMonthlyResearch({db,config,release,agents,env={},clock=()=
    const taxonomyEntry=run.taxonomy.categories.find(c=>c.id===category),pack=run.release_snapshot.industry_packs[category];
    const input={industry:{industry_id:category,label:taxonomyEntry.label,scenario_ids:pack?.scenario_ids??[]},release:productInput(run.release_snapshot),taxonomy:run.taxonomy,
     category_research:{seed_hypotheses:(run.config.monthly_research?.pain_hypotheses??painSeeds).categories[category]??[]},
+    ...(run.config.releases.proposal_format==='category-v1'?{message_cards:cardsForIndustry(category)}:{}),
     observations:rows.filter(r=>r.assessment.classification.industry_id===category).slice(0,settings.category_sample_size).map(r=>({account_id:r.account_id,industry_id:category,facts:observedAccount(r.snapshot).facts,signals:r.assessment.signals}))};
    try{
     const result=await runRecordedAgent({db,runner:resolveRunner(run.config),role:'category_brainstorm',input,config:run.config,command,research:run,contextKey:hash([run.id,category,'brief']),clock:now});

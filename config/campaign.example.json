@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.5",
+  "schema_version": "0.6",
   "configuration_status": "design_example",
   "campaign_id": "smb-acquisition",
   "enabled": false,
@@ -37,6 +37,7 @@
   },
   "releases": {
     "proposal_harness_enabled": false,
+    "proposal_format": "category-v1",
     "product_release_id": null,
     "industry_pack_release_ids": {},
     "industry_pack_files": [],
@@ -47,7 +48,7 @@
     },
     "freeze_versions_at_batch_creation": true,
     "reuse_unchanged_assets": true,
-    "summary_total_pages": 3,
+    "summary_total_pages": 6,
     "catalogue_target_pages": 10,
     "catalogue_min_pages": 8,
     "catalogue_max_pages": 12,

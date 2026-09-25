@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import { requireValue } from './util.mjs';
 import {researchSettings} from '../research/settings.mjs';
+import {cardsForIndustry} from '../industries/messaging.mjs';
 export async function readConfig(file) {const config=JSON.parse(await fs.readFile(file,'utf8'));validateConfig(config);return config;}
 export function validateConfig(c) {
  requireValue(c && typeof c==='object','Campaign config must be an object');
@@ -8,7 +9,9 @@ export function validateConfig(c) {
  requireValue(['fixture','dry_run','live'].includes(c.mode),'mode must be fixture, dry_run or live');
  requireValue(c.timezone==='Asia/Seoul','Only the specified Asia/Seoul operating calendar is supported');
  requireValue(c.schedule_owner==='hermes','Hermes must own the business schedule');
- requireValue(c.releases?.summary_total_pages===3,'Summary must have exactly 3 pages');
+ const proposalFormat=c.releases?.proposal_format??'legacy-v1';
+ requireValue(['legacy-v1','category-v1'].includes(proposalFormat),'Unsupported proposal format');
+ requireValue(c.releases?.summary_total_pages===(proposalFormat==='category-v1'?6:3),'Summary page count does not match proposal format');
  requireValue(c.releases.catalogue_min_pages<=c.releases.catalogue_target_pages&&c.releases.catalogue_target_pages<=c.releases.catalogue_max_pages,'Catalogue page bounds are inconsistent');
  for(const [label,value] of Object.entries({weekly:c.audience?.max_new_accounts_per_week,daily:c.delivery?.max_messages_per_day,touches:c.delivery?.max_touches_per_account_per_campaign,lease:c.runtime?.job_lease_seconds,attempts:c.runtime?.transient_max_attempts})){
    requireValue(Number.isInteger(value)&&value>0,label+' must be a positive integer');
@@ -60,6 +63,12 @@ export function readiness(c,env=process.env,{release,now=new Date()}={}) {
   need(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(release?.source_repository?.url??'')&&/^[a-f0-9]{40}$/i.test(release?.source_repository?.commit??''),'Approved product release must pin source_repository URL and commit');
   need(c.budgets.max_harness_customer_reservation<=c.budgets.max_account_ai_spend,'Orchard reservation must fit account budget');
   need(c.agents?.enabled===true,'Orchard proposal review requires Hermes agents');
+ }
+ if(c.releases.proposal_format==='category-v1')for(const industryId of c.audience.industry_ids){
+  try{cardsForIndustry(industryId);}catch{need(false,`Category message cards are missing: ${industryId}`);}
+  const pack=release?.industry_packs?.[industryId];
+  const supported=(release?.scenarios??[]).some(s=>pack?.scenario_ids?.includes(s.id)&&['revenue_repeat','customer_care','operations_economics'].includes(s.pain_area)&&(s.feature_ids??[]).some(id=>pack.feature_ids?.includes(id)&&(release.features??[]).some(f=>f.id===id&&['released','configurable'].includes(f.status))));
+  need(supported,`Approved category proposal needs a mapped available scenario: ${industryId}`);
  }
  if(cloud)need(Boolean(env.CAL_PUBLIC_BASE_URL?.startsWith('https://')),'HTTPS CAL_PUBLIC_BASE_URL');
  if(c.agents?.enabled){

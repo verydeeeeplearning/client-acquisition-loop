@@ -66,7 +66,7 @@ test('real Orchard path requires pinned product source and runs both collectors 
  assert.equal(calls.filter(call=>call==='unresolved-planner').length,1);
 });
 
-test('monthly selection through simulated delivery publishes only the Orchard proposal outputs',async t=>{
+test('monthly selection keeps original Orchard analysis private and publishes the six-page category proposal',async t=>{
  const root=await mkdtemp(path.join(tmpdir(),'cal-orchard-e2e-'));
  const service=await createServiceFromEnv({env:{CAL_MODE:'fixture',CAL_FIXTURE_SUITE:'monthly-research',CAL_PUBLIC_BASE_URL:'http://127.0.0.1:4318'},dataDir:root,inMemory:true,clock:()=>new Date('2026-09-22T03:00:00Z')});
  t.after(async()=>{await service.close();assert.ok(path.resolve(root).startsWith(path.resolve(tmpdir())+path.sep));await fs.rm(root,{recursive:true,force:true});});
@@ -78,8 +78,13 @@ test('monthly selection through simulated delivery publishes only the Orchard pr
  assert.equal(members.length,1);assert.equal(members[0].status,'sent');
  const pack=(await service.db.query('SELECT * FROM packs WHERE member_id=$1',[members[0].id])).rows[0];
  assert.ok(pack.manifest.proposal_harness.qa_passed);
- assert.deepEqual(pack.manifest.files.filter(file=>file.name.startsWith('proposal.')).map(file=>file.name),['proposal.html','proposal.pdf']);
- assert.equal((await service.getArtifact(pack.token,'proposal.pdf')).contentType,'application/pdf');
+ assert.equal(pack.manifest.proposal_harness.published,false);
+ assert.equal(pack.manifest.proposal_format,'category-v1');assert.equal(pack.manifest.summary_pages,6);
+ assert.deepEqual(pack.manifest.files.filter(file=>file.name.startsWith('proposal.')).map(file=>file.name),[]);
+ const summaryPdf=await service.getArtifact(pack.token,'summary.pdf');
+ assert.equal((summaryPdf.body.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,6);
+ assert.equal((await fs.readFile(path.join(root,'orchard-private',pack.id,'proposal.pdf'))).subarray(0,4).toString(),'%PDF');
+ await assert.rejects(service.getArtifact(pack.token,'proposal.pdf'),{code:'NOT_FOUND'});
  await assert.rejects(service.getArtifact(pack.token,'repository.json'),{code:'NOT_FOUND'});
  await assert.rejects(service.getArtifact(pack.token,'plan.json'),{code:'NOT_FOUND'});
  const server=createApp({service,mode:'fixture'}).listen(0,'127.0.0.1');
@@ -87,8 +92,8 @@ test('monthly selection through simulated delivery publishes only the Orchard pr
  t.after(async()=>new Promise(resolve=>server.close(resolve)));
  const origin=`http://127.0.0.1:${server.address().port}`;
  const landing=await fetch(`${origin}/p/${pack.token}`);
- assert.equal(landing.status,200);assert.match(await landing.text(),/Orchard 고객별 제안/);
- const proposal=await fetch(`${origin}/p/${pack.token}/proposal`);
- assert.equal(proposal.status,200);assert.match(await proposal.text(),/Orchardlabs/);
+ assert.equal(landing.status,200);assert.doesNotMatch(await landing.text(),/Orchard 고객별 제안/);
+ const proposal=await fetch(`${origin}/p/${pack.token}/summary`);
+ assert.equal(proposal.status,200);assert.match(await proposal.text(),/data-pain-area="revenue_repeat"/);
  assert.equal((await fetch(`${origin}/p/${pack.token}/files/repository.json`)).status,404);
 });

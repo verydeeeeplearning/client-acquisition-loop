@@ -9,7 +9,8 @@ export function validateIndustryPack(pack) {
  return true;
 }
 export function validateDemoScenario(scenario,{industryPack,release,industryId}={}) {
- if(!keys(scenario,['id','demo_template','title','pain','feature_ids','steps','demo_data']))fail('Unexpected scenario field; executable templates are forbidden');
+ if(!keys(scenario,['id','pain_area','demo_template','title','pain','feature_ids','steps','demo_data']))fail('Unexpected scenario field; executable templates are forbidden');
+ if(scenario.pain_area!==undefined&&!['revenue_repeat','customer_care','operations_economics'].includes(scenario.pain_area))fail('Unknown scenario pain area');
  // Compatibility only for an approved synthetic fitness fixture; live releases require explicit data.
  if(release?.fixture_only===true&&industryId==='fitness'&&!scenario.demo_data&&(!scenario.demo_template||scenario.demo_template==='fitness-pt-followup-v1')&&industryPack?.scenario_ids?.includes(scenario.id))return legacyFitnessData();
  if(!Object.hasOwn(DEMO_TEMPLATES,scenario?.demo_template||''))fail('Unknown demo template');

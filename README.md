@@ -21,8 +21,9 @@ flowchart LR
   P --> V[Review Agent]
   V -->|수정 지시| P
   V --> O[Outreach Agent + Review]
-  O --> OH[Orchard Harness · 고객 사이트 + 제품 저장소 + OpenAI 계획 · 렌더 · QA]
-  OH --> A[3장 요약 · Orchard 제안 · 10장 카탈로그 · 업무 데모]
+  O --> A[업종별 6장 제안 · 10장 카탈로그 · 승인된 업무 데모]
+  O -. 선택적 고객별 분석 .-> OH[Orchard Harness · 고객 사이트 + 제품 저장소 + OpenAI 계획 · QA]
+  OH -. 추가 검토 게이트 .-> A
   A --> E[발송 자격 · Outbox · Resend]
   E --> F[회신 · 수신거부 · 성과]
   F --> L[Feedback Agent · 후보 실험]
@@ -83,6 +84,8 @@ npm run deploy:mac -- --config /absolute/host.production.json --apply
 
 업종 팩에는 문제 가설과 승인된 기능·시나리오, 업무 명칭과 합성 체험 데이터를 연결합니다. 후속 관리·예약·문의 분류 템플릿을 재사용할 수 있어 새 업종마다 실행 엔진을 바꿀 필요가 없습니다. 새로운 상호작용 자체가 필요한 경우에만 템플릿 코드를 추가합니다.
 
+새 `category-v1` 형식은 [7개 업종 × 3개 메시지 카드](config/message-cards.v1.json)를 바탕으로 맞춤 제안서를 6장으로 만듭니다. 매출·재방문, 고객관리, 운영·수익성을 각각 질문으로 제시하고, 승인된 기능이 연결된 한 영역만 가상 데모로 체험하게 합니다. [자료 생성·제품 연결 계약](docs/category-proposal-pipeline-v0.6.md)을 참고하세요.
+
 ## 개발 PC에서 전체 흐름 검증
 
 ```sh
@@ -100,7 +103,7 @@ npm run test:browser
 
 운영 모드의 같은 단계들은 [versioned role prompts](agents/roles/README.md)를 Hermes CLI의 별도 세션으로 실행합니다. 역할마다 모델/프로필을 지정할 수 있고, JEV는 시나리오·회신의 typed 판단에 사용합니다. 결과·입력 해시·역할·모델·사용량·수정 시도는 DB에 남습니다. 생성 중단 후에는 완료된 결과를 재사용합니다.
 
-Orchard Harness를 활성화하면 고객별 자료 생성 때 공식 웹사이트와 **승인된 커밋의 제품 GitHub 저장소를 매 고객마다 다시 분석**합니다. 원본 Harness의 OpenAI Responses API 계획·렌더·브라우저/PDF QA를 실행하고 별도의 고객별 제안 HTML·PDF를 같은 자료 묶음에 추가합니다. 이 호출은 Hermes/JEV 호출과 별도 과금되며 저장소 텍스트 일부가 OpenAI API로 전송됩니다. 내부 저장소 복제본과 근거 파일은 고객에게 공개하지 않습니다. [설정·비용·복구 계약](docs/orchard-harness-integration-v0.5.md)을 참고하세요.
+Orchard Harness를 활성화하면 고객별 자료 생성 때 공식 웹사이트와 **승인된 커밋의 제품 GitHub 저장소를 매 고객마다 다시 분석**합니다. 원본 Harness의 OpenAI Responses API 계획·렌더·브라우저/PDF QA를 실행합니다. 새 `category-v1` 형식에서는 이 원본 제안서를 내부 분석·검토 자료로 보관하고 고객에게는 새 6장 제안서를 보여줍니다. 기존 `legacy-v1`에서는 원본 제안 HTML·PDF를 고객 자료 묶음에도 추가합니다. 이 호출은 Hermes/JEV 호출과 별도 과금되며 저장소 텍스트 일부가 OpenAI API로 전송됩니다. 내부 저장소 복제본과 근거 파일은 고객에게 공개하지 않습니다. [설정·비용·복구 계약](docs/orchard-harness-integration-v0.5.md)을 참고하세요.
 
 웹 미리보기가 필요한 경우에만 `npm run preview`를 사용합니다. 로컬 dry_run은 S3나 공개 웹 배포 없이 Mac에 자료를 만들 수 있습니다. 실제 발송을 하는 live 모드에서는 원래 설계대로 공개 자료 호스트, private 저장소와 웹훅이 필요합니다.
 
@@ -112,6 +115,7 @@ Orchard Harness를 활성화하면 고객별 자료 생성 때 공식 웹사이�
 - [v0.4 월간 조사·점수화](docs/monthly-research-v0.4.md) · [점수 정책 해설](docs/scoring-policy.ko.md)
 - [v0.4 구현 검증](docs/implementation-verification-v0.4.md)
 - [v0.5 Orchard Harness 통합·검증](docs/orchard-harness-integration-v0.5.md) · [검증 기록](docs/implementation-verification-v0.5.md)
+- [v0.6 업종별 6장 제안서·데모](docs/category-proposal-pipeline-v0.6.md) · [구현 검증](docs/implementation-verification-v0.6.md)
 - [StoreManager 업종별 3대 Pain Point·확장 제안서 v0.3](docs/storemanager-three-painpoint-proposal-v0.3.md) · [매출 관점 v0.2](docs/storemanager-revenue-messaging-v0.2.md) · [업종별 초안 v0.1](docs/storemanager-category-message-brainstorm-v0.1.md)
 - [Mac 운영 절차](docs/runbooks/mac-mini.md)
 - [에이전트·업종·정책 설정](docs/runbooks/agentic-workflow.ko.md)

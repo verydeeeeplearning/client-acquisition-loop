@@ -1,4 +1,4 @@
-# Mac mini 배치 Agentic Workflow v0.5
+# Mac mini 배치 Agentic Workflow v0.6
 
 이 저장소의 실행 대상은 Hermes가 있는 Mac mini입니다. 개발 PC의 웹 화면은 필수 구성 요소가 아닙니다. 운영 DB와 산출물 저장소는 실행 프로세스와 분리하며, 코드 업데이트 때도 처리 이력을 보존합니다.
 
@@ -18,7 +18,7 @@ Hermes 예약은 실행 명령을 DB에 적재하고 launchd 워커가 이를 �
 | Category Brainstorm | 같은 업종의 관측과 업종별 초안을 검토해 Pain Point·검증 질문·반증 조건 작성 | 월간 업종 문서를 고정해 주간 Research/Proposal에 전달 |
 | Research | 공식 사이트 관측과 사실 ID에서 고객의 문제 가설·근거 부족을 구분 | 근거 부족이면 해당 업체 보류 |
 | Strategy | 문제 가설과 업종 팩에서 승인된 시나리오 선택; JEV typed 판단과 대조 | 선택한 시나리오를 고정 |
-| Proposal | 회사별 3장 제안의 제목·맥락·행동 제안 작성 | Review로 전달 |
+| Proposal | 업종의 세 Pain Point 중 승인 시나리오와 맞는 영역의 회사별 제목·맥락·행동 제안 작성 | Review로 전달; 6장 렌더에서 나머지 둘은 검증 질문으로 표시 |
 | Review | 기능·근거·문구 및 메일을 검토해 pass/repair/hold 결정 | 제한 횟수 안에서 재작성 |
 | Outreach | 최초 메일과 후속 메일의 제목·문구 작성 | 재검토 후 불변 outbox로 확정 |
 | Feedback | 최근 회신·행동과 승인된 변경 후보를 분석 | QA·사전 실험 정책을 통과한 변경만 다음 배치 적용 |
@@ -64,7 +64,9 @@ Hermes 예약은 실행 명령을 DB에 적재하고 launchd 워커가 이를 �
 
 `publication.target: "local"`인 dry_run은 Mac에 자료만 만들므로 S3나 공개 웹사이트 없이 배치·에이전트·QA를 실행할 수 있습니다. 이 모드도 실제 모델을 사용하면 비용이 발생합니다. `fixture`는 외부 호출이 없습니다.
 
-`releases.proposal_harness_enabled: true`이면 자료 생성 작업에서 [Orchard Harness](../orchard-harness-integration-v0.5.md)의 두 URL 수집·OpenAI 계획·브랜드 렌더·QA가 고객별로 실행됩니다. 기존 Hermes 제안 검토 후 Harness 결과도 별도 Hermes Review로 확인합니다. Harness의 모델 호출은 예산 예약에 포함되며 이미 시작한 불확실한 호출을 자동으로 재생하지 않습니다. 실제품 릴리스에는 `source_repository.url`과 승인된 40자리 Git 커밋을 명시합니다.
+`releases.proposal_format: "category-v1"`과 `summary_total_pages: 6`이면 [업종별 3개 Pain Point 자료](../category-proposal-pipeline-v0.6.md)를 생성합니다. 제품 릴리스에서 선택한 업종 시나리오에는 세 영역 중 하나의 `pain_area`와 사용 가능한 기능이 필요합니다. 승인된 한 시나리오만 고객 데모에 연결하고 나머지는 확인 질문으로 둡니다. 기존 설정을 `legacy-v1`/3장으로 유지하면 기존 형식을 사용합니다.
+
+`releases.proposal_harness_enabled: true`이면 자료 생성 작업에서 [Orchard Harness](../orchard-harness-integration-v0.5.md)의 두 URL 수집·OpenAI 계획·브랜드 렌더·QA가 고객별로 실행됩니다. 기존 Hermes 제안 검토 후 Harness 결과도 별도 Hermes Review로 확인합니다. 새 `category-v1` 형식에서는 원본의 4쪽 디자인은 내부 검토 자료로 남기고 고객에게는 6쪽 제안서를 제공합니다. Harness의 모델 호출은 예산 예약에 포함되며 이미 시작한 불확실한 호출을 자동으로 재생하지 않습니다. 실제품 릴리스에는 `source_repository.url`과 승인된 40자리 Git 커밋을 명시합니다.
 
 live 발송은 `publication.target: "cloud"`, 공개 자료 URL, private 저장소, Resend 발신·수신 도메인/서명 웹훅이 필요합니다. 고객 데모는 Vercel 등 공개 호스트의 산출물이며, Mac에서 관리 화면을 열어둘 필요는 없습니다. 클라우드 웹훅은 Mac이 중단된 동안에도 회신과 거부를 DB에 저장합니다.
 

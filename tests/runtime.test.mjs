@@ -93,4 +93,11 @@ test('nonfixture readiness requires storage, link, model and documented per-call
   assert.equal(readiness(config,env,{release:{...release,source_repository:undefined},now}).ready,false);
   const noBudget=structuredClone(config);delete noBudget.budgets.max_harness_customer_reservation;
   assert.equal(readiness(noBudget,env,{release,now}).ready,false);
+  const category=structuredClone(config);
+  category.releases.proposal_harness_enabled=false;
+  category.releases.proposal_format='category-v1';category.releases.summary_total_pages=6;
+  const categoryRelease={...release,features:[{id:'care',status:'released'}],scenarios:[{id:'fitness-care',pain_area:'customer_care',feature_ids:['care']}],industry_packs:{fitness:{scenario_ids:['fitness-care'],feature_ids:['care']}}};
+  assert.equal(readiness(category,env,{release:categoryRelease,now}).ready,true);
+  const unmapped=structuredClone(categoryRelease);delete unmapped.scenarios[0].pain_area;
+  assert.equal(readiness(category,env,{release:unmapped,now}).ready,false);
 });

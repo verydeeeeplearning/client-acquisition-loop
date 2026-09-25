@@ -1,0 +1,230 @@
+{
+  "id": "storemanager-category-message-cards",
+  "version": "v1",
+  "cards": {
+    "cafe_restaurant": [
+      {
+        "id": "cafe_restaurant--revenue_repeat",
+        "industry_id": "cafe_restaurant",
+        "area": "revenue_repeat",
+        "title": "첫 주문 이후 재이용",
+        "question": "첫 주문 뒤 다시 찾아오는 고객과 한 번으로 끝나는 고객을 어떻게 구분하시나요?",
+        "hypothesis": "첫 주문과 다음 유료 주문을 연결해 확인하기 어려울 수 있습니다.",
+        "validation_question": "동일 고객의 첫 결제와 다음 결제를 어떤 기록으로 확인하시나요?",
+        "disconfirming_signal": "첫 결제와 다음 결제가 취소 및 환불까지 구분되어 일관되게 확인됩니다."
+      },
+      {
+        "id": "cafe_restaurant--customer_care",
+        "industry_id": "cafe_restaurant",
+        "area": "customer_care",
+        "title": "단체 주문 변경 응대",
+        "question": "단체 주문이 바뀐 뒤 고객과 매장이 같은 최종 내용을 보고 있나요?",
+        "hypothesis": "주문 변경 내역과 고객 응대 기록이 분리되어 재확인이 필요할 수 있습니다.",
+        "validation_question": "변경된 수량과 수령 시간의 최종 확인 기록은 어디에 남기시나요?",
+        "disconfirming_signal": "고객과 준비 담당자가 같은 최종 주문 내용을 확인한 기록이 있습니다."
+      },
+      {
+        "id": "cafe_restaurant--operations_economics",
+        "industry_id": "cafe_restaurant",
+        "area": "operations_economics",
+        "title": "메뉴별 판매와 마진",
+        "question": "많이 팔리는 메뉴가 실제로도 남는 메뉴인가요?",
+        "hypothesis": "판매량과 원가를 함께 보지 못하면 메뉴별 마진 판단이 어려울 수 있습니다.",
+        "validation_question": "판매량과 원가에는 옵션, 취소, 환불을 어떻게 반영하시나요?",
+        "disconfirming_signal": "메뉴별 판매량과 원가가 같은 기간과 단위로 검증되어 관리됩니다."
+      }
+    ],
+    "retail": [
+      {
+        "id": "retail--revenue_repeat",
+        "industry_id": "retail",
+        "area": "revenue_repeat",
+        "title": "상품 재구매 확인",
+        "question": "한 번 구매한 상품을 다시 찾는 시점과 실제 재구매를 구분해 보시나요?",
+        "hypothesis": "상품별 구매 이력과 다음 유료 구매가 분리되어 확인이 어려울 수 있습니다.",
+        "validation_question": "재구매 여부는 고객과 상품을 어떤 거래 기록으로 연결해 확인하시나요?",
+        "disconfirming_signal": "채널을 넘나드는 구매도 동일 고객과 실제 거래로 정확히 구분됩니다."
+      },
+      {
+        "id": "retail--customer_care",
+        "industry_id": "retail",
+        "area": "customer_care",
+        "title": "재입고와 교환 문의",
+        "question": "재입고 문의와 교환 요청은 담당자가 바뀌어도 이어지나요?",
+        "hypothesis": "문의 내용과 후속 처리 상태가 분리되면 고객에게 같은 내용을 다시 물을 수 있습니다.",
+        "validation_question": "다른 담당자는 이전 문의와 교환 진행 상태를 어디에서 확인하시나요?",
+        "disconfirming_signal": "담당자가 바뀌어도 문의 맥락과 처리 상태가 이어집니다."
+      },
+      {
+        "id": "retail--operations_economics",
+        "industry_id": "retail",
+        "area": "operations_economics",
+        "title": "품절 이후 판매 가능 시점",
+        "question": "품절이라고 답한 뒤 실제로 구매할 수 있게 된 시점을 어떻게 확인하시나요?",
+        "hypothesis": "재고와 입고 정보가 실제 판매 가능 상태와 달라 판단을 다시 해야 할 수 있습니다.",
+        "validation_question": "판매 가능 수량과 입고 확정은 어느 기록을 기준으로 판단하시나요?",
+        "disconfirming_signal": "품절부터 판매 가능 시점까지 재고와 입고 기록이 일치합니다."
+      }
+    ],
+    "beauty_wellness": [
+      {
+        "id": "beauty_wellness--revenue_repeat",
+        "industry_id": "beauty_wellness",
+        "area": "revenue_repeat",
+        "title": "다음 시술의 실제 방문",
+        "question": "시술을 받은 고객이 다음 방문을 예약하고 실제로 왔는지 구분하시나요?",
+        "hypothesis": "다음 예약과 방문 및 결제 결과가 분리되어 재이용 확인이 어려울 수 있습니다.",
+        "validation_question": "다음 예약이 실제 방문과 유료 시술로 이어졌는지 무엇으로 확인하시나요?",
+        "disconfirming_signal": "예약과 실제 방문 및 결제 결과가 구분되어 확인됩니다."
+      },
+      {
+        "id": "beauty_wellness--customer_care",
+        "industry_id": "beauty_wellness",
+        "area": "customer_care",
+        "title": "시술자 변경 시 고객 맥락",
+        "question": "다음 방문을 맡는 시술자는 고객이 다시 설명해야 할 내용을 알고 있나요?",
+        "hypothesis": "담당자가 달라지면 필요한 요청이나 주의사항을 고객에게 다시 물을 수 있습니다.",
+        "validation_question": "시술자 변경 시 어떤 정보가 누구에게 전달되고 접근 권한은 어떻게 정하시나요?",
+        "disconfirming_signal": "필요한 맥락이 허용된 담당자에게 정확히 전달됩니다."
+      },
+      {
+        "id": "beauty_wellness--operations_economics",
+        "industry_id": "beauty_wellness",
+        "area": "operations_economics",
+        "title": "시술자 공석 발견",
+        "question": "예약이 몰리는 시간대에 시술자 공석을 언제 발견하시나요?",
+        "hypothesis": "근무 가능 시간과 시술별 필요 인원을 따로 보면 공석을 늦게 알 수 있습니다.",
+        "validation_question": "예약 시간, 시술 소요 시간, 시술자 근무를 어떤 기준으로 대조하시나요?",
+        "disconfirming_signal": "예약 전에 시술자와 공간의 가용 여부가 일관되게 확인됩니다."
+      }
+    ],
+    "fitness": [
+      {
+        "id": "fitness--revenue_repeat",
+        "industry_id": "fitness",
+        "area": "revenue_repeat",
+        "title": "회원권 종료 후 유료 이용",
+        "question": "PT나 회원권 종료 뒤 실제 갱신과 다른 방식의 센터 이용을 구분하시나요?",
+        "hypothesis": "계약 종료, 갱신 의사, 실제 결제가 서로 다른 기록에 남을 수 있습니다.",
+        "validation_question": "갱신과 다른 상품 이용은 계약 및 결제 기록에서 어떻게 구분하시나요?",
+        "disconfirming_signal": "계약 종료와 다음 유료 이용의 유형 및 결제가 명확히 구분됩니다."
+      },
+      {
+        "id": "fitness--customer_care",
+        "industry_id": "fitness",
+        "area": "customer_care",
+        "title": "체험 후 상담 인계",
+        "question": "체험 뒤 고객이 남긴 질문과 다음 상담은 누가 이어가나요?",
+        "hypothesis": "체험 중 나온 질문과 후속 상담 담당자가 분리되어 다시 확인해야 할 수 있습니다.",
+        "validation_question": "체험 이후 미해결 질문과 약속한 다음 상담은 어디에서 확인하시나요?",
+        "disconfirming_signal": "체험 질문과 후속 상담의 담당자 및 처리 상태가 이어집니다."
+      },
+      {
+        "id": "fitness--operations_economics",
+        "industry_id": "fitness",
+        "area": "operations_economics",
+        "title": "기구 이상 점검 상태",
+        "question": "기구 이상이 접수된 뒤 점검 완료까지 같은 상태를 보시나요?",
+        "hypothesis": "이상 신고와 수리 및 사용 재개 결정이 분리되면 현재 상태를 확인하기 어려울 수 있습니다.",
+        "validation_question": "기구의 사용 제한, 점검 담당자, 완료 판단은 어디에 기록하시나요?",
+        "disconfirming_signal": "기구별 이상 접수부터 사용 재개까지 책임자와 상태가 확인됩니다."
+      }
+    ],
+    "education": [
+      {
+        "id": "education--revenue_repeat",
+        "industry_id": "education",
+        "area": "revenue_repeat",
+        "title": "다음 과정의 실제 등록",
+        "question": "이번 수강이 끝난 뒤 다음 과정에 실제 등록한 학생을 어떻게 확인하시나요?",
+        "hypothesis": "수강 종료와 다음 과정의 등록 및 결제가 연결되지 않아 재등록 확인이 어려울 수 있습니다.",
+        "validation_question": "학생의 다음 과정 등록과 실제 결제를 어떤 기록으로 확인하시나요?",
+        "disconfirming_signal": "학생별 수강 종료와 다음 유료 등록이 정확히 연결됩니다."
+      },
+      {
+        "id": "education--customer_care",
+        "industry_id": "education",
+        "area": "customer_care",
+        "title": "수강 상담의 첫 수업 인계",
+        "question": "수강 상담에서 확인한 조건이 등록 후 첫 수업까지 전달되나요?",
+        "hypothesis": "상담 내용과 강사가 알아야 할 첫 수업 정보가 분리될 수 있습니다.",
+        "validation_question": "상담 정보 중 강사에게 필요한 내용과 공유하면 안 되는 내용을 어떻게 나누시나요?",
+        "disconfirming_signal": "첫 수업에 필요한 내용만 권한이 있는 강사에게 전달됩니다."
+      },
+      {
+        "id": "education--operations_economics",
+        "industry_id": "education",
+        "area": "operations_economics",
+        "title": "보강 일정의 최종 확정",
+        "question": "결석 통보 뒤 보강 시간이 누구에게 최종 확정됐는지 보시나요?",
+        "hypothesis": "학생과 강사에게 전달된 후보 시간이 달라 최종 일정을 다시 확인해야 할 수 있습니다.",
+        "validation_question": "보강 요청부터 학생, 강사, 교실의 최종 확정까지 어디에 기록하시나요?",
+        "disconfirming_signal": "보강 시간과 참여자 및 교실의 최종 확인 기록이 일치합니다."
+      }
+    ],
+    "home_services": [
+      {
+        "id": "home_services--revenue_repeat",
+        "industry_id": "home_services",
+        "area": "revenue_repeat",
+        "title": "완료 작업 이후 유료 재의뢰",
+        "question": "작업 완료 뒤 같은 고객의 다음 점검이나 재의뢰가 실제로 이어졌는지 알 수 있나요?",
+        "hypothesis": "완료 작업과 다음 유료 의뢰가 분리되어 반복 이용 확인이 어려울 수 있습니다.",
+        "validation_question": "청소, 수리, 세탁의 서로 다른 주기를 어떤 작업 및 결제 기록으로 구분하시나요?",
+        "disconfirming_signal": "완료 작업과 실제 다음 유료 의뢰가 서비스 유형별로 연결됩니다."
+      },
+      {
+        "id": "home_services--customer_care",
+        "industry_id": "home_services",
+        "area": "customer_care",
+        "title": "같은 문제로 재문의한 고객",
+        "question": "같은 문제로 다시 연락한 고객에게 이전 작업을 다시 설명해 달라고 하나요?",
+        "hypothesis": "문의 접수와 이전 현장 작업 기록이 분리되어 고객에게 반복 설명을 요청할 수 있습니다.",
+        "validation_question": "같은 문제의 재문의는 이전 작업과 어떻게 연결해 확인하시나요?",
+        "disconfirming_signal": "허용된 담당자가 이전 작업과 처리 결과를 즉시 확인할 수 있습니다."
+      },
+      {
+        "id": "home_services--operations_economics",
+        "industry_id": "home_services",
+        "area": "operations_economics",
+        "title": "현장 작업 범위 변경",
+        "question": "방문 전 확인하지 못한 현장 조건 때문에 작업 범위가 달라지면 어떻게 합의하시나요?",
+        "hypothesis": "현장 변경 사항과 고객이 확인한 견적 범위가 분리될 수 있습니다.",
+        "validation_question": "변경 전후 견적과 고객 확인, 담당자 배정을 어떤 작업 건에 남기시나요?",
+        "disconfirming_signal": "작업 범위 변경과 고객 확인이 같은 작업 건에서 추적됩니다."
+      }
+    ],
+    "professional_services": [
+      {
+        "id": "professional_services--revenue_repeat",
+        "industry_id": "professional_services",
+        "area": "revenue_repeat",
+        "title": "첫 의뢰 이후 다음 계약",
+        "question": "첫 의뢰가 끝난 뒤 유지 계약이나 다음 의뢰로 실제 이어지는지 어떻게 구분하시나요?",
+        "hypothesis": "프로젝트 완료와 다음 계약 및 청구가 분리되어 후속 유료 업무 확인이 어려울 수 있습니다.",
+        "validation_question": "완료 프로젝트와 유지 계약 및 다음 청구를 어떤 기록으로 연결하시나요?",
+        "disconfirming_signal": "완료 프로젝트와 다음 계약 및 청구 결과가 구분되어 확인됩니다."
+      },
+      {
+        "id": "professional_services--customer_care",
+        "industry_id": "professional_services",
+        "area": "customer_care",
+        "title": "담당자 변경 시 자료 인계",
+        "question": "담당자가 바뀌면 고객은 자료와 경위를 다시 보내야 하나요?",
+        "hypothesis": "고객 자료의 버전과 업무 경위가 분리되어 재요청이 생길 수 있습니다.",
+        "validation_question": "담당자 변경 때 필요한 자료와 접근 권한을 어떻게 확인하시나요?",
+        "disconfirming_signal": "최신 자료와 경위가 허용된 담당자에게 정확히 인계됩니다."
+      },
+      {
+        "id": "professional_services--operations_economics",
+        "industry_id": "professional_services",
+        "area": "operations_economics",
+        "title": "검토 의견과 최종본 승인",
+        "question": "여러 검토자의 의견 중 어떤 것이 최종본이며 누가 승인했나요?",
+        "hypothesis": "검토 의견과 문서의 최종 승인 상태가 분리되면 현재본을 다시 확인해야 할 수 있습니다.",
+        "validation_question": "최종 문서의 버전과 승인 책임은 어떤 기록으로 확인하시나요?",
+        "disconfirming_signal": "최종 버전과 승인 책임 및 이력이 명확히 기록됩니다."
+      }
+    ]
+  }
+}

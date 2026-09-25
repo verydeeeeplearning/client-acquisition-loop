@@ -1,6 +1,6 @@
 {
-  "id": "product-smb-fixture-v1",
-  "product_id": "synthetic-workflow",
+  "id": "product-smb-fixture-v2",
+  "product_id": "synthetic-workflow-v2",
   "title": "가상 소상공인 문의·업무 지원",
   "fixture_only": true,
   "approved_at": "2026-09-01T00:00:00.000Z",
@@ -23,6 +23,7 @@
   "scenarios": [
     {
       "id": "beauty_wellness-workflow",
+      "pain_area": "customer_care",
       "demo_template": "booking-v1",
       "title": "방문 예약 확인",
       "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
@@ -73,6 +74,7 @@
     },
     {
       "id": "cafe_restaurant-workflow",
+      "pain_area": "customer_care",
       "demo_template": "inquiry-triage-v1",
       "title": "단체 이용 문의 분류",
       "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
@@ -123,6 +125,7 @@
     },
     {
       "id": "education-workflow",
+      "pain_area": "customer_care",
       "demo_template": "followup-v1",
       "title": "수강 상담 후속 확인",
       "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
@@ -173,6 +176,7 @@
     },
     {
       "id": "home_services-workflow",
+      "pain_area": "customer_care",
       "demo_template": "booking-v1",
       "title": "방문 서비스 일정 확인",
       "pain": "접수 이후 담당자의 다음 행동을 일관되게 확인할 필요가 있을 수 있습니다.",
@@ -223,9 +227,9 @@
     }
   ],
   "material": {
-    "id": "material-smb-fixture-v1",
+    "id": "material-smb-fixture-v2",
     "layout_version": "cal-korean-v1",
-    "accent": "#175b48",
+    "accent": "#D97757",
     "variants": [
       {
         "id": "clear-next-step",
