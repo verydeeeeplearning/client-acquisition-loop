@@ -66,4 +66,4 @@
 
 ## 5. 화면 자산 준비
 
-StoreManager의 승인 커밋 화면은 제목과 색상이 실제 고객사인 청솔로9 기준이다(`web/app/layout.tsx:93`, `web/app/globals.css`). 따라서 기존 캡처 화면은 다른 잠재 고객에게 보내는 자료에 사용하지 않는다. 대신 StoreManager의 캡처 기능(`pnpm run e2e:demo:capture`, 29개 화면)을 중립 브랜드와 중립 데모 데이터로 다시 실행해야 한다. 중립 데모 데이터 스크립트는 이전 작업 트리에만 있으므로, StoreManager 저장소에서 별도 작업이 필요하다.
+StoreManager의 승인 커밋 화면은 제목과 색상이 제품 브랜드(내 가게 매니저)가 아니라 특정 회사 브랜드로 설정되어 있다(`web/app/layout.tsx:93`, `web/app/globals.css`). 잠재 고객이 이 화면을 보면 제품을 다른 회사 전용 제품으로 오해할 수 있다. 따라서 기존 캡처 화면은 고객확보 자료에 사용하지 않고, StoreManager의 캡처 기능(`pnpm run e2e:demo:capture`, 29개 화면)을 제품 브랜드와 중립 데모 데이터로 다시 실행해야 한다. 중립 데모 데이터 스크립트는 이전 작업 트리에만 있으므로, StoreManager 저장소에서 별도 작업이 필요하다.
