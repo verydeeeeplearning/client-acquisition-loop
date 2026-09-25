@@ -1,0 +1,50 @@
+{
+  "note": "가상 고객사와 가상 사실이다. 실제 업체가 아니며 책자 표본과 테스트에만 쓴다. 소담커피는 시각 시안 v0.7의 가상 고객사다.",
+  "companies": [
+    {
+      "id": "sample-sodam-hq",
+      "company": { "name": "소담커피", "is_fictional": true, "industry_id": "cafe_restaurant", "subsegment_id": "coffee_beverage", "entity_role": "franchise_headquarters", "size_band": "S2", "brand_color": "#7A4E2D" },
+      "facts": [
+        { "id": "W1", "text": "가맹점 32곳 운영(가상)", "kind": "store_count", "value": 32, "synthetic": true },
+        { "id": "W2", "text": "가을 신메뉴 밤라떼 출시(가상)", "kind": "recent_menu", "value": "밤라떼", "synthetic": true },
+        { "id": "W3", "text": "SV 2명(가상)", "kind": "sv_count", "value": 2, "synthetic": true }
+      ],
+      "slots": [
+        { "slot": "매장 수", "value": "32", "evidence_ids": ["W1"] },
+        { "slot": "신메뉴", "value": "밤라떼", "evidence_ids": ["W2"] },
+        { "slot": "SV 인원", "value": "2", "evidence_ids": ["W3"] }
+      ]
+    },
+    {
+      "id": "sample-golmok-owner",
+      "company": { "name": "골목커피", "is_fictional": true, "industry_id": "cafe_restaurant", "subsegment_id": "coffee_beverage", "entity_role": "independent_business", "size_band": "L1", "brand_color": "#3F5E7A" },
+      "facts": [
+        { "id": "W1", "text": "대표 메뉴 아인슈페너(가상)", "kind": "signature_menu", "value": "아인슈페너", "synthetic": true },
+        { "id": "W2", "text": "매장 2곳 운영(가상)", "kind": "store_count", "value": 2, "synthetic": true }
+      ],
+      "slots": [
+        { "slot": "대표 메뉴", "value": "아인슈페너", "evidence_ids": ["W1"] },
+        { "slot": "매장 수", "value": "2", "evidence_ids": ["W2"] }
+      ]
+    },
+    {
+      "id": "sample-sodam-franchisee",
+      "company": { "name": "소담커피 연남점", "is_fictional": true, "industry_id": "cafe_restaurant", "subsegment_id": "coffee_beverage", "entity_role": "franchisee", "size_band": "L1", "brand_color": "#7A4E2D" },
+      "facts": [
+        { "id": "W1", "text": "소담커피 가맹점(가상)", "kind": "franchisee_of", "value": "소담커피", "synthetic": true }
+      ],
+      "slots": []
+    }
+  ],
+  "samples": [
+    { "company": "sample-golmok-owner", "hero": "A1", "supporting": ["A2", "A3"] },
+    { "company": "sample-golmok-owner", "hero": "A2", "supporting": ["A1", "A3"] },
+    { "company": "sample-golmok-owner", "hero": "A3", "supporting": ["A1", "A2"] },
+    { "company": "sample-sodam-hq", "hero": "B1", "supporting": ["B2", "B3"] },
+    { "company": "sample-sodam-hq", "hero": "B2", "supporting": ["B1", "B3"] },
+    { "company": "sample-sodam-hq", "hero": "B3", "supporting": ["B1", "B2"], "scene_adjustments": [{ "target": "pain.timeline.2.what", "text": "3개 매장에서 밤 토핑이 빠진 음료가 나갔다는 사실을 알게 됩니다.", "evidence_ids": ["W2"] }] },
+    { "company": "sample-sodam-franchisee", "hero": "C1", "supporting": ["C2", "C3"] },
+    { "company": "sample-sodam-franchisee", "hero": "C2", "supporting": ["C1", "C3"] },
+    { "company": "sample-sodam-franchisee", "hero": "C3", "supporting": ["C1", "C2"] }
+  ]
+}

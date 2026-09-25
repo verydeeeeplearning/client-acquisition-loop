@@ -118,7 +118,7 @@ test('fixture mode uses drafts; production modes use approved items only', async
   assert.ok(production.excluded.some(item => item.id === 'B3' && item.reason === 'card_not_approved'));
 
   const input = await files();
-  for (const doc of [input.charter, input.segments, input.pilot]) approve(doc);
+  for (const doc of [input.charter, input.segments, input.pilot, input.template]) approve(doc);
   const b3 = input.cards.cafe_restaurant.cards.find(card => card.id === 'B3');
   approve(b3);
   for (const id of b3.features) approve(input.ledger.features.find(feature => feature.id === id));
@@ -133,7 +133,7 @@ test('fixture mode uses drafts; production modes use approved items only', async
 
 test('generated review documents match the committed docs', async () => {
   const docs = renderMasterDocs(await loadMaster());
-  assert.deepEqual(Object.keys(docs).sort(), ['concept-charter-v0.1.md', 'feature-ledger-v0.1.md', 'pilot-offer-v0.1.md', 'segments-v0.1.md', 'solution-cards-cafe-restaurant-v0.1.md']);
+  assert.deepEqual(Object.keys(docs).sort(), ['booklet-template-v0.1.md', 'booklets-cafe-restaurant-v0.1.md', 'concept-charter-v0.1.md', 'feature-ledger-v0.1.md', 'pilot-offer-v0.1.md', 'segments-v0.1.md', 'solution-cards-cafe-restaurant-v0.1.md']);
   for (const [name, content] of Object.entries(docs)) {
     assert.equal(await fs.readFile(path.join(root, 'docs/master', name), 'utf8'), content, `${name} is stale; run node scripts/master.mjs docs`);
     assert.match(content, /master\/.*\.yaml/);

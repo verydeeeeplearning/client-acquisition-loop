@@ -15,6 +15,9 @@ const object = (properties, options = {}) => ({ type: 'object', properties, ...o
 const optional = schema => ({ ...schema, optional: true });
 const literal = value => ({ type: 'literal', value });
 const oneOf = (...enumValues) => string({ enum: enumValues });
+const anyOf = (...schemas) => ({ type: 'anyOf', schemas });
+const map = values => ({ type: 'map', values });
+const number = (options = {}) => ({ type: 'number', ...options });
 
 const approval = object({
   status: oneOf('draft', 'approved'),
@@ -223,6 +226,121 @@ export const cardsSchema = object({
   candidates: array(object({ name: text(60), role: roleId, features: array(string({ pattern: FEATURE_ID }), { min: 1 }), status: literal('candidate') })),
 });
 
+// Booklet copy: a value is plain text, or {text, fallback} when it uses a slot that may
+// have no evidence. Headlines and CTAs are one or two lines.
+const textish = (max = 400) => anyOf(text(max), object({ text: text(max), fallback: text(max) }));
+const lines = (max = 40) => array(text(max), { min: 1, max: 2 });
+const linesish = (max = 40) => anyOf(lines(max), object({ text: lines(max), fallback: lines(max) }));
+const tone = oneOf('action', 'warning');
+const visualKinds = {
+  store_grid: object({ kind: literal('store_grid'), title: textish(80), pending_fractions: array(number({ min: 0, max: 1 }), { min: 1, max: 6 }), unit: text(4), done_label: text(20), pending_label: text(20), note: textish(80) }),
+  sparklines: object({ kind: literal('sparklines'), title: text(60), source: text(60), series: array(object({ name: text(12), values: array(number(), { min: 2, max: 12 }), last: text(8), tone: optional(tone) }), { min: 2, max: 6 }) }),
+  matrix: object({ kind: literal('matrix'), title: text(60), source: text(60), rows: array(text(12), { min: 2, max: 5 }), cols: array(text(3), { min: 3, max: 10 }), hits: array(array(integer({ min: 0 }), { min: 2, max: 2 })), highlight_row: integer({ min: 0 }), flag: text(20) }),
+  bars: object({ kind: literal('bars'), title: text(60), source: text(60), unit: text(4), threshold: optional(number()), threshold_label: optional(text(20)), items: array(object({ name: text(12), value: number({ min: 0 }), tone: optional(tone) }), { min: 2, max: 6 }) }),
+  rows: object({ kind: literal('rows'), title: text(60), source: optional(text(60)), columns: array(text(20), { min: 2, max: 4 }), rows: array(array(text(40), { min: 2, max: 4 }), { min: 2, max: 4 }), highlight: optional(array(integer({ min: 0 }))), note: optional(text(80)) }),
+};
+const visual = anyOf(...Object.values(visualKinds));
+const miniVisual = anyOf(visualKinds.sparklines, visualKinds.matrix, visualKinds.bars, visualKinds.rows);
+
+export const templateSchema = object({
+  schema: literal('cal.master.booklet_template/v1'),
+  ...header,
+  approval,
+  preamble: paragraphs(),
+  page: object({ width: integer({ min: 600 }), height: integer({ min: 600 }), count: integer({ min: 6, max: 6 }) }),
+  design_tokens: object(Object.fromEntries(['canvas', 'panel', 'inverse', 'text', 'text_secondary', 'action', 'action_tint', 'warning', 'warning_tint', 'inverse_text', 'inverse_text_secondary', 'inverse_panel', 'action_on_dark', 'warning_on_dark'].map(key => [key, string({ pattern: /^#[0-9A-Fa-f]{6}$/ })]))),
+  token_notes: paragraphs(0),
+  reader_labels: object({ franchise_headquarters: text(20), independent_business: text(20), franchisee: text(20) }),
+  sections: object({ cover: text(60), workflow: text(60), more_solutions: text(60), results: text(60), pilot: text(60) }),
+  pain_section_prefix: text(10),
+  toc: array(text(20), { min: 5, max: 5 }),
+  footer: text(120),
+  last_footer: text(120),
+  labels: object({
+    consequence_title: text(40), cause_title: text(20), before_label: text(20), after_label: text(40),
+    row_labels: object({ scene: text(20), change: text(20), result: text(20) }),
+    loop_label: text(120), loop_steps: array(text(12), { min: 5, max: 5 }),
+    metric_labels: object({ how: text(20), record: text(20) }),
+    week_label: text(4), report_title: text(60), report_tag: text(20), report_item_column: text(20), report_result_column: text(40), report_placeholder: text(40),
+    faq_title: text(40), demo_label: text(20), qr_label: text(20), cta_support: text(120),
+    scope_stores: text(20), scope_duration: text(20), scope_cost: text(20),
+    phase_prepare: text(20), phase_run: text(20), phase_report: text(20), phase_report_duration: text(10),
+  }),
+  badges: object({ franchise_headquarters: textish(60), independent_business: textish(60), franchisee: textish(60) }),
+  headlines: object({ more_solutions: lines(), more_solutions_emphasis: text(40), results: lines(), results_emphasis: text(40), pilot: lines(), pilot_emphasis: text(40) }),
+  phases: object({ run_common: array(text(40), { min: 0, max: 2 }), report: array(text(40), { min: 1, max: 3 }) }),
+  faq_topics: array(object({ id: oneOf('install', 'coexist', 'alternative', 'data'), label: text(20) }), { min: 4, max: 4 }),
+  placeholders: object({ sender_company: text(40), sender_contact: text(60), demo_link: text(40) }),
+  catalogue: object({
+    footer: text(120),
+    area_section: text(60),
+    definition: object({ section: text(40), headline: lines(), emphasis: text(40), lead: text(300), flow_title: text(20), approval_title: text(20), approval_rules: array(object({ name: text(20), text: text(160) }), { min: 3, max: 3 }) }),
+    roles: object({
+      section: text(40), headline: lines(), emphasis: text(40), features_label: text(20),
+      by_role: object(Object.fromEntries(['franchise_headquarters', 'independent_business', 'franchisee'].map(role => [role, array(object({ name: text(20), device: text(20), promise: text(100), users: array(string({ pattern: ID }), { min: 1 }) }), { min: 3, max: 3 })]))),
+    }),
+    area: object({ flow_label: text(20), roles_label: text(20), features_headline: text(40), features_lead: text(120), users_label: text(20) }),
+    status: object({ section: text(40), headline: lines(), emphasis: text(40), columns: array(text(12), { min: 4, max: 4 }), status_labels: object({ provided: text(12), planned: text(12) }), pilot_timing: object({ provided: text(24), planned: text(24) }), note: text(160) }),
+    adoption: object({ section: text(40), headline: lines(), emphasis: text(40), sections: array(object({ title: text(20), text: text(200) }), { min: 4, max: 4 }) }),
+  }),
+});
+
+const booklet = object({
+  card: string({ pattern: CARD_ID }),
+  approval,
+  cover: object({ headline: linesish(), emphasis: textish(40), emphasis_tone: tone, support: textish(160), visual }),
+  pain: object({
+    section: text(60),
+    example_note: text(120),
+    headline: linesish(),
+    emphasis: textish(40),
+    emphasis_tone: tone,
+    timeline: array(object({ when: text(16), who: textish(20), what: textish(120), count: textish(8), unit: string({ max: 4 }), count_label: text(20), tone: optional(literal('warning')), dots: optional(boolean()) }), { min: 3, max: 3 }),
+    consequences: array(object({ title: text(60), detail: text(80) }), { min: 3, max: 3 }),
+    cause: text(160),
+    cause_places: array(object({ label: text(12), place: text(16) }), { min: 3, max: 3 }),
+  }),
+  workflow: object({
+    headline: linesish(),
+    emphasis: textish(40),
+    emphasis_tone: tone,
+    before: array(text(24), { min: 4, max: 4 }),
+    after: array(text(24), { min: 4, max: 4 }),
+    screen: object({
+      context: textish(40), title: textish(40), subtitle: textish(80), freshness: text(40),
+      stats: array(object({ label: text(20), value: textish(20), tone: optional(tone), chip: optional(text(12)) }), { min: 3, max: 3 }),
+      columns: array(text(12), { min: 3, max: 3 }),
+      rows: array(object({ label: text(20), state: text(40), next: text(40) }), { min: 3, max: 3 }),
+      note: text(100), evidence: textish(100), action: textish(30),
+    }),
+    roles: array(object({ role: text(12), change: text(80) }), { min: 3, max: 3 }),
+  }),
+  supporting: object({ mini: miniVisual, scene: text(100), change: text(120), result: text(60) }),
+  loop_row: object({ name: text(12), cells: array(text(24), { min: 5, max: 5 }) }),
+  results: object({
+    prepare_note: text(40), run_note: text(40),
+    metrics: array(object({ title: text(40), how: textish(120), record: text(40) }), { min: 3, max: 3 }),
+    baseline: textish(160), baseline_name: text(20),
+  }),
+  pilot: object({
+    scope_item: object({ label: text(12), value: text(20) }),
+    prepare: array(textish(40), { min: 1, max: 3 }),
+    run: array(textish(40), { min: 1, max: 2 }),
+    faq: array(object({ topic: oneOf('install', 'coexist', 'alternative', 'data'), q: text(60), a: textish(200) }), { min: 4, max: 4 }),
+    cta: linesish(),
+  }),
+});
+
+export const bookletsSchema = object({
+  schema: literal('cal.master.booklets/v1'),
+  ...header,
+  industry_id: string({ pattern: ID }),
+  preamble: paragraphs(),
+  booklets: array(booklet, { min: 1 }),
+});
+
+export const types = Object.freeze({ string, text, integer, number, boolean, array, object, optional, literal, oneOf, anyOf, map });
+
 // Returns a list of {code:'SCHEMA', path, message}; never throws on bad input.
 export function validate(schema, value, path = '$', errors = []) {
   const fail = message => errors.push({ code: 'SCHEMA', path, message });
@@ -237,6 +355,25 @@ export function validate(schema, value, path = '$', errors = []) {
       if (schema.max !== undefined && [...value].length > schema.max) fail(`must have at most ${schema.max} characters`);
       if (schema.pattern && !schema.pattern.test(value)) fail(`does not match ${schema.pattern}`);
       if (schema.enum && !schema.enum.includes(value)) fail(`must be one of ${schema.enum.join(', ')}`);
+      break;
+    case 'anyOf': {
+      const matched = schema.schemas.some(option => validate(option, value, path, []).length === 0);
+      if (!matched) {
+        // Report the closest option so the path points at the actual mistake.
+        const attempts = schema.schemas.map(option => validate(option, value, path, []));
+        const best = attempts.reduce((a, b) => (b.length < a.length ? b : a));
+        errors.push(...best);
+      }
+      break;
+    }
+    case 'map':
+      if (!value || typeof value !== 'object' || Array.isArray(value)) { fail('must be a mapping'); break; }
+      for (const [key, item] of Object.entries(value)) validate(schema.values, item, `${path}.${key}`, errors);
+      break;
+    case 'number':
+      if (typeof value !== 'number' || !Number.isFinite(value)) { fail('must be a number'); break; }
+      if (schema.min !== undefined && value < schema.min) fail(`must be >= ${schema.min}`);
+      if (schema.max !== undefined && value > schema.max) fail(`must be <= ${schema.max}`);
       break;
     case 'integer':
       if (!Number.isInteger(value)) { fail('must be an integer'); break; }

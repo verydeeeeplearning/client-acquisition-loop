@@ -10,7 +10,7 @@ export async function syntaxCheck(){
  async function walk(folder){for(const item of await fs.readdir(folder,{withFileTypes:true})){const full=path.join(folder,item.name);if(item.isDirectory())await walk(full);else if(item.name.endsWith('.mjs'))files.push(full);}}
  for(const dir of ['apps','api','packages','scripts','integrations','tests'])await walk(path.join(root,dir));
  for(const file of files){const result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});if(result.status!==0)throw new Error(result.stderr||'Syntax check failed: '+file);}
- const jsonFiles=['package.json','release.contract.json','config/campaign.example.json','config/runtime.mac-mini.example.json','config/scoring.default.json','config/taxonomy.default.json','config/pain-hypotheses.default.json','config/message-cards.v1.json','fixtures/product-release.json','fixtures/accounts.json'];
+ const jsonFiles=['package.json','release.contract.json','config/campaign.example.json','config/runtime.mac-mini.example.json','config/scoring.default.json','config/taxonomy.default.json','config/pain-hypotheses.default.json','config/message-cards.v1.json','fixtures/product-release.json','fixtures/accounts.json','fixtures/booklet/samples.json'];
  for(const file of jsonFiles)JSON.parse(await fs.readFile(path.join(root,file),'utf8'));
  return {syntax_files:files.length,json_files:jsonFiles.length,node:process.versions.node};
 }

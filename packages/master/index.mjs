@@ -6,13 +6,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { hash } from '../core/util.mjs';
-import { validate, charterSchema, ledgerSchema, segmentsSchema, pilotSchema, cardsSchema } from './schema.mjs';
+import { validate, charterSchema, ledgerSchema, segmentsSchema, pilotSchema, cardsSchema, templateSchema, bookletsSchema } from './schema.mjs';
 
 export const MASTER_DIRECTORY = fileURLToPath(new URL('../../master/', import.meta.url));
-export const MASTER_FILES = Object.freeze({ charter: 'concept-charter.yaml', ledger: 'feature-ledger.yaml', segments: 'segments.yaml', pilot: 'pilot-offer.yaml' });
+export const MASTER_FILES = Object.freeze({ charter: 'concept-charter.yaml', ledger: 'feature-ledger.yaml', segments: 'segments.yaml', pilot: 'pilot-offer.yaml', template: 'booklet-template.yaml' });
 export const CARD_DIRECTORY = 'solution-cards';
-const SCHEMAS = { charter: charterSchema, ledger: ledgerSchema, segments: segmentsSchema, pilot: pilotSchema };
+export const BOOKLET_DIRECTORY = 'booklets';
+const SCHEMAS = { charter: charterSchema, ledger: ledgerSchema, segments: segmentsSchema, pilot: pilotSchema, template: templateSchema };
 const SLOT = /\{([^{}]+)\}/g;
+// Slots the composer fills from campaign settings, the pilot offer and the chosen cards.
+export const SYSTEM_SLOTS = Object.freeze(['제품명', '발신 회사', '발신 연락처', '독자 구분', '대표 업무', '보조 업무 1', '보조 업무 2', '전체 기간', '준비 기간', '운영 기간', '파일럿 매장 수']);
+// Slots only the catalogue fills (page number and area label).
+export const CATALOGUE_SLOTS = Object.freeze(['쪽 번호', '영역']);
+// Values computed from the customer's store count; allowed only inside example areas.
+export const EXAMPLE_VARIABLES = Object.freeze(['예시 매장 수', '예시 적용', '예시 확인 필요']);
+// Booklet paths rendered with the '예시 화면 · 가상 데이터' label.
+export const EXAMPLE_AREAS = Object.freeze(['cover.visual', 'workflow.screen', 'supporting.mini']);
+const FAQ_TOPICS = ['install', 'coexist', 'alternative', 'data'];
 
 function masterError(errors) {
   const shown = errors.slice(0, 8).map(error => `${error.code} ${error.path}: ${error.message}`).join('; ');
@@ -33,12 +43,15 @@ export async function readMasterFiles(directory = MASTER_DIRECTORY) {
     sources[name] = text;
     files[key] = parseYaml(name, text);
   }
-  const cardNames = (await fs.readdir(path.join(directory, CARD_DIRECTORY))).filter(name => name.endsWith('.yaml')).sort();
-  for (const name of cardNames) {
-    const relative = `${CARD_DIRECTORY}/${name}`;
-    const text = await fs.readFile(path.join(directory, relative), 'utf8');
-    sources[relative] = text;
-    files.cards[name.replace(/\.yaml$/, '')] = parseYaml(relative, text);
+  files.booklets = {};
+  for (const [folder, target] of [[CARD_DIRECTORY, files.cards], [BOOKLET_DIRECTORY, files.booklets]]) {
+    const names = (await fs.readdir(path.join(directory, folder))).filter(name => name.endsWith('.yaml')).sort();
+    for (const name of names) {
+      const relative = `${folder}/${name}`;
+      const text = await fs.readFile(path.join(directory, relative), 'utf8');
+      sources[relative] = text;
+      target[name.replace(/\.yaml$/, '')] = parseYaml(relative, text);
+    }
   }
   return { files, sources };
 }
@@ -63,6 +76,7 @@ export function inspectMaster(files) {
   for (const key of Object.keys(SCHEMAS)) validate(SCHEMAS[key], files[key], MASTER_FILES[key], errors);
   if (!files.cards || typeof files.cards !== 'object' || !Object.keys(files.cards).length) errors.push({ code: 'SCHEMA', path: CARD_DIRECTORY, message: 'at least one card file is required' });
   for (const [name, doc] of Object.entries(files.cards ?? {})) validate(cardsSchema, doc, `${CARD_DIRECTORY}/${name}.yaml`, errors);
+  for (const [name, doc] of Object.entries(files.booklets ?? {})) validate(bookletsSchema, doc, `${BOOKLET_DIRECTORY}/${name}.yaml`, errors);
   if (errors.length) return { errors };
 
   const { charter, ledger, segments, pilot } = files;
@@ -177,6 +191,64 @@ export function inspectMaster(files) {
     for (const item of doc.review_log.items) if (!doc.cards.some(card => card.id === item.card)) add('UNKNOWN_FEATURE', `${file} review_log`, `unknown card ${item.card}`);
     for (const candidate of doc.candidates) for (const id of candidate.features) if (!featureIds.has(id)) add('UNKNOWN_FEATURE', `${file} candidates`, `unknown feature ${id}`);
   }
+  // Booklet template and per-card booklet copy.
+  const template = files.template;
+  approvals.push([MASTER_FILES.template, template.approval]);
+  const customerSlots = new Map(segments.slots.items.map(slot => [slot.key, slot]));
+  const alwaysResolved = key => SYSTEM_SLOTS.includes(key) || customerSlots.get(key)?.source === 'company_name' || Boolean(customerSlots.get(key)?.fallback);
+  const checkSlots = (value, where, { example = false, extra = [] } = {}) => {
+    for (const key of slotKeysIn(value)) {
+      if (EXAMPLE_VARIABLES.includes(key)) { if (!example) add('EXAMPLE_VARIABLE_OUTSIDE_EXAMPLE', where, `{${key}} is only allowed in example areas`); }
+      else if (!customerSlots.has(key) && !SYSTEM_SLOTS.includes(key) && !extra.includes(key)) add('UNKNOWN_SLOT', where, `unregistered slot {${key}}`);
+    }
+    // A fallback is used when a slot has no evidence, so it may only use slots that always resolve.
+    const walk = (node, at) => {
+      if (Array.isArray(node)) node.forEach((item, index) => walk(item, `${at}[${index}]`));
+      else if (node && typeof node === 'object') {
+        if ('fallback' in node && 'text' in node) for (const key of slotKeysIn(node.fallback)) if (!alwaysResolved(key) && !(example && EXAMPLE_VARIABLES.includes(key))) add('FALLBACK_SLOT', `${at}.fallback`, `fallback uses optional slot {${key}}`);
+        for (const [key, item] of Object.entries(node)) walk(item, `${at}.${key}`);
+      }
+    };
+    walk(value, where);
+  };
+  checkSlots({ ...template, catalogue: undefined }, MASTER_FILES.template);
+  checkSlots(template.catalogue, `${MASTER_FILES.template} catalogue`, { extra: CATALOGUE_SLOTS });
+  for (const phrase of [...forbidden, ...withheld]) if (strings(template).join('\n').includes(phrase)) add(forbidden.includes(phrase) ? 'FORBIDDEN_PHRASE' : 'WITHHELD_PHRASE', MASTER_FILES.template, `contains ${phrase}`);
+  const catalogueOnly = charter.checks.catalogue_only_phrases;
+  const bookletCards = new Set();
+  for (const [name, doc] of Object.entries(files.booklets ?? {})) {
+    const file = `${BOOKLET_DIRECTORY}/${name}.yaml`;
+    if (name !== doc.industry_id) add('SCHEMA', file, `file name must equal industry_id ${doc.industry_id}`);
+    const cardDoc = files.cards[doc.industry_id];
+    if (!cardDoc) add('UNKNOWN_INDUSTRY', file, `no solution cards for ${doc.industry_id}`);
+    for (const item of doc.booklets) {
+      const where = `${file} ${item.card}`;
+      approvals.push([where, item.approval]);
+      if (bookletCards.has(item.card)) add('DUPLICATE_ID', where, `duplicate booklet for ${item.card}`);
+      bookletCards.add(item.card);
+      if (cardDoc && !cardDoc.cards.some(card => card.id === item.card)) add('UNKNOWN_CARD', where, `unknown card ${item.card}`);
+      const { cover, workflow, supporting, ...rest } = item;
+      checkSlots({ ...rest, cover: { ...cover, visual: undefined }, workflow: { ...workflow, screen: undefined }, supporting: { ...supporting, mini: undefined } }, where);
+      checkSlots({ visual: cover.visual, screen: workflow.screen, mini: supporting.mini }, `${where} example areas`, { example: true });
+      const content = strings(item).join('\n');
+      for (const phrase of forbidden) if (content.includes(phrase)) add('FORBIDDEN_PHRASE', where, `contains forbidden phrase ${phrase}`);
+      for (const phrase of withheld) if (content.includes(phrase)) add('WITHHELD_PHRASE', where, `contains withheld phrase ${phrase}`);
+      for (const phrase of catalogueOnly) if (content.includes(phrase)) add('CATALOGUE_ONLY_PHRASE', where, `status phrase ${phrase} belongs only in the catalogue`);
+      // The renderer highlights the emphasis inside the headline, for both text variants.
+      for (const [page, part] of [['cover', cover], ['pain', item.pain], ['workflow', workflow]]) {
+        const headline = part.headline, emphasis = part.emphasis;
+        const variants = [['text', h => (Array.isArray(h) ? h : h.text), e => (typeof e === 'string' ? e : e.text)], ['fallback', h => (Array.isArray(h) ? h : h.fallback), e => (typeof e === 'string' ? e : e.fallback)]];
+        for (const [variant, pickHeadline, pickEmphasis] of variants) if (!pickHeadline(headline).some(line => line.includes(pickEmphasis(emphasis)))) add('EMPHASIS_NOT_IN_HEADLINE', `${where} ${page}`, `${variant} emphasis is not part of the headline`);
+      }
+      if (!item.pain.example_note.startsWith(charter.checks.labels.example_scene_prefix)) add('EXAMPLE_NOTE', `${where} pain`, `example note must start with ${charter.checks.labels.example_scene_prefix}`);
+      const topics = item.pilot.faq.map(faq => faq.topic);
+      if (FAQ_TOPICS.some(topic => topics.filter(t => t === topic).length !== 1)) add('FAQ_TOPICS', `${where} pilot`, 'faq needs install, coexist, alternative and data once each');
+      for (const [area, shown] of [['cover.visual', cover.visual], ['supporting.mini', supporting.mini]]) {
+        if (shown.kind === 'matrix' && (shown.highlight_row >= shown.rows.length || shown.hits.some(([r, c]) => r >= shown.rows.length || c >= shown.cols.length))) add('VISUAL_BOUNDS', `${where} ${area}`, 'matrix cells must be inside rows and columns');
+        if (shown.kind === 'rows' && (shown.rows.some(row => row.length !== shown.columns.length) || (shown.highlight ?? []).some(index => index >= shown.rows.length))) add('VISUAL_BOUNDS', `${where} ${area}`, 'rows must match columns and highlights');
+      }
+    }
+  }
   for (const [where, value] of approvals) if (value.status === 'approved' && !(value.approved_by && value.approved_on)) add('APPROVAL_INCOMPLETE', where, 'approved items need approved_by and approved_on');
   for (const item of pilot.scope.items) if (!roles.has(item.role)) add('UNKNOWN_ROLE', 'pilot-offer.scope', `unknown role ${item.role}`);
   return { errors };
@@ -192,6 +264,7 @@ export function buildMaster(files) {
   if (errors.length) throw masterError(errors);
   const data = structuredClone(files);
   const cards = Object.values(data.cards).flatMap(doc => doc.cards.map(card => ({ ...card, industry_id: doc.industry_id })));
+  const booklets = Object.values(data.booklets).flatMap(doc => doc.booklets.map(item => ({ ...item, industry_id: doc.industry_id })));
   return deepFreeze({
     schema: 'cal.master/v1',
     versions: {
@@ -199,15 +272,20 @@ export function buildMaster(files) {
       feature_ledger: data.ledger.version,
       segments: data.segments.version,
       pilot_offer: data.pilot.version,
+      booklet_template: data.template.version,
       solution_cards: Object.fromEntries(Object.entries(data.cards).map(([id, doc]) => [id, doc.version])),
+      booklets: Object.fromEntries(Object.entries(data.booklets).map(([id, doc]) => [id, doc.version])),
     },
     content_hash: hash(files),
     charter: data.charter,
     ledger: data.ledger,
     segments: data.segments,
     pilot: data.pilot,
+    template: data.template,
     card_files: data.cards,
+    booklet_files: data.booklets,
     cards,
+    booklets,
   });
 }
 
@@ -220,11 +298,13 @@ const approved = item => item?.approval?.status === 'approved';
 // Fixture mode may use drafts. dry_run and live use only content the user approved.
 export function usableMaster(master, { mode = 'fixture' } = {}) {
   const concept = master.ledger.features.filter(feature => feature.status !== 'out_of_concept');
-  if (mode === 'fixture') return { mode, fixture: true, charter: master.charter, segments: master.segments, pilot: master.pilot, features: concept, cards: master.cards, excluded: [], issues: [] };
+  const shared = { charter: master.charter, segments: master.segments, pilot: master.pilot, template: master.template };
+  if (mode === 'fixture') return { mode, fixture: true, ...shared, features: concept, cards: master.cards, booklets: master.booklets, excluded: [], issues: [] };
   const issues = [], excluded = [];
   if (!approved(master.charter)) issues.push('Concept charter is not approved');
   if (!approved(master.segments)) issues.push('Segment model is not approved');
   if (!approved(master.pilot)) issues.push('Pilot offer is not approved');
+  if (!approved(master.template)) issues.push('Booklet template is not approved');
   const features = concept.filter(approved);
   const allowed = new Set(features.map(feature => feature.id));
   const cards = [];
@@ -235,5 +315,12 @@ export function usableMaster(master, { mode = 'fixture' } = {}) {
     cards.push(card);
   }
   if (!cards.length) issues.push('No approved solution cards with approved features');
-  return { mode, fixture: false, charter: master.charter, segments: master.segments, pilot: master.pilot, features, cards, excluded, issues };
+  const usableCards = new Set(cards.map(card => card.id));
+  const booklets = [];
+  for (const item of master.booklets) {
+    if (!usableCards.has(item.card)) continue;
+    if (!approved(item)) { excluded.push({ kind: 'booklet', id: item.card, reason: 'booklet_not_approved' }); continue; }
+    booklets.push(item);
+  }
+  return { mode, fixture: false, ...shared, features, cards, booklets, excluded, issues };
 }

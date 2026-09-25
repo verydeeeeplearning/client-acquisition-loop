@@ -1,7 +1,7 @@
 // Review documents for the user, generated from master/*.yaml. The three documents
 // that existed before the YAML keep their original layout so the review history stays
 // comparable; each gains a note and an appendix with the values the app checks.
-import { MASTER_FILES, CARD_DIRECTORY } from './index.mjs';
+import { MASTER_FILES, CARD_DIRECTORY, BOOKLET_DIRECTORY } from './index.mjs';
 
 const ROLE_LABELS = { independent_business: '독립 점주', franchise_headquarters: '가맹본부', franchisee: '가맹점주' };
 const VALUE_LABELS = { integer: '정수', text: '문장', color: '색상 코드', none: '없음' };
@@ -191,13 +191,125 @@ function pilotDoc({ pilot }) {
   );
 }
 
+// Booklet copy may be text or {text, fallback}; show both so the reviewer sees the fallback.
+const variant = value => {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.join(' / ');
+  const shown = part => (Array.isArray(part) ? part.join(' / ') : part);
+  return `${shown(value.text)} (근거가 없으면: ${shown(value.fallback)})`;
+};
+const cell = value => String(value).replaceAll('|', '/');
+function visualSummary(v) {
+  if (v.kind === 'store_grid') return `매장 격자 · ${variant(v.title)} · ${v.done_label}/${v.pending_label} · 미적용 위치 비율 ${v.pending_fractions.join(', ')} · ${variant(v.note)}`;
+  if (v.kind === 'sparklines') return `추이선 · ${v.title} · ${v.series.map(s => `${s.name} ${s.values.join('→')}${s.tone ? '(강조)' : ''}`).join('; ')} · ${v.source}`;
+  if (v.kind === 'matrix') return `유형표 · ${v.title} · 행 ${v.rows.join(', ')} · 열 ${v.cols.join(', ')} · 표시 ${v.hits.map(([r, c]) => `${v.rows[r]}×${v.cols[c]}`).join(', ')} · ${v.flag} · ${v.source}`;
+  if (v.kind === 'bars') return `막대 · ${v.title} · ${v.items.map(i => `${i.name} ${i.value}${v.unit}${i.tone ? '(강조)' : ''}`).join(', ')}${v.threshold !== undefined ? ` · 기준 ${v.threshold}${v.unit}` : ''} · ${v.source}`;
+  return `표 · ${v.title} · ${v.columns.join(' / ')} · ${v.rows.map(row => row.join(' / ')).join('; ')}${v.note ? ` · ${v.note}` : ''}`;
+}
+
+function bookletsDoc(master, file) {
+  const d = master.booklet_files[file];
+  const cards = master.card_files[d.industry_id];
+  const role = id => cards.perspectives.items.find(item => item.role === id).label;
+  const area = id => cards.areas.find(item => item.id === id).label;
+  const section = item => {
+    const card = cards.cards.find(entry => entry.id === item.card);
+    const { cover, pain, workflow, supporting, loop_row: loop, results, pilot } = item;
+    const s = workflow.screen;
+    return [
+      `## ${card.id}. ${card.name}`,
+      `${role(card.role)} · ${area(card.area)} · 승인 상태: ${approvalLabel(item.approval)}`,
+      '### 1쪽 표지',
+      [`- 제목: ${variant(cover.headline)} (강조: ${variant(cover.emphasis)})`, `- 설명: ${variant(cover.support)}`, `- 예시 도식: ${visualSummary(cover.visual)}`].join('\n'),
+      '### 2쪽 반복되는 장면',
+      [`- 구역 제목: ${pain.section}`, `- 예시 안내: ${pain.example_note}`, `- 제목: ${variant(pain.headline)} (강조: ${variant(pain.emphasis)})`].join('\n'),
+      table(['시점', '누가', '장면', '숫자'], pain.timeline.map(step => [step.when, cell(variant(step.who)), cell(variant(step.what)), cell(`${variant(step.count)}${step.unit} ${step.count_label}${step.tone ? ' (강조)' : ''}`)])),
+      ordered(pain.consequences.map(item => `${item.title}. ${item.detail}`)),
+      [`- 원인: ${pain.cause}`, `- 기록 위치: ${pain.cause_places.map(place => `${place.label}(${place.place})`).join(', ')}`].join('\n'),
+      '### 3쪽 달라지는 업무',
+      [
+        `- 제목: ${variant(workflow.headline)} (강조: ${variant(workflow.emphasis)})`,
+        `- 지금: ${workflow.before.join(' → ')}`,
+        `- 제품: ${workflow.after.join(' → ')}`,
+        `- 예시 화면: ${variant(s.context)} · ${variant(s.title)} · ${variant(s.subtitle)} · ${s.freshness}`,
+        `- 예시 화면 수치: ${s.stats.map(stat => `${stat.label} ${variant(stat.value)}${stat.chip ? `(${stat.chip})` : ''}`).join(', ')}`,
+        `- 예시 화면 목록: ${s.rows.map(row => `${row.label} / ${row.state} / ${row.next}`).join('; ')}`,
+        `- 예시 화면 안내: ${s.note} · ${variant(s.evidence)} · 버튼 ${variant(s.action)}`,
+        `- 역할별 변화: ${workflow.roles.map(r => `${r.role}: ${r.change}`).join(' ')}`,
+      ].join('\n'),
+      '### 4쪽 보조 카드로 쓸 때',
+      [`- 예시 도식: ${visualSummary(supporting.mini)}`, `- 지금: ${supporting.scene}`, `- 달라지는 일: ${supporting.change}`, `- 확인할 결과: ${supporting.result}`, `- 운영 흐름 행: ${loop.name} · ${loop.cells.join(' → ')}`].join('\n'),
+      '### 5쪽 확인할 결과',
+      [`- 준비 기간: ${results.prepare_note}`, `- 운영 기간: ${results.run_note}`].join('\n'),
+      table(['확인할 결과', '측정 방법', '기록 위치'], results.metrics.map(metric => [metric.title, cell(variant(metric.how)), metric.record])),
+      [`- 기준선: ${variant(results.baseline)}`, `- 결과표의 기준선 이름: ${results.baseline_name}`].join('\n'),
+      '### 6쪽 시작 방법',
+      [`- 파일럿 범위 항목: ${pilot.scope_item.label} · ${pilot.scope_item.value}`, `- 준비: ${pilot.prepare.map(variant).join(', ')}`, `- 운영: ${pilot.run.map(variant).join(', ')}`].join('\n'),
+      table(['주제', '질문', '답'], pilot.faq.map(item => [master.template.faq_topics.find(topic => topic.id === item.topic).label, item.q, cell(variant(item.a))])),
+      `- 시연 요청: ${variant(pilot.cta)}`,
+    ];
+  };
+  return doc(
+    `# ${d.title} v${d.version}`,
+    `작성일: ${d.written_on} · 상태: ${d.state_note}`,
+    note(`${BOOKLET_DIRECTORY}/${file}.yaml`),
+    d.preamble,
+    d.booklets.map(section),
+  );
+}
+
+function templateDoc({ template: t, charter }) {
+  const c = t.catalogue;
+  return doc(
+    `# ${t.title} v${t.version}`,
+    `작성일: ${t.written_on} · 상태: ${t.state_note}`,
+    note(MASTER_FILES.template),
+    t.preamble,
+    '## 1. 쪽과 디자인 값',
+    table(['항목', '값'], [['쪽 크기', `${t.page.width}×${t.page.height}px, ${t.page.count}쪽`], ...Object.entries(t.design_tokens).map(([key, value]) => [`색상 ${key}`, `\`${value}\``])]),
+    t.token_notes,
+    '## 2. 책자 공통 문구',
+    table(['항목', '문구'], [
+      ['1쪽 구역 제목', t.sections.cover], ['2쪽 구역 제목 앞부분', t.pain_section_prefix], ['3쪽 구역 제목', t.sections.workflow], ['4쪽 구역 제목', t.sections.more_solutions], ['5쪽 구역 제목', t.sections.results], ['6쪽 구역 제목', t.sections.pilot],
+      ['목차', t.toc.join(', ')], ['바닥글', t.footer], ['6쪽 바닥글', t.last_footer],
+      ['독자 구분(본사, 사장님, 점주)', ['franchise_headquarters', 'independent_business', 'franchisee'].map(role => t.reader_labels[role]).join(', ')],
+      ...Object.entries(t.badges).map(([role, value]) => [`표지 배지 ${role}`, cell(variant(value))]),
+      ['4쪽 제목', `${t.headlines.more_solutions.join(' / ')} (강조: ${t.headlines.more_solutions_emphasis})`],
+      ['5쪽 제목', `${t.headlines.results.join(' / ')} (강조: ${t.headlines.results_emphasis})`],
+      ['6쪽 제목', `${t.headlines.pilot.join(' / ')} (강조: ${t.headlines.pilot_emphasis})`],
+      ...Object.entries(t.labels).map(([key, value]) => [`표시 ${key}`, cell(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? Object.values(value).join(', ') : value)]),
+      ['운영 단계 공통 항목', t.phases.run_common.join(', ')], ['결과 보고 항목', t.phases.report.join(', ')],
+      ['자주 받는 질문 주제', t.faq_topics.map(topic => topic.label).join(', ')],
+      ['자리 표시', Object.values(t.placeholders).join(', ')],
+    ]),
+    '## 3. 카탈로그 문구',
+    `카탈로그는 역할마다 10쪽이다. 1쪽 운영 흐름은 [컨셉 헌장](concept-charter-v${charter.version}.md) 3장의 흐름 표를 쓰고, 3~8쪽은 역할의 카드 책자 문구를, 9쪽은 기능 대장의 상태를 쓴다.`,
+    table(['항목', '문구'], [
+      ['바닥글', c.footer], ['영역 쪽 구역 제목', c.area_section],
+      ['1쪽', `${c.definition.section} · ${c.definition.headline.join(' / ')} (강조: ${c.definition.emphasis})`], ['1쪽 설명', c.definition.lead],
+      ...c.definition.approval_rules.map(rule => [`1쪽 ${c.definition.approval_title}: ${rule.name}`, rule.text]),
+      ['2쪽', `${c.roles.section} · ${c.roles.headline.join(' / ')} (강조: ${c.roles.emphasis})`],
+      ...Object.entries(c.roles.by_role).flatMap(([role, groups]) => groups.map(group => [`2쪽 ${role} · ${group.name}`, `${group.device} · ${group.promise}`])),
+      ['영역 쪽 표시', `${c.area.flow_label}, ${c.area.roles_label}, ${c.area.features_headline}, ${c.area.users_label}`], ['기능 쪽 설명', c.area.features_lead],
+      ['9쪽', `${c.status.section} · ${c.status.headline.join(' / ')} (강조: ${c.status.emphasis})`], ['9쪽 열', c.status.columns.join(', ')],
+      ['9쪽 파일럿 적용', `제공 중: ${c.status.pilot_timing.provided} · 개발 예정: ${c.status.pilot_timing.planned}`], ['9쪽 안내', c.status.note],
+      ['10쪽', `${c.adoption.section} · ${c.adoption.headline.join(' / ')} (강조: ${c.adoption.emphasis})`],
+      ...c.adoption.sections.map(item => [`10쪽 ${item.title}`, item.text]),
+    ]),
+    '## 부록. 승인 상태',
+    table(['항목', '값'], [['승인 상태', approvalLabel(t.approval)]]),
+  );
+}
+
 export function renderMasterDocs(master) {
   const docs = {
     [`concept-charter-v${master.versions.concept_charter}.md`]: charterDoc(master),
     [`feature-ledger-v${master.versions.feature_ledger}.md`]: ledgerDoc(master),
     [`segments-v${master.versions.segments}.md`]: segmentsDoc(master),
     [`pilot-offer-v${master.versions.pilot_offer}.md`]: pilotDoc(master),
+    [`booklet-template-v${master.versions.booklet_template}.md`]: templateDoc(master),
   };
+  for (const [file, version] of Object.entries(master.versions.booklets)) docs[`booklets-${file.replaceAll('_', '-')}-v${version}.md`] = bookletsDoc(master, file);
   for (const [file, version] of Object.entries(master.versions.solution_cards)) docs[`solution-cards-${file.replaceAll('_', '-')}-v${version}.md`] = cardsDoc(master, file);
   return docs;
 }
