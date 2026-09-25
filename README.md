@@ -112,7 +112,7 @@ Orchard Harness를 활성화하면 고객별 자료 생성 때 공식 웹사이�
 - [v0.4 월간 조사·점수화](docs/monthly-research-v0.4.md) · [점수 정책 해설](docs/scoring-policy.ko.md)
 - [v0.4 구현 검증](docs/implementation-verification-v0.4.md)
 - [v0.5 Orchard Harness 통합·검증](docs/orchard-harness-integration-v0.5.md) · [검증 기록](docs/implementation-verification-v0.5.md)
-- [StoreManager 매출 연결 메시지 v0.2](docs/storemanager-revenue-messaging-v0.2.md) · [업종별 메시지·구현 초안 v0.1](docs/storemanager-category-message-brainstorm-v0.1.md)
+- [StoreManager 업종별 3대 Pain Point·확장 제안서 v0.3](docs/storemanager-three-painpoint-proposal-v0.3.md) · [매출 관점 v0.2](docs/storemanager-revenue-messaging-v0.2.md) · [업종별 초안 v0.1](docs/storemanager-category-message-brainstorm-v0.1.md)
 - [Mac 운영 절차](docs/runbooks/mac-mini.md)
 - [에이전트·업종·정책 설정](docs/runbooks/agentic-workflow.ko.md)
 - [전체 설계](docs/system-design-v0.2.md) · [원본 자료와 출처](references/SOURCES.md)
