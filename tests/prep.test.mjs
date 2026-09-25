@@ -1,97 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { openDatabase, migrate } from '../packages/db/index.mjs';
-import { loadFixture, normalizeAccounts } from '../packages/discovery/index.mjs';
-import { registerRelease, upsertAccounts, createBatch, claimJob, reconcileJobs, setPause } from '../packages/core/store.mjs';
-import { createService } from '../packages/core/engine.mjs';
-import { hash } from '../packages/core/util.mjs';
-import { loadMaster } from '../packages/master/index.mjs';
-import { masterRelease } from '../packages/master/release.mjs';
+import { claimJob, reconcileJobs, setPause } from '../packages/core/store.mjs';
 import { classifySegment } from '../packages/prep/classify.mjs';
 import { createPrepService } from '../packages/prep/service.mjs';
 import { analyzeCustomer } from '../packages/orchard/index.mjs';
-import { LocalArtifactStore } from '../packages/providers/storage.mjs';
+import { now, master, researchFacts, passLenses, emailDraft, seedBooklet } from './helpers/booklet-fixture.mjs';
 
-const now = new Date('2026-09-28T03:00:00Z');
-const master = await loadMaster();
 const rows = async (db, sql, args = []) => (await db.query(sql, args)).rows;
 const row = async (db, sql, args = []) => (await rows(db, sql, args))[0];
 const fact = (id, kind, value, extra = {}) => ({ id, kind, ...(value === undefined ? {} : { value }), text: `${kind} ${value ?? ''}`.trim(), source_url: 'https://sodam.example.com/', quote: String(value ?? kind), collected_at: '2026-09-27T00:00:00Z', ...extra });
 const classify = (facts, subsegmentId = null) => classifySegment({ master, industryId: 'cafe_restaurant', facts, subsegmentId });
-const researchFacts = [
-  { id: 'F1', kind: 'franchise_disclosure', value: '정보공개서 등록', text: '공정위 가맹사업 정보공개서 등록(가상)', source_url: 'https://franchise.example.go.kr/sodam', quote: '소담커피 정보공개서', collected_at: '2026-09-27T09:00:00+09:00', synthetic: true },
-  { id: 'F2', kind: 'store_count', value: 32, text: '가맹점 32곳 운영(가상)', source_url: 'https://sodam.example.com/stores', quote: '전국 32개 매장', collected_at: '2026-09-27T09:00:00+09:00', as_of_date: '2026-09-01', synthetic: true },
-  { id: 'F3', kind: 'recent_menu', value: '밤라떼', text: '가을 신메뉴 밤라떼 출시(가상)', source_url: 'https://sodam.example.com/menu', quote: '가을 신메뉴 밤라떼', collected_at: '2026-09-27T09:00:00+09:00', synthetic: true },
-];
-const passLenses = Object.fromEntries(['industry', 'concept', 'customer', 'image'].map(lens => [lens, { verdict: 'pass', notes: [] }]));
-const emailDraft = {
-  subject: '소담커피 본사 제안 · 신메뉴 기준',
-  summary: ['신메뉴 기준은 한 번 배포하고, 연락은 미적용 매장에만 합니다.', '매출이 줄어든 매장의 원인을 회원 재방문율로 먼저 확인합니다.', '한 매장의 불만이 다른 매장에서 반복되기 전에 기준을 고칩니다.'],
-  pilot_line: '매장 3곳에서 8주 동안 파일럿으로 먼저 확인합니다.',
-  call_to_action: '제안 책자와 가상 체험 보기',
-  followup_subject: '다시 안내드립니다 · 소담커피 제안',
-  followup_opening: '지난번 보내 드린 제안 책자를 한 번 더 안내드립니다.',
-};
 
-async function tempDir(t, name) {
-  const directory = await mkdtemp(path.join(tmpdir(), `cal-${name}-`));
-  t.after(() => fs.rm(directory, { recursive: true, force: true }));
-  return directory;
-}
-// A renderer stand-in: six page files and a PDF per call, with an optional layout failure.
-function fakeRenderer(log, passes = () => true) {
-  return async ({ ir, outputDir, name = 'booklet' }) => {
-    log.push(ir);
-    await fs.mkdir(outputDir, { recursive: true });
-    const files = [];
-    const write = async (file, kind, mime, body) => { const full = path.join(outputDir, file); await fs.writeFile(full, body); files.push({ name: file, kind, mime, path: full, sha256: hash(body) }); };
-    for (let page = 1; page <= 6; page++) await write(`${name}-page-0${page}.png`, 'booklet_page', 'image/png', Buffer.from(`page ${page} ${hash(ir)}`));
-    await write(`${name}.pdf`, 'booklet_pdf', 'application/pdf', Buffer.from(`%PDF fake ${hash(ir)}`));
-    const passed = passes(log.length);
-    const problems = passed ? [] : [{ page: 1, kind: 'headline_too_wide', selector: 'h1', detail: 'fake overflow' }];
-    return { files, layout: { passed, problems, instructions: passed ? [] : ['1쪽 제목의 줄바꿈 위치를 바꿔 주세요.'], layout: [], pdf_pages: 6, font: { family: 'Pretendard', source: 'test', sha256: 'test' } }, html: '' };
-  };
-}
-async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, passes, orchard } = {}) {
-  const db = await openDatabase({ mode: 'fixture' });
-  t.after(() => db.close());
-  await migrate(db);
-  const release = masterRelease(master, { mode: 'fixture' });
-  const fixture = await loadFixture({ now });
-  const config = structuredClone(fixture.config);
-  config.campaign_id = 'fixture-booklet';
-  config.audience.industry_ids = ['cafe_restaurant'];
-  config.audience.max_new_accounts_per_week = 1;
-  Object.assign(config.releases, { proposal_format: 'booklet-v1', summary_total_pages: 6, product_release_id: release.id, industry_pack_release_ids: { cafe_restaurant: release.industry_packs.cafe_restaurant.id } });
-  config.agents = { ...config.agents, executor };
-  config.orchard = { repository_analysis: 'per_commit' };
-  config.budgets.hermes_stage_reservation = reservation;
-  const account = {
-    id: 'fictional-sodam-hq', name: '소담커피', industry_id: 'cafe_restaurant', subsegment_id: 'coffee_beverage', website: 'https://sodam.example.com/', email: 'ops@sodam.example.com', store_count: 32, identity_verified: true, brands: [],
-    fixture_facts: [
-      { kind: 'franchise_disclosure', value: '정보공개서 등록', text: '공정위 가맹사업 정보공개서 등록(가상)' },
-      { kind: 'store_count', value: 32, text: '가맹점 32곳 운영(가상)', as_of_date: '2026-09-01' },
-      { kind: 'recent_menu', value: '밤라떼', text: '가을 신메뉴 밤라떼 출시(가상)' },
-    ],
-    ...overrides,
-  };
-  const [normalized] = normalizeAccounts([{ ...account, collected_at: now.toISOString(), facts: [{ id: 'W1', text: '가상 검증 데이터입니다.', source_url: account.website, as_of_date: '2026-09-01', synthetic: true }], eligibility: { allowed: true, policy_version: config.delivery.channel_policy_version, valid_until: '2026-10-25T00:00:00Z', evidence_ref: 'fixture:synthetic-consent' } }]).accounts;
-  await registerRelease(db, release);
-  await upsertAccounts(db, [normalized], now);
-  const { batch } = await createBatch(db, config, { now });
-  const dataDir = await tempDir(t, 'prep');
-  const renders = [];
-  const renderer = fakeRenderer(renders, passes);
-  const env = { CAL_PUBLIC_BASE_URL: 'http://127.0.0.1:4318' };
-  const store = new LocalArtifactStore({ root: path.join(dataDir, 'store') });
-  const service = createService({ db, config, dataDir, env, store, clock: () => now, renderPdf: false, bookletRenderer: renderer });
-  const prep = createPrepService({ db, dataDir, env, clock: () => now, renderer, ...(orchard ? { orchard } : {}) });
-  return { db, config, batch, dataDir, env, renderer, renders, service, prep };
-}
 // Runs the Hermes stages through the preparation service up to the review claim.
 async function toReview(ctx) {
   await ctx.service.drain({ send: false });

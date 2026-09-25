@@ -278,8 +278,8 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 | 준비: `.gitignore` 수정 | 완료 | `5b04489` | `packages/runtime/`이 더 이상 제외되지 않음 |
 | 1. 마스터 콘텐츠 구조화 | 완료 | `d4bb3c5` | `tests/master.test.mjs` 11건 통과. 전체 단위 테스트의 새 실패 0건. 기존 검토 문서 3개는 생성 문서에서 머리말 한 줄과 부록을 빼면 원본과 바이트 단위로 같다. |
 | 2. 책자 IR, 검사, 렌더러, 카탈로그 | 완료 | `43e8e5a` | `tests/booklet.test.mjs` 12건과 `tests/master.test.mjs` 11건 통과. 전체 단위 테스트 179건 중 174건 통과(실패 5건은 3장의 기존 실패). 표본 책자 9부가 결정적 검사와 레이아웃 검사를 통과했다. |
-| 3. 고객별 Orchard 분석과 단계 순서 | 완료 | 3단계 커밋 | `tests/orchard-booklet.test.mjs` 7건과 `tests/prep.test.mjs` 9건 통과. 전체 단위 테스트 195건 중 190건 통과(실패 5건은 3장의 기존 실패). |
-| 4. MCP 서버와 Skills | 대기 | | |
+| 3. 고객별 Orchard 분석과 단계 순서 | 완료 | `6e6bf3a` | `tests/orchard-booklet.test.mjs` 7건과 `tests/prep.test.mjs` 9건 통과. 전체 단위 테스트 195건 중 190건 통과(실패 5건은 3장의 기존 실패). |
+| 4. MCP 서버와 Skills | 완료 | 4단계 커밋 | `tests/mcp.test.mjs` 8건 통과. 전체 단위 테스트 203건 중 198건 통과(실패 5건은 3장의 기존 실패). |
 | 5. 장면 데모와 화면 자산 | 대기 | | |
 | 6. 품질 검토와 성과 측정 | 대기 | | |
 | 7. 통합 검증 | 대기 | | |
@@ -316,3 +316,17 @@ Hermes 공식 문서(2026-09-25 확인)에 따르면 MCP 서버는 `mcp_servers.
 - 팩 ID와 링크 토큰은 회원 ID로 정해진다. 책자 6쪽의 데모 링크는 `/p/<토큰>/demo`이고 경로는 5단계에서 만든다. 메일 첫 문장은 계획의 `email_hook`이고, 그 뒤에 책자 요약 3줄과 파일럿 제안 1줄이 온다.
 - 새 캠페인 설정: `agents.executor`(`fixture` 또는 `hermes_mcp`), `orchard.repository_analysis`, `budgets.hermes_stage_reservation`, `runtime.max_booklet_reviews`(기본 2), `runtime.max_booklet_versions`(기본 4), `runtime.hermes_claim_lease_seconds`(기본 1800), `booklet.sender`(발신 회사와 연락처), `master.directory`.
 - 이 환경에서 확인하지 못한 항목: 실제 OpenAI 호출(테스트는 가짜 모델 응답을 쓴다), GitHub 저장소를 SHA로 가져오는 동작(테스트는 로컬 저장소를 쓴다), `packages/runtime`이 필요한 기존 테스트 5개 파일. 이 5개 파일은 월간 조사와 기존 Orchard 흐름을 다루므로, 이번 단계의 작업 저장소와 예산 변경이 그 흐름에 주는 영향은 사용자 환경에서 다시 확인해야 한다.
+
+### 10.4 4단계 기록
+
+- 테스트(`tests/mcp.test.mjs`)를 서버 구성, Skills, sync 변경보다 먼저 작성했고, 모듈이 없어 실패하는 것을 확인했다. 3단계와 4단계 테스트가 같이 쓰는 가상 고객사 준비 코드는 `tests/helpers/booklet-fixture.mjs`로 옮겼다.
+- MCP 도구 이름에서 `cal_` 접두어를 뺐다(`next_work`, `record_facts` 등 13개). 서버 이름을 `cal`로 설정하면 Hermes에는 `mcp_cal_next_work`처럼 보이므로 설계의 `cal_next_work`와 같은 이름이 된다. 접두어를 남기면 Hermes에서 `mcp_cal_cal_next_work`가 된다.
+- 프로토콜은 `initialize`, `ping`, `tools/list`, `tools/call`만 처리한다. 지원 버전은 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05이고, 모르는 버전을 요청하면 최신 버전으로 답한다. 입력 스키마 위반과 도구 실행 오류는 `isError` 결과로, 모르는 도구는 JSON-RPC 오류(-32602)로 돌려준다.
+- 단계를 마치는 도구에 `claim_next`(기본값 true)를 두었다. 예약 실행마다 맡은 단계가 다르므로, 조사 실행이 Orchard 단계 처리권을 받아 두고 쓰지 않는 일을 막기 위해서다. 받은 처리권을 쓰지 않으면 임대가 끝날 때까지 작업이 묶이고 단계 예산도 남는다.
+- `next_work`는 캠페인과 모드가 같은 작업만 가져오고, 워커처럼 작업마다 동결된 배치 설정의 준비 상태(readiness)를 확인한다. 예산이 모자라 처리권을 하나도 못 주면 `BUDGET_EXHAUSTED`, 준비 상태가 아니면 `READINESS_FAILED` 오류다.
+- 진입점(`scripts/mcp-server.mjs`)은 표준 출력을 프로토콜 전용으로 쓰기 위해 `console` 출력을 표준 오류로 돌린다. 원본 Orchard의 수집 함수가 진행 상황을 `console.log`로 쓰기 때문이다.
+- `status` 도구는 reply-triage가 답변 초안을 쓸 수 있게 최근 회신의 발췌(500자 이내)를 준다.
+- Hermes sync는 캠페인이 `booklet-v1`과 `agents.executor: hermes_mcp`를 쓸 때만 Skills 8개를 설치하고 에이전트 cron 6개(조사, 책자 제작, 검토, 메일, 회신 정리, 주간 개선 제안)를 `--skill`과 함께 일시 정지 상태로 만든다. 먼저 `config get mcp_servers --json`으로 설정 블록을 읽고, 없거나 다르면 붙여 넣을 블록을 보여 주고 멈춘다. Hermes 설정 파일은 고치지 않는다.
+- 에이전트 cron의 일정, 지시문, Skill 목록이 바뀌면 sync가 기존 작업을 고치지 않고 멈춘다. 운영자가 기존 작업을 확인해 지운 뒤 다시 sync한다. 설정값의 해시는 `state/hermes-agent-specs.json`에 둔다. 캠페인이 v0.7 흐름을 그만 쓰면 sync가 에이전트 cron을 일시 정지한다.
+- 새 캠페인 설정: `agents.companies_per_run`(한 번 실행에서 처리할 업체 수, 기본 3), `schedules.booklet_preparation_interval_minutes`(준비 cron 간격, 기본 60).
+- 이 환경에서 확인하지 못한 항목: `scripts/mcp-server.mjs` 실행(`packages/runtime` 필요), 설치된 Hermes의 도구 이름 형식(`mcp_cal_*`), `cron create`의 `--skill` 반복 지정, `config get mcp_servers --json`의 출력 형식, 도구 호출 제한 시간(설정 블록은 3600초). 모두 운영 Mac 확인 항목에 넣는다.

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { id, iso, hash, hours, requireValue } from '../core/util.mjs';
 import { lockWorkClaim, paused, completeJob, holdJob, HERMES_STAGES } from '../core/store.mjs';
 import { reserveBudgetIn, reserveBudget } from '../core/budget.mjs';
+import { readiness } from '../core/config.mjs';
 import { kstParts } from '../core/time.mjs';
 import { loadMaster } from '../master/index.mjs';
 import { validate, types } from '../master/schema.mjs';
@@ -59,7 +60,8 @@ function factValueIssues(fact, kinds, at, now) {
   return issues;
 }
 
-export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, orchard = {}, limit = action => action() }) {
+// campaignId and mode limit nextWork to one campaign, like the worker's claimJob.
+export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
   requireValue(['hermes', 'worker'].includes(executor), 'Unknown preparation executor', 'INVALID_INPUT');
   const now = () => new Date(clock());
   let masterLoad = null;
@@ -96,17 +98,23 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       await lockWorkClaim(tx);
       const due = (await tx.query(`SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id
         WHERE j.executor='hermes' AND j.contract_version='3' AND j.status IN ('queued','retry_wait') AND j.run_after<=$1 AND j.expires_at>$1
-        AND ($2::text IS NULL OR j.stage=$2) ORDER BY j.run_after,j.id FOR UPDATE OF j SKIP LOCKED LIMIT $3`, [iso(now()), stage, count * 5])).rows;
+        AND ($2::text IS NULL OR j.stage=$2) AND ($4::text IS NULL OR b.campaign_id=$4) AND ($5::text IS NULL OR b.config->>'mode'=$5)
+        ORDER BY j.run_after,j.id FOR UPDATE OF j SKIP LOCKED LIMIT $3`, [iso(now()), stage, count * 5, campaignId, mode])).rows;
       const claims = [];
+      const notReady = new Set();
       let exhausted = false;
       for (const job of due) {
         if (claims.length >= count) break;
         if (await paused(tx, job.config.campaign_id)) continue;
+        // The frozen batch configuration must still be ready, as the worker checks per job.
+        const product = (await tx.query("SELECT r.data FROM members m JOIN releases r ON r.id=m.snapshot->>'product_id' WHERE m.id=$1", [job.member_id])).rows[0]?.data;
+        const ready = readiness(job.config, env, { release: product, now: now() });
+        if (!ready.ready) { ready.issues.forEach(issue => notReady.add(issue)); continue; }
         const result = await claimIn(tx, job);
         if (result.exhausted) { exhausted = true; continue; }
         claims.push(result.claim);
       }
-      return { claims, budget_exhausted: exhausted };
+      return { claims, budget_exhausted: exhausted, ...(notReady.size ? { not_ready: [...notReady] } : {}) };
     });
   }
 
@@ -156,11 +164,12 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
 
   // Completes the stage. Hermes gets a claim for the next stage when that stage is also
   // Hermes work; the worker completes its own job after the fixture executor returns.
-  async function finish(job, output) {
+  // claim_next=false leaves the next stage to another scheduled Skill run.
+  async function finish(job, output, input = {}) {
     if (executor === 'worker') return { output, completed: false };
     const { next, job_id: nextJobId } = await completeJob(db, job, output, now());
     let nextClaim = null, exhausted = false;
-    if (nextJobId && HERMES_STAGES.includes(next) && job.config.agents?.executor === 'hermes_mcp') {
+    if (input.claim_next !== false && nextJobId && HERMES_STAGES.includes(next) && job.config.agents?.executor === 'hermes_mcp') {
       const result = await db.transaction(async tx => {
         await lockWorkClaim(tx);
         const row = (await tx.query("SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id WHERE j.id=$1 AND j.executor='hermes' FOR UPDATE OF j", [nextJobId])).rows[0];
@@ -255,7 +264,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       await tx.query('UPDATE members SET research=$2 WHERE id=$1', [member.id, { facts: all, final: true, finished_at: iso(now()) }]);
       return { fact_ids: all.map(fact => fact.id), facts_hash: hash(all) };
     });
-    return { recorded: facts.length, total: all.length, ...(await finish(job, output)) };
+    return { recorded: facts.length, total: all.length, ...(await finish(job, output, input)) };
   }
 
   async function classify(input = {}) {
@@ -272,7 +281,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       return { segment: result.segment, ...(await hold(job, reason.code, reason.message)) };
     }
     const output = await checkpoint(job, write);
-    return { segment: result.segment, evidence_ids: result.evidence_ids, ...(await finish(job, output)) };
+    return { segment: result.segment, evidence_ids: result.evidence_ids, ...(await finish(job, output, input)) };
   }
 
   async function runOrchard(input = {}) {
@@ -303,7 +312,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       return { booklet_plan: analysis.plan, ...(await hold(job, analysis.hold.code, analysis.hold.message)) };
     }
     const output = await checkpoint(job, write);
-    return { booklet_plan: analysis.plan, dropped: analysis.dropped, ...(await finish(job, output)) };
+    return { booklet_plan: analysis.plan, dropped: analysis.dropped, ...(await finish(job, output, input)) };
   }
 
   // The composed booklet for the saved plan. Hermes may change only headline line breaks
@@ -338,7 +347,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       await tx.query('INSERT INTO booklet_versions(member_id,version,ir,ir_hash,checks,created_at) VALUES($1,$2,$3,$4,$5,$6)', [ctx.member.id, version, input.ir, irHash, { passed: true, errors: [] }, iso(now())]);
       return { booklet_version: version, ir_hash: irHash };
     });
-    return { booklet_version: output.booklet_version, ir_hash: irHash, ...(await finish(job, output)) };
+    return { booklet_version: output.booklet_version, ir_hash: irHash, ...(await finish(job, output, input)) };
   }
 
   async function renderStage(input = {}) {
@@ -369,7 +378,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       layout: { passed: render.passed, problems: render.problems, instructions: render.instructions },
       pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path),
       pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null,
-      ...(await finish(job, output)),
+      ...(await finish(job, output, input)),
     };
   }
 
@@ -394,7 +403,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     }, { keep: outcome === 'pass' || outcome === 'repair' });
     if (outcome === 'hold') return { iteration, ...(await hold(job, 'REVIEW_HELD', 'The reviewer held the booklet for the user')) };
     if (outcome === 'limit') return { iteration, ...(await hold(job, 'REVIEW_LIMIT', `The booklet did not pass after ${iteration} reviews`)) };
-    return { iteration, verdict: outcome, ...(await finish(job, output)) };
+    return { iteration, verdict: outcome, ...(await finish(job, output, input)) };
   }
 
   // The first sentence is the plan's email hook; Hermes writes the rest. Links and the
@@ -446,7 +455,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       await tx.query('UPDATE members SET pack_id=$2,outreach=$3 WHERE id=$1', [member.id, packId, outreach]);
       return { pack_id: packId, booklet_version: latest.version, files };
     });
-    return { pack_id: packId, booklet_version: latest.version, ...(await finish(job, output)) };
+    return { pack_id: packId, booklet_version: latest.version, ...(await finish(job, output, input)) };
   }
 
   return { executor, master: loadedMaster, nextWork, view, recordFacts, classify, runOrchard, draftIr, saveBookletIr, renderBooklet: renderStage, recordReview, saveEmailDraft, markReady };
