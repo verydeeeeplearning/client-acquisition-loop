@@ -1,15 +1,13 @@
 // Deterministic checks run before a booklet IR is saved (system design v0.7, section 9).
 // Every rule reports {code, path, message}; the caller decides whether to reject or
 // return repair instructions.
-import { usableMaster, EXAMPLE_VARIABLES } from '../master/index.mjs';
+import { usableMaster, EXAMPLE_VARIABLES, STORE_LABEL, ANONYMOUS_STORE } from '../master/index.mjs';
 import { validate } from '../master/schema.mjs';
 import { composeBookletIr, allowedCards } from './compose.mjs';
 import { bookletIrSchema, insideExample, ARCHETYPES } from './ir.mjs';
 import { numberTokens, PRICE_PATTERN as PRICE, GUARANTEE_PATTERN as GUARANTEE } from './text.mjs';
 
 const PLACEHOLDER = /\[[^\]]*(?:회사명|담당자|연락처|데모 링크)[^\]]*\]/;
-const STORE_LABEL = /(?:매장|지점|점)$/;
-const ANONYMOUS_STORE = /^(?:\d{1,3}번 매장|[A-Z]매장)$/;
 // Positions inside example areas that name an entity (a store, customer or menu).
 const ENTITY_LABEL = path => (path.at(-1) === 'label' && path.includes('rows')) || (path.at(-1) === 'name' && path.includes('series')) || (path.includes('rows') && path.at(-1) === 0 && path.at(-2) !== 'hits');
 

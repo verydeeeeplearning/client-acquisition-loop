@@ -1,7 +1,7 @@
 {
   "schema": "booklet-ir/v1",
   "master": {
-    "content_hash": "97ea161d3bcb93900339704f611fed06a1eb15b895dac327e56f4b8c1600c41b",
+    "content_hash": "1b6ea8ed48b3b9f63ee9bbb49d514b87458f5ff3da0868097995d12857f32e9c",
     "versions": {
       "concept_charter": "0.1",
       "feature_ledger": "0.1",
@@ -13,7 +13,11 @@
       },
       "booklets": {
         "cafe_restaurant": "0.1"
-      }
+      },
+      "demos": {
+        "cafe_restaurant": "0.1"
+      },
+      "screen_assets": "0.1"
     },
     "mode": "fixture"
   },

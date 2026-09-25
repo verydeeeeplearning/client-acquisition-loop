@@ -133,7 +133,7 @@ test('fixture mode uses drafts; production modes use approved items only', async
 
 test('generated review documents match the committed docs', async () => {
   const docs = renderMasterDocs(await loadMaster());
-  assert.deepEqual(Object.keys(docs).sort(), ['booklet-template-v0.1.md', 'booklets-cafe-restaurant-v0.1.md', 'concept-charter-v0.1.md', 'feature-ledger-v0.1.md', 'pilot-offer-v0.1.md', 'segments-v0.1.md', 'solution-cards-cafe-restaurant-v0.1.md']);
+  assert.deepEqual(Object.keys(docs).sort(), ['booklet-template-v0.1.md', 'booklets-cafe-restaurant-v0.1.md', 'concept-charter-v0.1.md', 'demos-cafe-restaurant-v0.1.md', 'feature-ledger-v0.1.md', 'pilot-offer-v0.1.md', 'screen-assets-v0.1.md', 'segments-v0.1.md', 'solution-cards-cafe-restaurant-v0.1.md']);
   for (const [name, content] of Object.entries(docs)) {
     assert.equal(await fs.readFile(path.join(root, 'docs/master', name), 'utf8'), content, `${name} is stale; run node scripts/master.mjs docs`);
     assert.match(content, /master\/.*\.yaml/);

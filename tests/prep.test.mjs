@@ -126,7 +126,7 @@ test('work contract 3 runs Hermes stages only through claims', async t => {
   assert.equal(message.payload.subject, emailDraft.subject);
   const pack = await row(ctx.db, 'SELECT * FROM packs');
   assert.deepEqual([pack.scenario_id, pack.manifest.format, pack.manifest.booklet_version, pack.status], ['B3', 'booklet-v1', 1, 'published']);
-  assert.deepEqual((await rows(ctx.db, 'SELECT name FROM artifacts ORDER BY name')).map(file => file.name), ['booklet-page-01.png', 'booklet-page-02.png', 'booklet-page-03.png', 'booklet-page-04.png', 'booklet-page-05.png', 'booklet-page-06.png', 'booklet.pdf']);
+  assert.deepEqual((await rows(ctx.db, 'SELECT name FROM artifacts ORDER BY name')).map(file => file.name), ['booklet-page-01.png', 'booklet-page-02.png', 'booklet-page-03.png', 'booklet-page-04.png', 'booklet-page-05.png', 'booklet-page-06.png', 'booklet.pdf', 'catalogue.html', 'catalogue.pdf', 'demo.html']);
   const member = await row(ctx.db, 'SELECT * FROM members');
   assert.deepEqual([member.status, member.booklet_plan.hero_card_id, member.segment.size_band, member.email_draft.booklet_version], ['ready', 'B3', 'S2', 1]);
 });

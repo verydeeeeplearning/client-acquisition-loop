@@ -52,6 +52,22 @@ export function fakeRenderer(log, passes = () => true) {
   };
 }
 
+// A catalogue stand-in with the file names and kinds of renderCatalogue.
+export function fakeCatalogue(log = []) {
+  return async ({ role, cacheDir }) => {
+    log.push(role);
+    const directory = path.join(cacheDir, `${role}-fake`);
+    await fs.mkdir(directory, { recursive: true });
+    const files = [];
+    for (const [name, kind, mime] of [['catalogue.pdf', 'catalogue_pdf', 'application/pdf'], ['catalogue.html', 'catalogue_html', 'text/html; charset=utf-8']]) {
+      const body = Buffer.from(`${name} ${role}`);
+      await fs.writeFile(path.join(directory, name), body);
+      files.push({ name, kind, mime, path: path.join(directory, name), sha256: hash(body) });
+    }
+    return { role, files, layout: { passed: true, problems: [], pdf_pages: 10 }, reused: log.filter(item => item === role).length > 1 };
+  };
+}
+
 export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, passes, orchard, configure } = {}) {
   const db = await openDatabase({ mode: 'fixture' });
   t.after(() => db.close());
@@ -83,9 +99,11 @@ export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.
   const dataDir = await tempDir(t, 'prep');
   const renders = [];
   const renderer = fakeRenderer(renders, passes);
+  const catalogues = [];
+  const catalogueRenderer = fakeCatalogue(catalogues);
   const env = { CAL_PUBLIC_BASE_URL: 'http://127.0.0.1:4318' };
   const store = new LocalArtifactStore({ root: path.join(dataDir, 'store') });
-  const service = createService({ db, config, dataDir, env, store, clock: () => now, renderPdf: false, bookletRenderer: renderer });
-  const prep = createPrepService({ db, dataDir, env, clock: () => now, renderer, ...(orchard ? { orchard } : {}) });
-  return { db, config, batch, dataDir, env, renderer, renders, service, prep, release };
+  const service = createService({ db, config, dataDir, env, store, clock: () => now, renderPdf: false, bookletRenderer: renderer, catalogueRenderer });
+  const prep = createPrepService({ db, dataDir, env, clock: () => now, renderer, catalogueRenderer, ...(orchard ? { orchard } : {}) });
+  return { db, config, batch, dataDir, env, renderer, renders, catalogueRenderer, catalogues, service, prep, release };
 }

@@ -339,6 +339,51 @@ export const bookletsSchema = object({
   booklets: array(booklet, { min: 1 }),
 });
 
+// Scene demos (system design v0.7, section 7.3): one click-through per card, built from
+// example screens until a neutral recapture is registered in screen-assets.yaml.
+const demoTone = optional(oneOf('action', 'warning'));
+const demoStep = object({
+  scene: text(40),
+  role: text(20),
+  explain: text(160),
+  screen: object({
+    context: text(60),
+    title: text(40),
+    subtitle: text(100),
+    stats: array(object({ label: text(20), value: text(20), tone: demoTone }), { max: 3 }),
+    columns: array(text(12), { min: 3, max: 3 }),
+    rows: array(object({ label: text(20), state: text(40), next: text(40), tone: demoTone }), { min: 2, max: 4 }),
+    note: text(120),
+  }),
+  action: text(24),
+  asset: optional(string({ pattern: /^SA\d{2,3}$/ })),
+});
+export const demosSchema = object({
+  schema: literal('cal.master.demos/v1'),
+  ...header,
+  industry_id: string({ pattern: ID }),
+  preamble: paragraphs(),
+  closing: object({ title: text(40), text: text(200), restart: text(20), previous: text(12), finish: text(20) }),
+  demos: array(object({ card: string({ pattern: CARD_ID }), approval, intro: text(200), steps: array(demoStep, { min: 3, max: 5 }) }), { min: 1 }),
+});
+// Registry of product screens recaptured with neutral demo data. A screen without a
+// capture commit and a passed neutral-brand check cannot be registered.
+export const screenAssetsSchema = object({
+  schema: literal('cal.master.screen_assets/v1'),
+  ...header,
+  preamble: paragraphs(),
+  rules: paragraphs(),
+  assets: array(object({
+    id: string({ pattern: /^SA\d{2,3}$/ }),
+    title: text(80),
+    feature_ids: array(string({ pattern: FEATURE_ID }), { min: 1 }),
+    file: string({ pattern: /^assets\/screens\/[a-z0-9-]+\.png$/ }),
+    sha256: string({ pattern: /^[a-f0-9]{64}$/ }),
+    capture: object({ repository: string({ pattern: /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/ }), commit: string({ pattern: /^[a-f0-9]{40}$/ }), captured_on: string({ pattern: DATE }), data: literal('neutral_demo_data') }),
+    neutral_brand_check: object({ result: literal('passed'), checked_by: text(80), checked_on: string({ pattern: DATE }), notes: optional(text(300)) }),
+    approval,
+  })),
+});
 export const types = Object.freeze({ string, text, integer, number, boolean, array, object, optional, literal, oneOf, anyOf, map });
 
 // Returns a list of {code:'SCHEMA', path, message}; never throws on bad input.

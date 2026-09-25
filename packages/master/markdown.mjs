@@ -1,7 +1,7 @@
 // Review documents for the user, generated from master/*.yaml. The three documents
 // that existed before the YAML keep their original layout so the review history stays
 // comparable; each gains a note and an appendix with the values the app checks.
-import { MASTER_FILES, CARD_DIRECTORY, BOOKLET_DIRECTORY } from './index.mjs';
+import { MASTER_FILES, CARD_DIRECTORY, BOOKLET_DIRECTORY, DEMO_DIRECTORY } from './index.mjs';
 
 const ROLE_LABELS = { independent_business: '독립 점주', franchise_headquarters: '가맹본부', franchisee: '가맹점주' };
 const VALUE_LABELS = { integer: '정수', text: '문장', color: '색상 코드', none: '없음' };
@@ -258,6 +258,55 @@ function bookletsDoc(master, file) {
   );
 }
 
+function demosDoc(master, file) {
+  const d = master.demo_files[file];
+  const cards = master.card_files[d.industry_id];
+  const role = id => cards.perspectives.items.find(item => item.role === id).label;
+  const section = item => {
+    const card = cards.cards.find(entry => entry.id === item.card);
+    return [
+      `## ${card.id}. ${card.name}`,
+      `${role(card.role)} · 단계 ${item.steps.length}개 · 승인 상태: ${approvalLabel(item.approval)}`,
+      `- 소개: ${item.intro}`,
+      item.steps.map((step, index) => [
+        `### ${index + 1}. ${step.scene} (${step.role})`,
+        [
+          `- 설명: ${step.explain}`,
+          `- 화면: ${step.screen.context} · ${step.screen.title} · ${step.screen.subtitle}`,
+          step.screen.stats.length ? `- 수치: ${step.screen.stats.map(stat => `${stat.label} ${stat.value}`).join(', ')}` : null,
+          `- 안내: ${step.screen.note}`,
+          `- 버튼: ${step.action}`,
+          step.asset ? `- 화면 자산: ${step.asset}` : '- 화면 자산: 없음(예시 화면)',
+        ].filter(Boolean).join('\n'),
+        table(step.screen.columns, step.screen.rows.map(row => [row.label, cell(row.state), cell(row.next)])),
+      ]),
+    ];
+  };
+  return doc(
+    `# ${d.title} v${d.version}`,
+    `작성일: ${d.written_on} · 상태: ${d.state_note}`,
+    note(`${DEMO_DIRECTORY}/${file}.yaml`),
+    d.preamble,
+    [`- 마침 화면: ${d.closing.title}. ${d.closing.text}`, `- 버튼: ${d.closing.previous}, ${d.closing.restart}, ${d.closing.finish}`].join('\n'),
+    d.demos.map(section),
+  );
+}
+
+function screenAssetsDoc({ screen_asset_file: d }) {
+  return doc(
+    `# ${d.title} v${d.version}`,
+    `작성일: ${d.written_on} · 상태: ${d.state_note}`,
+    note(MASTER_FILES.screen_assets),
+    d.preamble,
+    '## 등록 규칙',
+    ordered(d.rules),
+    '## 등록된 화면',
+    d.assets.length
+      ? table(['ID', '화면', '기능', '캡처 커밋', '중립 브랜드 확인', '승인 상태'], d.assets.map(item => [item.id, item.title, item.feature_ids.join(', '), item.capture.commit.slice(0, 8), `${item.neutral_brand_check.checked_by}, ${item.neutral_brand_check.checked_on}`, approvalLabel(item.approval)]))
+      : '등록된 화면이 없다. 책자와 장면 데모의 모든 화면은 예시 화면이다.',
+  );
+}
+
 function templateDoc({ template: t, charter }) {
   const c = t.catalogue;
   return doc(
@@ -311,5 +360,7 @@ export function renderMasterDocs(master) {
   };
   for (const [file, version] of Object.entries(master.versions.booklets)) docs[`booklets-${file.replaceAll('_', '-')}-v${version}.md`] = bookletsDoc(master, file);
   for (const [file, version] of Object.entries(master.versions.solution_cards)) docs[`solution-cards-${file.replaceAll('_', '-')}-v${version}.md`] = cardsDoc(master, file);
+  for (const [file, version] of Object.entries(master.versions.demos)) docs[`demos-${file.replaceAll('_', '-')}-v${version}.md`] = demosDoc(master, file);
+  docs[`screen-assets-v${master.versions.screen_assets}.md`] = screenAssetsDoc(master);
   return docs;
 }

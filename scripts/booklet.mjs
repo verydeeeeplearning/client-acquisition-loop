@@ -13,6 +13,7 @@ import { composeBookletIr } from '../packages/booklet/compose.mjs';
 import { checkBookletIr } from '../packages/booklet/checks.mjs';
 import { renderBooklet } from '../packages/booklet/render.mjs';
 import { renderCatalogue } from '../packages/booklet/catalogue.mjs';
+import { demoModel, checkDemo, demoHtml } from '../packages/booklet/demo.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const samplesFile = path.join(root, 'fixtures', 'booklet', 'samples.json');
@@ -47,7 +48,11 @@ async function renderSamples(master, { only, out, pdf }) {
         if (pdf && file.kind === 'booklet_pdf') await fs.copyFile(file.path, path.join(target, 'booklet.pdf'));
       }
       await fs.writeFile(path.join(target, 'booklet-ir.json'), `${JSON.stringify(ir, null, 2)}\n`);
-      results.push({ hero: entry.hero, supporting: entry.supporting, company: ir.company, check: check.errors, layout: rendered.layout.problems, pages: rendered.layout.pdf_pages, font: rendered.layout.font.family });
+      // The scene demo the booklet links to, as the customer would open it.
+      const demo = demoModel({ master, mode: 'fixture', cardId: entry.hero, company: ir.company });
+      await fs.writeFile(path.join(target, 'demo.html'), demoHtml(demo, { tokens: master.template.design_tokens }));
+      const demoCheck = checkDemo(demo, { master, facts: context.facts });
+      results.push({ hero: entry.hero, supporting: entry.supporting, company: ir.company, check: [...check.errors, ...demoCheck.errors], layout: rendered.layout.problems, pages: rendered.layout.pdf_pages, font: rendered.layout.font.family });
     }
   } finally {
     await fs.rm(work, { recursive: true, force: true });
@@ -65,9 +70,9 @@ function samplesIndex(master, results) {
   return [
     '# 표본 책자 v0.7',
     '',
-    '> 이 폴더는 `node scripts/booklet.mjs samples`로 생성했다. 고객사와 사실은 모두 가상이며 `fixtures/booklet/samples.json`에 있다. 카드 문구는 승인 전 초안이다.',
+    '> 이 폴더는 `node scripts/booklet.mjs samples`로 생성했다. 고객사와 사실은 모두 가상이며 `fixtures/booklet/samples.json`에 있다. 카드 문구와 장면 데모는 승인 전 초안이다.',
     '',
-    `마스터 콘텐츠 해시는 \`${master.content_hash}\`이다. 글꼴은 ${results[0]?.font ?? '-'}를 썼다. 각 폴더에는 쪽별 PNG와 책자 IR(\`booklet-ir.json\`)이 있다. PDF가 필요하면 \`--pdf\`를 붙여 다시 생성한다.`,
+    `마스터 콘텐츠 해시는 \`${master.content_hash}\`이다. 글꼴은 ${results[0]?.font ?? '-'}를 썼다. 각 폴더에는 쪽별 PNG, 책자 IR(\`booklet-ir.json\`), 브라우저로 여는 장면 데모(\`demo.html\`)가 있다. PDF가 필요하면 \`--pdf\`를 붙여 다시 생성한다.`,
     '',
     '| 표본 | 가상 고객사 | 독자 · 규모 | 대표 카드 | 보조 카드 | 결정적 검사 | 레이아웃 검사 |',
     '| --- | --- | --- | --- | --- | --- | --- |',

@@ -1,8 +1,8 @@
 # 표본 책자 v0.7
 
-> 이 폴더는 `node scripts/booklet.mjs samples`로 생성했다. 고객사와 사실은 모두 가상이며 `fixtures/booklet/samples.json`에 있다. 카드 문구는 승인 전 초안이다.
+> 이 폴더는 `node scripts/booklet.mjs samples`로 생성했다. 고객사와 사실은 모두 가상이며 `fixtures/booklet/samples.json`에 있다. 카드 문구와 장면 데모는 승인 전 초안이다.
 
-마스터 콘텐츠 해시는 `97ea161d3bcb93900339704f611fed06a1eb15b895dac327e56f4b8c1600c41b`이다. 글꼴은 Pretendard를 썼다. 각 폴더에는 쪽별 PNG와 책자 IR(`booklet-ir.json`)이 있다. PDF가 필요하면 `--pdf`를 붙여 다시 생성한다.
+마스터 콘텐츠 해시는 `1b6ea8ed48b3b9f63ee9bbb49d514b87458f5ff3da0868097995d12857f32e9c`이다. 글꼴은 Pretendard를 썼다. 각 폴더에는 쪽별 PNG, 책자 IR(`booklet-ir.json`), 브라우저로 여는 장면 데모(`demo.html`)가 있다. PDF가 필요하면 `--pdf`를 붙여 다시 생성한다.
 
 | 표본 | 가상 고객사 | 독자 · 규모 | 대표 카드 | 보조 카드 | 결정적 검사 | 레이아웃 검사 |
 | --- | --- | --- | --- | --- | --- | --- |

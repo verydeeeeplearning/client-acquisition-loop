@@ -23,7 +23,7 @@ import {runFixtureStage} from '../prep/fixture.mjs';
 
 const ensurePath=(root,name)=>path.join(root,name);
 function limiter(limit){let active=0;const waiting=[];return async action=>{if(active>=limit)await new Promise(resolve=>waiting.push(resolve));else active++;try{return await action();}finally{const next=waiting.shift();if(next)next();else active--;}};}
-export function createService({db,config,release,accounts=[],dataDir,store,provider,jev,generator,agents,env={},clock=()=>new Date(),renderPdf=true,bookletRenderer,orchard,master}){
+export function createService({db,config,release,accounts=[],dataDir,store,provider,jev,generator,agents,env={},clock=()=>new Date(),renderPdf=true,bookletRenderer,catalogueRenderer,orchard,master}){
  const now=()=>new Date(clock()),owner=id('worker-');
  const workAllowed=()=>{requireValue(config.mode==='fixture'||env.CAL_DEPLOYMENT_ROLE==='mac_mini_production_worker','Worker commands require the configured Mac production role','WORKER_ROLE_REQUIRED');requireValue(config.mode==='fixture'||config.enabled===true,'Campaign is disabled','CAMPAIGN_DISABLED');};
  const calls=[];
@@ -31,7 +31,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
  const monthly=createMonthlyResearch({db,config,release,agents,env,clock});
  // Work contract 3: the worker runs Hermes stages itself only with the fixture executor.
  let prepService=null;
- const prep=()=>prepService??=createPrepService({db,dataDir,env,clock:now,executor:'worker',master,masterDirectory:config.master?.directory,limit:browser,...(bookletRenderer?{renderer:bookletRenderer}:{}),...(orchard?{orchard}:{})});
+ const prep=()=>prepService??=createPrepService({db,dataDir,env,clock:now,executor:'worker',master,masterDirectory:config.master?.directory,limit:browser,...(bookletRenderer?{renderer:bookletRenderer}:{}),...(catalogueRenderer?{catalogueRenderer}:{}),...(orchard?{orchard}:{})});
  async function initialize(){
   await fs.mkdir(dataDir,{recursive:true});
   if(release)await registerRelease(db,release);

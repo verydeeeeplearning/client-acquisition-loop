@@ -16,7 +16,8 @@ const bookletOf = (usable, cardId) => usable.booklets.find(item => item.card ===
 // Cards a segment may use: booklet-ready cards for the industry, role and size band.
 export function allowedCards(master, segment, { mode = 'fixture' } = {}) {
   const usable = usableMaster(master, { mode });
-  const ready = new Set(usable.booklets.map(item => item.card));
+  // A card needs its booklet copy and its scene demo before a customer booklet may use it.
+  const ready = new Set(usable.booklets.map(item => item.card).filter(id => usable.demos.some(item => item.card === id)));
   return usable.cards.filter(card => ready.has(card.id) && card.industry_id === segment.industry_id && card.role === segment.entity_role && card.size_bands.includes(segment.size_band));
 }
 

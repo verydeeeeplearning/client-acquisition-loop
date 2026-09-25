@@ -33,7 +33,7 @@ const pageSchemas = [
 ];
 export const bookletIrSchema = object({
   schema: literal(BOOKLET_IR_SCHEMA),
-  master: object({ content_hash: string({ pattern: /^[a-f0-9]{64}$/ }), versions: object({ concept_charter: text(10), feature_ledger: text(10), segments: text(10), pilot_offer: text(10), booklet_template: text(10), solution_cards: map(text(10)), booklets: map(text(10)) }), mode: oneOf('fixture', 'dry_run', 'live') }),
+  master: object({ content_hash: string({ pattern: /^[a-f0-9]{64}$/ }), versions: object({ concept_charter: text(10), feature_ledger: text(10), segments: text(10), pilot_offer: text(10), booklet_template: text(10), solution_cards: map(text(10)), booklets: map(text(10)), demos: map(text(10)), screen_assets: text(10) }), mode: oneOf('fixture', 'dry_run', 'live') }),
   company: object({ name: text(80), is_fictional: boolean(), fictional_label: optional(text(40)), industry_id: text(40), subsegment_id: optional(text(40)), entity_role: oneOf('independent_business', 'franchise_headquarters', 'franchisee'), size_band: text(4), store_count: optional(integer({ min: 1 })), brand_color: optional(string({ pattern: /^#[0-9A-Fa-f]{6}$/ })) }),
   sender: object({ company: text(80), product: text(40), contact: text(120) }),
   cards: object({ hero: text(3), supporting: array(text(3), { min: 2, max: 2 }) }),

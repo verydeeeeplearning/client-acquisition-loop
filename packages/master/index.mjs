@@ -6,13 +6,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { hash } from '../core/util.mjs';
-import { validate, charterSchema, ledgerSchema, segmentsSchema, pilotSchema, cardsSchema, templateSchema, bookletsSchema } from './schema.mjs';
+import { validate, charterSchema, ledgerSchema, segmentsSchema, pilotSchema, cardsSchema, templateSchema, bookletsSchema, demosSchema, screenAssetsSchema } from './schema.mjs';
 
 export const MASTER_DIRECTORY = fileURLToPath(new URL('../../master/', import.meta.url));
-export const MASTER_FILES = Object.freeze({ charter: 'concept-charter.yaml', ledger: 'feature-ledger.yaml', segments: 'segments.yaml', pilot: 'pilot-offer.yaml', template: 'booklet-template.yaml' });
+export const MASTER_FILES = Object.freeze({ charter: 'concept-charter.yaml', ledger: 'feature-ledger.yaml', segments: 'segments.yaml', pilot: 'pilot-offer.yaml', template: 'booklet-template.yaml', screen_assets: 'screen-assets.yaml' });
 export const CARD_DIRECTORY = 'solution-cards';
 export const BOOKLET_DIRECTORY = 'booklets';
-const SCHEMAS = { charter: charterSchema, ledger: ledgerSchema, segments: segmentsSchema, pilot: pilotSchema, template: templateSchema };
+export const DEMO_DIRECTORY = 'demos';
+const SCHEMAS = { charter: charterSchema, ledger: ledgerSchema, segments: segmentsSchema, pilot: pilotSchema, template: templateSchema, screen_assets: screenAssetsSchema };
+// Example screens and demos name stores anonymously ("07번 매장"), never a real store.
+export const STORE_LABEL = /(?:매장|지점|점)$/;
+export const ANONYMOUS_STORE = /^(?:\d{1,3}번 매장|[A-Z]매장)$/;
 const SLOT = /\{([^{}]+)\}/g;
 // Slots the composer fills from campaign settings, the pilot offer and the chosen cards.
 export const SYSTEM_SLOTS = Object.freeze(['제품명', '발신 회사', '발신 연락처', '독자 구분', '대표 업무', '보조 업무 1', '보조 업무 2', '전체 기간', '준비 기간', '운영 기간', '파일럿 매장 수']);
@@ -44,7 +48,8 @@ export async function readMasterFiles(directory = MASTER_DIRECTORY) {
     files[key] = parseYaml(name, text);
   }
   files.booklets = {};
-  for (const [folder, target] of [[CARD_DIRECTORY, files.cards], [BOOKLET_DIRECTORY, files.booklets]]) {
+  files.demos = {};
+  for (const [folder, target] of [[CARD_DIRECTORY, files.cards], [BOOKLET_DIRECTORY, files.booklets], [DEMO_DIRECTORY, files.demos]]) {
     const names = (await fs.readdir(path.join(directory, folder))).filter(name => name.endsWith('.yaml')).sort();
     for (const name of names) {
       const relative = `${folder}/${name}`;
@@ -77,6 +82,7 @@ export function inspectMaster(files) {
   if (!files.cards || typeof files.cards !== 'object' || !Object.keys(files.cards).length) errors.push({ code: 'SCHEMA', path: CARD_DIRECTORY, message: 'at least one card file is required' });
   for (const [name, doc] of Object.entries(files.cards ?? {})) validate(cardsSchema, doc, `${CARD_DIRECTORY}/${name}.yaml`, errors);
   for (const [name, doc] of Object.entries(files.booklets ?? {})) validate(bookletsSchema, doc, `${BOOKLET_DIRECTORY}/${name}.yaml`, errors);
+  for (const [name, doc] of Object.entries(files.demos ?? {})) validate(demosSchema, doc, `${DEMO_DIRECTORY}/${name}.yaml`, errors);
   if (errors.length) return { errors };
 
   const { charter, ledger, segments, pilot } = files;
@@ -249,6 +255,53 @@ export function inspectMaster(files) {
       }
     }
   }
+  // Screen asset registry: neutral recaptures of provided features from the ledger repository.
+  const registry = files.screen_assets.assets;
+  const assetIds = new Set();
+  for (const item of registry) {
+    const where = `${MASTER_FILES.screen_assets} ${item.id}`;
+    approvals.push([where, item.approval]);
+    if (assetIds.has(item.id)) add('DUPLICATE_ID', where, `duplicate screen asset ${item.id}`);
+    assetIds.add(item.id);
+    for (const id of item.feature_ids) {
+      const status = statusOf(ledger, id);
+      if (!status) add('UNKNOWN_FEATURE', where, `unknown feature ${id}`);
+      else if (status !== 'provided') add('SCREEN_ASSET_FEATURE', where, `${id} is ${status}; only provided features have real screens`);
+    }
+    if (item.capture.repository !== ledger.source.repository) add('SCREEN_ASSET_SOURCE', where, 'screens must come from the repository in the feature ledger');
+  }
+  // Demos: the card's demo scene in order, the company name as the only customer slot.
+  const companySlots = new Set(segments.slots.items.filter(slot => slot.source === 'company_name').map(slot => slot.key));
+  const demoCards = new Set();
+  for (const [name, doc] of Object.entries(files.demos ?? {})) {
+    const file = `${DEMO_DIRECTORY}/${name}.yaml`;
+    if (name !== doc.industry_id) add('SCHEMA', file, `file name must equal industry_id ${doc.industry_id}`);
+    const cardDoc = files.cards[doc.industry_id];
+    if (!cardDoc) add('UNKNOWN_INDUSTRY', file, `no solution cards for ${doc.industry_id}`);
+    const closing = strings(doc.closing).join('\n');
+    for (const phrase of [...forbidden, ...withheld, ...catalogueOnly]) if (closing.includes(phrase)) add(forbidden.includes(phrase) ? 'FORBIDDEN_PHRASE' : withheld.includes(phrase) ? 'WITHHELD_PHRASE' : 'CATALOGUE_ONLY_PHRASE', `${file} closing`, `contains ${phrase}`);
+    for (const item of doc.demos) {
+      const where = `${file} ${item.card}`;
+      approvals.push([where, item.approval]);
+      if (demoCards.has(item.card)) add('DUPLICATE_ID', where, `duplicate demo for ${item.card}`);
+      demoCards.add(item.card);
+      const card = cardDoc?.cards.find(entry => entry.id === item.card);
+      if (cardDoc && !card) add('UNKNOWN_CARD', where, `unknown card ${item.card}`);
+      if (card && (item.steps.length !== card.demo_scene.length || item.steps.some((step, index) => step.scene !== card.demo_scene[index]))) add('DEMO_SCENE_MISMATCH', where, 'steps must follow the card demo_scene in order');
+      for (const key of slotKeysIn(item)) if (!companySlots.has(key) && key !== '제품명') add('DEMO_SLOT', where, `demos may use only the company name, not {${key}}`);
+      const content = strings(item).join('\n');
+      for (const phrase of forbidden) if (content.includes(phrase)) add('FORBIDDEN_PHRASE', where, `contains forbidden phrase ${phrase}`);
+      for (const phrase of withheld) if (content.includes(phrase)) add('WITHHELD_PHRASE', where, `contains withheld phrase ${phrase}`);
+      for (const phrase of catalogueOnly) if (content.includes(phrase)) add('CATALOGUE_ONLY_PHRASE', where, `status phrase ${phrase} belongs only in the catalogue`);
+      item.steps.forEach((step, index) => {
+        for (const row of step.screen.rows) if (STORE_LABEL.test(row.label.trim()) && !ANONYMOUS_STORE.test(row.label.trim())) add('DEMO_STORE_NAME', `${where} step ${index + 1}`, `rows use anonymous store labels, not ${row.label}`);
+        if (!step.asset) return;
+        const registered = registry.find(entry => entry.id === step.asset);
+        if (!registered) add('UNKNOWN_SCREEN_ASSET', `${where} step ${index + 1}`, `screen asset ${step.asset} is not registered`);
+        else if (card && registered.feature_ids.some(id => !card.features.includes(id))) add('SCREEN_ASSET_FEATURE', `${where} step ${index + 1}`, 'the recaptured screen shows features the card does not use');
+      });
+    }
+  }
   for (const [where, value] of approvals) if (value.status === 'approved' && !(value.approved_by && value.approved_on)) add('APPROVAL_INCOMPLETE', where, 'approved items need approved_by and approved_on');
   for (const item of pilot.scope.items) if (!roles.has(item.role)) add('UNKNOWN_ROLE', 'pilot-offer.scope', `unknown role ${item.role}`);
   return { errors };
@@ -265,6 +318,7 @@ export function buildMaster(files) {
   const data = structuredClone(files);
   const cards = Object.values(data.cards).flatMap(doc => doc.cards.map(card => ({ ...card, industry_id: doc.industry_id })));
   const booklets = Object.values(data.booklets).flatMap(doc => doc.booklets.map(item => ({ ...item, industry_id: doc.industry_id })));
+  const demos = Object.values(data.demos ?? {}).flatMap(doc => doc.demos.map(item => ({ ...item, industry_id: doc.industry_id })));
   return deepFreeze({
     schema: 'cal.master/v1',
     versions: {
@@ -275,6 +329,8 @@ export function buildMaster(files) {
       booklet_template: data.template.version,
       solution_cards: Object.fromEntries(Object.entries(data.cards).map(([id, doc]) => [id, doc.version])),
       booklets: Object.fromEntries(Object.entries(data.booklets).map(([id, doc]) => [id, doc.version])),
+      demos: Object.fromEntries(Object.entries(data.demos ?? {}).map(([id, doc]) => [id, doc.version])),
+      screen_assets: data.screen_assets.version,
     },
     content_hash: hash(files),
     charter: data.charter,
@@ -284,8 +340,12 @@ export function buildMaster(files) {
     template: data.template,
     card_files: data.cards,
     booklet_files: data.booklets,
+    demo_files: data.demos ?? {},
+    screen_asset_file: data.screen_assets,
     cards,
     booklets,
+    demos,
+    screen_assets: data.screen_assets.assets,
   });
 }
 
@@ -299,7 +359,7 @@ const approved = item => item?.approval?.status === 'approved';
 export function usableMaster(master, { mode = 'fixture' } = {}) {
   const concept = master.ledger.features.filter(feature => feature.status !== 'out_of_concept');
   const shared = { charter: master.charter, segments: master.segments, pilot: master.pilot, template: master.template };
-  if (mode === 'fixture') return { mode, fixture: true, ...shared, features: concept, cards: master.cards, booklets: master.booklets, excluded: [], issues: [] };
+  if (mode === 'fixture') return { mode, fixture: true, ...shared, features: concept, cards: master.cards, booklets: master.booklets, demos: master.demos, screen_assets: master.screen_assets, excluded: [], issues: [] };
   const issues = [], excluded = [];
   if (!approved(master.charter)) issues.push('Concept charter is not approved');
   if (!approved(master.segments)) issues.push('Segment model is not approved');
@@ -322,5 +382,12 @@ export function usableMaster(master, { mode = 'fixture' } = {}) {
     if (!approved(item)) { excluded.push({ kind: 'booklet', id: item.card, reason: 'booklet_not_approved' }); continue; }
     booklets.push(item);
   }
-  return { mode, fixture: false, ...shared, features, cards, booklets, excluded, issues };
+  const demos = [];
+  for (const item of master.demos) {
+    if (!usableCards.has(item.card)) continue;
+    if (!approved(item)) { excluded.push({ kind: 'demo', id: item.card, reason: 'demo_not_approved' }); continue; }
+    demos.push(item);
+  }
+  const screenAssets = master.screen_assets.filter(approved);
+  return { mode, fixture: false, ...shared, features, cards, booklets, demos, screen_assets: screenAssets, excluded, issues };
 }

@@ -31,7 +31,7 @@ async function connect(server) {
   return { init, request, tool };
 }
 async function calServer(ctx, { clock = () => now, env = ctx.env } = {}) {
-  return createCalMcpServer({ db: ctx.db, config: ctx.config, dataDir: ctx.dataDir, env, clock, prepOptions: { renderer: ctx.renderer } });
+  return createCalMcpServer({ db: ctx.db, config: ctx.config, dataDir: ctx.dataDir, env, clock, prepOptions: { renderer: ctx.renderer, catalogueRenderer: ctx.catalogueRenderer } });
 }
 
 test('initialize negotiates the protocol version and declares tools only', async () => {

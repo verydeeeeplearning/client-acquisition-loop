@@ -5,6 +5,7 @@
 // writes it.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { id, iso, hash, hours, requireValue } from '../core/util.mjs';
 import { lockWorkClaim, paused, completeJob, holdJob, HERMES_STAGES } from '../core/store.mjs';
 import { reserveBudgetIn, reserveBudget } from '../core/budget.mjs';
@@ -16,6 +17,8 @@ import { composeBookletIr, allowedCards } from '../booklet/compose.mjs';
 import { ADJUSTABLE_TARGETS } from '../booklet/ir.mjs';
 import { checkBookletIr, allowedNumbers, textIssues } from '../booklet/checks.mjs';
 import { renderBooklet } from '../booklet/render.mjs';
+import { renderCatalogue } from '../booklet/catalogue.mjs';
+import { demoModel, checkDemo, demoHtml } from '../booklet/demo.mjs';
 import { analyzeCustomer } from '../orchard/index.mjs';
 import { classifySegment } from './classify.mjs';
 
@@ -24,7 +27,10 @@ const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+
 const CLAIM_ID = /^claim-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DEFAULT_LEASE_SECONDS = 1800;
 const LENSES = ['industry', 'concept', 'customer', 'image'];
-const PUBLISHED_KINDS = ['booklet_pdf', 'booklet_page'];
+// The customer pack: booklet PDF and pages, the scene demo, the role catalogue and any
+// registered screen recapture the demo shows.
+const PUBLISHED_KINDS = ['booklet_pdf', 'booklet_page', 'demo_html', 'screen_asset', 'catalogue_pdf', 'catalogue_html'];
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // Analysis outcomes that cannot be retried by calling again: the company waits for review.
 const ORCHARD_HOLDS = ['ORCHARD_PLAN_INVALID', 'ORCHARD_CALL_UNRESOLVED', 'ORCHARD_INPUT_CHANGED', 'ORCHARD_REPOSITORY_CHANGED', 'ORCHARD_ARTIFACT_CHANGED', 'ORCHARD_EVIDENCE_CHANGED', 'NO_ALLOWED_CARDS'];
 
@@ -61,7 +67,7 @@ function factValueIssues(fact, kinds, at, now) {
 }
 
 // campaignId and mode limit nextWork to one campaign, like the worker's claimJob.
-export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
+export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
   requireValue(['hermes', 'worker'].includes(executor), 'Unknown preparation executor', 'INVALID_INPUT');
   const now = () => new Date(clock());
   let masterLoad = null;
@@ -350,9 +356,25 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     return { booklet_version: output.booklet_version, ir_hash: irHash, ...(await finish(job, output, input)) };
   }
 
+  // The scene demo of the hero card and the role catalogue travel with every booklet.
+  async function companions({ member, master: content, config }, ir, outputDir) {
+    const model = demoModel({ master: content, mode: config.mode, cardId: ir.cards.hero, company: ir.company });
+    const check = checkDemo(model, { master: content, mode: config.mode, facts: member.research?.facts ?? [] });
+    if (!check.passed) return { hold: { code: 'DEMO_INVALID', message: `The scene demo failed ${check.errors.length} checks: ${summary(check.errors)}` } };
+    const body = demoHtml(model, { tokens: content.template.design_tokens });
+    await fs.writeFile(path.join(outputDir, 'demo.html'), body);
+    const files = [{ name: 'demo.html', kind: 'demo_html', mime: 'text/html; charset=utf-8', path: path.join(outputDir, 'demo.html'), sha256: hash(body) }];
+    for (const step of model.steps.filter(item => item.asset)) files.push({ name: path.basename(step.asset.file), kind: 'screen_asset', mime: 'image/png', path: path.join(REPOSITORY_ROOT, step.asset.file), sha256: step.asset.sha256 });
+    const catalogue = await limit(() => catalogueRenderer({ master: content, role: ir.company.entity_role, mode: config.mode, cacheDir: path.join(dataDir, 'catalogues'), industryId: ir.company.industry_id }));
+    if (!catalogue.layout.passed) return { hold: { code: 'CATALOGUE_LAYOUT', message: `The ${ir.company.entity_role} catalogue has layout problems` } };
+    files.push(...catalogue.files.filter(file => ['catalogue_pdf', 'catalogue_html'].includes(file.kind)).map(({ name, kind, mime, path: file, sha256 }) => ({ name, kind, mime, path: file, sha256 })));
+    return { files, demo: { card_id: model.card_id, steps: model.steps.length, screen_assets: model.steps.filter(item => item.asset).map(item => item.asset.id) }, catalogue: { role: ir.company.entity_role, reused: Boolean(catalogue.reused) } };
+  }
+
   async function renderStage(input = {}) {
     const job = await resolveJob(input, 'render');
-    const { member, master: content, config } = await context(job);
+    const ctx = await context(job);
+    const { member, master: content, config } = ctx;
     const latest = await latestVersion(member.id);
     requireValue(latest, 'Save a booklet IR before rendering', 'STAGE_ORDER');
     let render = latest.render;
@@ -361,7 +383,9 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       await fs.rm(outputDir, { recursive: true, force: true });
       await fs.mkdir(outputDir, { recursive: true, mode: 0o700 });
       const result = await limit(() => renderer({ ir: latest.ir, outputDir, tokens: content.template.design_tokens, browserExecutable: env.CAL_BROWSER_EXECUTABLE, name: 'booklet', overview: false }));
-      render = { passed: result.layout.passed, problems: result.layout.problems, instructions: result.layout.instructions, pdf_pages: result.layout.pdf_pages, font: result.layout.font, files: result.files.map(({ name, kind, mime, path: file, sha256 }) => ({ name, kind, mime, path: file, sha256 })), rendered_at: iso(now()) };
+      const extra = await companions(ctx, latest.ir, outputDir);
+      if (extra.hold) return { booklet_version: latest.version, ...(await hold(job, extra.hold.code, extra.hold.message)) };
+      render = { passed: result.layout.passed, problems: result.layout.problems, instructions: result.layout.instructions, pdf_pages: result.layout.pdf_pages, font: result.layout.font, files: [...result.files.map(({ name, kind, mime, path: file, sha256 }) => ({ name, kind, mime, path: file, sha256 })), ...extra.files], demo: extra.demo, catalogue: extra.catalogue, rendered_at: iso(now()) };
     }
     const write = async tx => {
       await tx.query('UPDATE booklet_versions SET render=$3 WHERE member_id=$1 AND version=$2', [member.id, latest.version, render]);
@@ -445,7 +469,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     for (const file of files) requireValue(hash(await fs.readFile(file.path)) === file.sha256, `Rendered file ${file.name} changed after the review`, 'ARTIFACT_CHANGED');
     const { packId, token } = packIdentity(member, config);
     const plan = member.booklet_plan;
-    const manifest = { format: 'booklet-v1', account_id: member.account_id, booklet_version: latest.version, ir_hash: latest.ir_hash, hero_card_id: plan.hero_card_id, supporting_card_ids: plan.supporting_card_ids, planned_feature_ids: latest.ir.planned_feature_ids, files: files.map(({ name, kind, mime, sha256 }) => ({ name, kind, mime, sha256 })), qa: { layout_passed: true, pdf_pages: latest.render.pdf_pages, font: latest.render.font } };
+    const manifest = { format: 'booklet-v1', account_id: member.account_id, booklet_version: latest.version, ir_hash: latest.ir_hash, hero_card_id: plan.hero_card_id, supporting_card_ids: plan.supporting_card_ids, planned_feature_ids: latest.ir.planned_feature_ids, fictional: latest.ir.company.is_fictional, demo: latest.render.demo ?? null, catalogue: latest.render.catalogue ?? null, files: files.map(({ name, kind, mime, sha256 }) => ({ name, kind, mime, sha256 })), qa: { layout_passed: true, pdf_pages: latest.render.pdf_pages, font: latest.render.font } };
     const outreach = { subject: draft.subject, opening: draft.opening, lines: [...draft.summary, draft.pilot_line], call_to_action: draft.call_to_action, followup_subject: draft.followup_subject, followup_opening: draft.followup_opening };
     const output = await checkpoint(job, async tx => {
       await tx.query(`INSERT INTO packs(id,member_id,token,scenario_id,product_release_id,material_id,manifest,status,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,'private',$8)

@@ -59,6 +59,7 @@ async function approvedMaster(commit) {
   input.ledger.features.forEach(approve);
   for (const doc of Object.values(input.cards)) doc.cards.forEach(approve);
   for (const doc of Object.values(input.booklets)) doc.booklets.forEach(approve);
+  for (const doc of Object.values(input.demos)) doc.demos.forEach(approve);
   input.ledger.source.commit = commit;
   input.charter.source.commit = commit;
   return buildMaster(input);
