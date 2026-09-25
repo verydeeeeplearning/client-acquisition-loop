@@ -1,0 +1,37 @@
+{
+  "topic": "카페·식음료 단체 주문 변경 응대",
+  "audience": "바쁜 카페·식음료 SMB 사장님",
+  "purpose": "문제 상황과 수동 고객 요청 처리 흐름을 1분 안에 이해시키는 제품책자 시각 시안",
+  "language": "ko",
+  "status": "visual_concept_not_customer_approved",
+  "sources": [
+    {"id":"S1","path":"../../docs/storemanager-three-painpoint-proposal-v0.3.md","use":"업종 가설과 F08 로컬 기능·미구현 경계"},
+    {"id":"S2","path":"../../config/message-cards.v1.json","use":"카페 고객관리 질문과 검증 기준"},
+    {"id":"S3","path":"../../fixtures/multi-industry/product-release.json","use":"현재 합성 데모가 실제 제품 근거가 아님을 확인"},
+    {"id":"S4","path":"source_pack.md","use":"사용자 피드백과 시안용 수량 설명"}
+  ],
+  "claims": [
+    {"id":"C1","claim_ko":"단체 주문 변경 뒤 최종 요청과 처리 상태가 서로 다른 기록에 남을 수 있다.","evidence_ids":["S1","S2"],"source_ids":["S1","S2"],"implication_ko":"가상 장면으로 사장님이 확인할 업무 질문을 보여준다.","confidence":"hypothesis","artifact_targets":[1,2]},
+    {"id":"C2","claim_ko":"로컬 코드에서 확인된 고객 요청 경로는 수동 접수, 분류, 추가 확인, 답변 초안, 수동 응대 확인, 종결이다.","evidence_ids":["S1"],"source_ids":["S1"],"implication_ko":"제품 적용 표현은 직원이 입력·확인하는 흐름에 한정한다.","confidence":"pinned_local_code_summary","artifact_targets":[3,4]},
+    {"id":"C3","claim_ko":"주문 시스템 자동 동기화와 고객 채널 자동 발송은 이 시안의 제공 범위에 없다.","evidence_ids":["S1","S3"],"source_ids":["S1","S3"],"implication_ko":"자동화된 주문 처리 화면처럼 보이지 않게 한다.","confidence":"bounded_scope","artifact_targets":[3,4]},
+    {"id":"C4","claim_ko":"사장님이 확인할 핵심은 최종 변경 내용, 다음 담당자, 처리 완료 여부다.","evidence_ids":["S1","S2"],"source_ids":["S1","S2"],"implication_ko":"마지막 장을 결과 확인 항목 세 개로 끝낸다.","confidence":"editorial_inference","artifact_targets":[2,4]}
+  ],
+  "evidence": [],
+  "data_points": [{"id":"D1","label":"20잔에서 24잔으로 변경","meaning":"가상 장면","source_id":"S4","is_real_customer_data":false}],
+  "counterpoints": ["변경 요청을 이미 매장 시스템 한 곳에서 정확히 관리하는 업체에는 이 문제가 없을 수 있다."],
+  "risks": ["합성 데모를 실제 StoreManager 상용 기능처럼 오인할 수 있다.","주문 원본 자동 연동이나 고객 자동 발송을 암시할 수 있다."],
+  "case_examples": [{"id":"E1","kind":"fictional","scene":"단체 주문 수량이 20잔에서 24잔으로 변경됐지만 최종 확인을 누가 해야 하는지 불명확한 상황"}],
+  "exhibits": [
+    {"id":"X1","type":"process","message_ko":"흩어진 숫자보다 마지막 확인 책임이 중요하다.","inputs":["E1","C1","C4"],"artifact_targets":[1,2]},
+    {"id":"X2","type":"workflow","message_ko":"직원이 수동으로 접수한 요청 한 건을 응대 완료까지 이어간다.","inputs":["C2","C3"],"artifact_targets":[3,4]}
+  ],
+  "source_claim_map": [{"claim_id":"C1","source_ids":["S1","S2"]},{"claim_id":"C2","source_ids":["S1"]},{"claim_id":"C3","source_ids":["S1","S3"]},{"claim_id":"C4","source_ids":["S1","S2"]}],
+  "artifact_reuse_map": {"industry_report":[],"card_news":["X1","X2"],"pptx":[],"docx":[]},
+  "korean_terminology": ["고객 요청","변경 내용","다음 담당자","처리 상태","답변 초안"],
+  "pages": [
+    {"number":1,"role":"cover","kicker":"사장님을 위한 1분 제품책자 · 카페·식음료","headline":["단체 주문이 바뀌었는데,","누가 최종 내용을 알고 있나요?"],"support":"요청이 흩어지면 고객도 매장도 다시 확인해야 합니다.","first_quantity":"처음 20잔","changed_quantity":"변경 24잔","open_state":"확인 대기","footer":"가상 사례로 구성한 디자인 시안"},
+    {"number":2,"role":"pain_scene","kicker":"01 · 사장님의 문제","headline":["문제는 ‘변경’보다","‘마지막 확인’입니다."],"support":"예시 상황: 고객은 24잔으로 바꿨다고 생각하지만, 준비 메모에는 20잔이 남아 있습니다.","customer_label":"고객 문의","customer_message":"“24잔으로 바꿔주세요”","memo_label":"매장 메모","memo_message":"20잔","prep_label":"준비 담당","prep_message":"어느 수량이 최종일까요?","takeaway":"사장님이 알고 싶은 것","checks":["최종 요청","다음 담당자","처리 상태"],"footer":"가상 사례 · 특정 매장의 실제 문제를 뜻하지 않습니다."},
+    {"number":3,"role":"solution_flow","kicker":"02 · 제품 적용 흐름","headline":["요청 한 건을,","끝날 때까지 이어봅니다."],"support":"직원이 직접 접수한 고객 요청을 기준으로 다음 행동을 정리합니다.","ticket_label":"고객 요청 · 수량 변경","ticket_fields":[{"label":"변경 내용","value":"20잔 → 24잔"},{"label":"확인할 내용","value":"최종 수량 · 수령 시간"},{"label":"다음 행동","value":"담당자가 고객에게 확인"}],"steps":[{"label":"접수","detail":"요청 기록"},{"label":"확인","detail":"부족한 정보 질문"},{"label":"초안","detail":"답변 준비"},{"label":"종결","detail":"직원이 확인"}],"scope":"주문 시스템 자동 동기화와 고객 메시지 자동 발송은 이 시안에 포함되지 않습니다.","footer":"StoreManager 로컬 고객 요청 경로를 바탕으로 한 시각 시안"},
+    {"number":4,"role":"owner_checklist","kicker":"03 · 사장님이 보는 결과","headline":["주문 변경 요청,","끝까지 확인해봅니다."],"support":"사장님은 세 가지 상태를 살펴보면 됩니다.","checks":[{"number":"01","title":"무엇이 바뀌었나","detail":"최종 요청 내용"},{"number":"02","title":"누가 답할 차례인가","detail":"다음 담당자와 행동"},{"number":"03","title":"끝났나","detail":"응대·처리 상태"}],"cta":"단체 주문 변경, 가상으로 체험","cta_support":"실제 고객 정보나 외부 메시지 전송 없이 확인합니다.","footer":"제품책자 방향 탐색 시안 · 실제 제공 범위는 별도 검증"}
+  ]
+}

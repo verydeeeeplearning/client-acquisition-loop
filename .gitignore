@@ -29,6 +29,8 @@ runtime/
 runs/
 logs/
 backups/
+tmp/
+concepts/**/booklet.html
 *.log
 *.pid
 
