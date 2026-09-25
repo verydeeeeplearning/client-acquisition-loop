@@ -12,11 +12,13 @@ export async function enqueueMessage(db,{member,pack,config,baseUrl,env={},touch
  const outreach=member.outreach;
  const opening=outreach?(touch>1?outreach.followup_opening:outreach.opening):'공개 맥락을 바탕으로 검토할 업무와 체험 자료를 정리했습니다.';
  const cta=outreach?.call_to_action??'맞춤 요약·기능 카탈로그·데모 보기';
+ // Booklet mail (contract 3): summary lines and the pilot line follow the first sentence.
+ const lines=touch>1?[]:(outreach?.lines??[]);
  const payload={
   to:account.email,from:env.CAL_FROM_EMAIL??'Fixture <fixture@example.invalid>',
   subject:outreach?(touch>1?outreach.followup_subject:outreach.subject):(touch>1?'자료 확인 안내 · ':'업무 적용 제안 · ')+account.name,
-  text:account.name+' 담당자님,\n'+opening+'\n'+cta+'\n'+link+'\n수신거부: '+unsubscribe,
-  html:'<p>'+escaped(account.name)+' 담당자님,</p><p>'+escaped(opening)+'</p><p><a href="'+escaped(link)+'">'+escaped(cta)+'</a></p><p><a href="'+escaped(unsubscribe)+'">수신거부</a></p>',
+  text:account.name+' 담당자님,\n'+[opening,...lines].join('\n')+'\n'+cta+'\n'+link+'\n수신거부: '+unsubscribe,
+  html:'<p>'+escaped(account.name)+' 담당자님,</p>'+[opening,...lines].map(line=>'<p>'+escaped(line)+'</p>').join('')+'<p><a href="'+escaped(link)+'">'+escaped(cta)+'</a></p><p><a href="'+escaped(unsubscribe)+'">수신거부</a></p>',
   headers:{'List-Unsubscribe':'<'+unsubscribe+'>','List-Unsubscribe-Post':'List-Unsubscribe=One-Click'},
   ...(env.CAL_REPLY_DOMAIN?{replyTo:'reply+'+reply+'@'+env.CAL_REPLY_DOMAIN}:{})
  };

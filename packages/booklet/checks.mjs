@@ -36,20 +36,43 @@ function visibleStrings(ir) {
 const pathText = path => path.map(part => (typeof part === 'number' ? `[${part}]` : `.${part}`)).join('').replace(/^\./, '');
 
 // Numbers the master content, the pilot offer and evidence can justify.
-function allowedNumbers(master, ir, usable) {
+export function allowedNumbers({ master, mode = 'fixture', cardIds, slotValues = [], facts = [] }) {
+  const usable = usableMaster(master, { mode });
   const sources = [];
   const collect = value => { if (typeof value === 'string' || typeof value === 'number') sources.push(String(value)); else if (Array.isArray(value)) value.forEach(collect); else if (value && typeof value === 'object') Object.values(value).forEach(collect); };
-  const cardIds = [ir.cards.hero, ...ir.cards.supporting];
   collect(usable.booklets.filter(item => cardIds.includes(item.card)));
   collect(usable.cards.filter(card => cardIds.includes(card.id)).map(card => card.title));
   collect(master.template);
   collect(master.pilot);
   collect(master.charter.checks.approved_values);
-  collect(ir.slots.filter(slot => slot.source !== 'fact' || slot.evidence_ids.length).map(slot => slot.value));
-  collect(ir.facts.map(fact => [fact.text, fact.quote, fact.value]));
+  collect(slotValues);
+  collect(facts.map(fact => [fact.text, fact.quote, fact.value]));
   const weeks = master.pilot.duration.prepare_weeks + master.pilot.duration.run_weeks;
   collect([weeks, ...Array.from({ length: weeks }, (_, index) => index + 1)]);
   return new Set(sources.flatMap(numberTokens));
+}
+
+// Expression rules (charter section 9) for customer-visible text. The booklet, email
+// drafts and Orchard plan sentences share them. entries: [{path, text, example}];
+// example areas show fictional data, so prices and numbers are not checked there.
+export function textIssues(entries, { master, mode = 'fixture', numbers }) {
+  const { charter } = usableMaster(master, { mode });
+  const withheld = charter.boundary_cases.items.filter(item => item.sales_use === 'withheld').flatMap(item => item.withheld_phrases);
+  const errors = [];
+  const add = (code, path, message) => errors.push({ code, path: Array.isArray(path) ? pathText(path) : path, message });
+  for (const { path, text: value, example = false } of entries) {
+    for (const phrase of charter.checks.forbidden_phrases) if (value.includes(phrase)) add('FORBIDDEN_PHRASE', path, `contains ${phrase}`);
+    for (const phrase of withheld) if (value.includes(phrase)) add('WITHHELD_PHRASE', path, `contains ${phrase}`);
+    for (const name of charter.checks.competitor_names) if (value.includes(name)) add('COMPETITOR_NAME', path, `contains ${name}`);
+    for (const phrase of charter.checks.catalogue_only_phrases) if (value.includes(phrase)) add('CATALOGUE_ONLY_PHRASE', path, `status phrase ${phrase} belongs only in the catalogue`);
+    if (mode !== 'fixture' && PLACEHOLDER.test(value)) add('PLACEHOLDER', path, 'sender placeholders must be replaced outside fixture mode');
+    if (GUARANTEE.test(value)) add('GUARANTEE_CLAIM', path, 'guarantees are not allowed');
+    if (EXAMPLE_VARIABLES.some(key => value.includes(`{${key}}`)) || /\{[^{}]+\}/.test(value)) add('UNRESOLVED_SLOT', path, 'contains an unresolved slot');
+    if (example) continue;
+    if (PRICE.test(value) && !charter.checks.approved_values.some(item => value.includes(item.text))) add('PRICE_CLAIM', path, 'prices are allowed only as approved values');
+    for (const token of numberTokens(value)) if (!numbers.has(token)) add('UNGROUNDED_NUMBER', path, `number ${token} has no fact, master content or example label`);
+  }
+  return errors;
 }
 
 // Compare an IR with the canonical composition. Returns the first differing paths.
@@ -100,25 +123,13 @@ export function checkBookletIr(ir, context) {
   if (JSON.stringify(planned) !== JSON.stringify(ir.planned_feature_ids)) add('FEATURES_MISMATCH', 'planned_feature_ids', 'planned_feature_ids must list the planned features in use');
 
   // Expression rules (charter section 9) over every customer-visible string.
-  const withheld = charter.boundary_cases.items.filter(item => item.sales_use === 'withheld').flatMap(item => item.withheld_phrases);
-  const numbers = allowedNumbers(master, ir, usable);
+  const numbers = allowedNumbers({ master, mode, cardIds, slotValues: ir.slots.filter(slot => slot.source !== 'fact' || slot.evidence_ids.length).map(slot => slot.value), facts: ir.facts });
+  const entries = visibleStrings(ir).map(entry => ({ ...entry, example: insideExample(entry.path) }));
+  errors.push(...textIssues(entries, { master, mode, numbers }));
   const factStoreNames = ir.facts.filter(fact => fact.kind === 'store_name').map(fact => String(fact.value ?? '')).filter(Boolean);
-  for (const { path, text: value } of visibleStrings(ir)) {
-    for (const phrase of charter.checks.forbidden_phrases) if (value.includes(phrase)) add('FORBIDDEN_PHRASE', path, `contains ${phrase}`);
-    for (const phrase of withheld) if (value.includes(phrase)) add('WITHHELD_PHRASE', path, `contains ${phrase}`);
-    for (const name of charter.checks.competitor_names) if (value.includes(name)) add('COMPETITOR_NAME', path, `contains ${name}`);
-    for (const phrase of charter.checks.catalogue_only_phrases) if (value.includes(phrase)) add('CATALOGUE_ONLY_PHRASE', path, `status phrase ${phrase} belongs only in the catalogue`);
-    if (mode !== 'fixture' && PLACEHOLDER.test(value)) add('PLACEHOLDER', path, 'sender placeholders must be replaced outside fixture mode');
-    if (GUARANTEE.test(value)) add('GUARANTEE_CLAIM', path, 'guarantees are not allowed');
-    if (EXAMPLE_VARIABLES.some(key => value.includes(`{${key}}`)) || /\{[^{}]+\}/.test(value)) add('UNRESOLVED_SLOT', path, 'contains an unresolved slot');
-    const example = insideExample(path);
-    if (!example) {
-      if (PRICE.test(value) && !charter.checks.approved_values.some(item => value.includes(item.text))) add('PRICE_CLAIM', path, 'prices are allowed only as approved values');
-      for (const token of numberTokens(value)) if (!numbers.has(token)) add('UNGROUNDED_NUMBER', path, `number ${token} has no fact, master content or example label`);
-    } else {
-      if (ENTITY_LABEL(path) && STORE_LABEL.test(value.trim()) && !ANONYMOUS_STORE.test(value.trim())) add('EXAMPLE_STORE_NAME', path, 'example screens use anonymous store labels such as 07번 매장');
-      for (const name of factStoreNames) if (value.includes(name)) add('EXAMPLE_STORE_NAME', path, `example areas cannot show the confirmed store name ${name}`);
-    }
+  for (const { path, text: value } of entries.filter(entry => entry.example)) {
+    if (ENTITY_LABEL(path) && STORE_LABEL.test(value.trim()) && !ANONYMOUS_STORE.test(value.trim())) add('EXAMPLE_STORE_NAME', path, 'example screens use anonymous store labels such as 07번 매장');
+    for (const name of factStoreNames) if (value.includes(name)) add('EXAMPLE_STORE_NAME', path, `example areas cannot show the confirmed store name ${name}`);
   }
   const demoLink = ir.pages[5].demo_link;
   const placeholderLink = demoLink === master.template.placeholders.demo_link;

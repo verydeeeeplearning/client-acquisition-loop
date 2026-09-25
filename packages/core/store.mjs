@@ -54,12 +54,19 @@ export async function configCampaign(db,config) {
  await db.query(`INSERT INTO campaigns(id,config,config_hash) VALUES($1,$2,$3) ON CONFLICT(id)
   DO UPDATE SET config=excluded.config,config_hash=excluded.config_hash`,[config.campaign_id,config,hash(config)]);
 }
-async function addJob(tx,{memberId,batchId,stage,input,now,expiryHours=72,contractVersion='1'}) {
+// Work contract 3 (booklet-v1, system design v0.7 section 6.1). With agents.executor
+// hermes_mcp the Hermes stages wait for MCP claims; otherwise the worker runs them
+// through the fixture executor.
+export const HERMES_STAGES=Object.freeze(['research','classify','orchard_analysis','booklet_write','render','review','outreach']);
+const BOOKLET_NEXT={enrich:'research',research:'classify',classify:'orchard_analysis',orchard_analysis:'booklet_write',booklet_write:'render',render:'review',review:'outreach',outreach:'publish',publish:'outbox'};
+export const contractFor=config=>config.releases?.proposal_format==='booklet-v1'?'3':config.agents?.enabled?'2':'1';
+export const stageExecutor=(config,stage,contractVersion)=>contractVersion==='3'&&HERMES_STAGES.includes(stage)&&config.agents?.executor==='hermes_mcp'?'hermes':'worker';
+async function addJob(tx,{memberId,batchId,stage,input,now,expiryHours=72,contractVersion='1',executor='worker'}) {
  const key=hash({memberId,batchId,stage,input,version:contractVersion});
  const jobId='job-'+key.slice(0,24);
- await tx.query(`INSERT INTO jobs(id,unique_key,batch_id,member_id,stage,input,run_after,expires_at,contract_version,implementation_version)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9) ON CONFLICT(unique_key) DO NOTHING`,
- [jobId,key,batchId,memberId,stage,input,iso(now),hours(now,expiryHours),contractVersion]);
+ await tx.query(`INSERT INTO jobs(id,unique_key,batch_id,member_id,stage,input,run_after,expires_at,contract_version,implementation_version,executor)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) ON CONFLICT(unique_key) DO NOTHING`,
+ [jobId,key,batchId,memberId,stage,input,iso(now),hours(now,expiryHours),contractVersion,executor]);
  return jobId;
 }
 export async function createBatch(db,config,{now=new Date(),period=weekStart(now)}={}) {
@@ -139,7 +146,7 @@ export async function createBatch(db,config,{now=new Date(),period=weekStart(now
     memberSnapshot.experiment_id=exp.id;memberSnapshot.variant=allocation;
    }
    await tx.query('INSERT INTO members(id,batch_id,account_id,snapshot) VALUES($1,$2,$3,$4)',[memberId,batchId,a.id,memberSnapshot]);
-   await addJob(tx,{memberId,batchId,stage:'enrich',input:memberSnapshot,now,expiryHours:config.runtime.company_job_expiry_hours,contractVersion:config.agents?.enabled?'2':'1'});
+   await addJob(tx,{memberId,batchId,stage:'enrich',input:memberSnapshot,now,expiryHours:config.runtime.company_job_expiry_hours,contractVersion:contractFor(config)});
   }
   if(!selected.length)await tx.query("UPDATE batches SET status='completed_empty' WHERE id=$1",[batchId]);
   await audit(tx,'batch_created',{batch_id:batchId,selected:selected.length,by_industry:Object.fromEntries(config.audience.industry_ids.map(industry=>[industry,selected.filter(a=>a.industry_id===industry).length])),excluded},now);
@@ -150,7 +157,7 @@ export async function claimJob(db,owner,now=new Date(),{campaignId,mode}={}) {
  return db.transaction(async tx=>{
   await lockWorkClaim(tx);
   const jobs=(await tx.query(`SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id
-    WHERE j.status IN ('queued','retry_wait') AND j.run_after<=$1 AND j.expires_at>$1
+    WHERE j.executor='worker' AND j.status IN ('queued','retry_wait') AND j.run_after<=$1 AND j.expires_at>$1
     AND ($2::text IS NULL OR b.campaign_id=$2) AND ($3::text IS NULL OR b.config->>'mode'=$3)
     ORDER BY j.run_after,j.id FOR UPDATE OF j SKIP LOCKED LIMIT 10`,[iso(now),campaignId??null,mode??null])).rows;
   for(const job of jobs){
@@ -175,12 +182,27 @@ export async function completeJob(db,job,output,now=new Date()) {
    WHERE id=$1 AND owner=$2 AND fence=$3 AND status='running' AND lease_until>$5 RETURNING id`,
    [job.id,job.owner,job.fence,output,iso(now)]);
   requireValue(changed.rows.length===1,'Job completion lost its fence','FENCE_LOST');
-  const next=(job.contract_version==='2'?AGENT_NEXT:NEXT)[job.stage];
+  // Contract 3 stages may choose their next stage (a review sends the booklet back).
+  const chosen=job.contract_version==='3'&&output&&Object.hasOwn(output,'next_stage');
+  const next=chosen?output.next_stage:(job.contract_version==='3'?BOOKLET_NEXT:job.contract_version==='2'?AGENT_NEXT:NEXT)[job.stage];
+  requireValue(!chosen||next===null||Object.hasOwn(BOOKLET_NEXT,next),'Unknown next stage: '+next);
+  let jobId=null;
   if(next){
    await tx.query('UPDATE members SET stage=$2,status=$3 WHERE id=$1',[job.member_id,next,'queued']);
-   await addJob(tx,{memberId:job.member_id,batchId:job.batch_id,stage:next,input:{previous:job.id,output_hash:hash(output)},now,expiryHours:job.config.runtime.company_job_expiry_hours,contractVersion:job.contract_version});
+   jobId=await addJob(tx,{memberId:job.member_id,batchId:job.batch_id,stage:next,input:{previous:job.id,output_hash:hash(output)},now,expiryHours:job.config.runtime.company_job_expiry_hours,contractVersion:job.contract_version,executor:stageExecutor(job.config,next,job.contract_version)});
   }
   await audit(tx,'stage_completed',{batch_id:job.batch_id,job_id:job.id,stage:job.stage},now);
+  return {next:next??null,job_id:jobId};
+ });
+}
+// Sends a company to user review without retrying (system design v0.7, section 6.4).
+export async function holdJob(db,job,{code,message},now=new Date()) {
+ return db.transaction(async tx=>{
+  const reason=code+': '+message;
+  const held=await tx.query("UPDATE jobs SET status='held',error=$4,lease_until=NULL WHERE id=$1 AND owner=$2 AND fence=$3 AND status='running' AND lease_until>$5 RETURNING id",[job.id,job.owner,job.fence,reason,iso(now)]);
+  requireValue(held.rows.length===1,'Job hold lost its fence','FENCE_LOST');
+  await tx.query("UPDATE members SET status='held',reason=$2 WHERE id=$1",[job.member_id,reason]);
+  await audit(tx,'stage_held',{batch_id:job.batch_id,job_id:job.id,stage:job.stage,code},now);
  });
 }
 export async function failJob(db,job,error,now=new Date()) {

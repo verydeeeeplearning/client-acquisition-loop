@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import { requireValue } from './util.mjs';
 import {researchSettings} from '../research/settings.mjs';
 import {cardsForIndustry} from '../industries/messaging.mjs';
+import {HERMES_STAGES} from './store.mjs';
 export async function readConfig(file) {const config=JSON.parse(await fs.readFile(file,'utf8'));validateConfig(config);return config;}
 export function validateConfig(c) {
  requireValue(c && typeof c==='object','Campaign config must be an object');
@@ -10,8 +11,17 @@ export function validateConfig(c) {
  requireValue(c.timezone==='Asia/Seoul','Only the specified Asia/Seoul operating calendar is supported');
  requireValue(c.schedule_owner==='hermes','Hermes must own the business schedule');
  const proposalFormat=c.releases?.proposal_format??'legacy-v1';
- requireValue(['legacy-v1','category-v1'].includes(proposalFormat),'Unsupported proposal format');
- requireValue(c.releases?.summary_total_pages===(proposalFormat==='category-v1'?6:3),'Summary page count does not match proposal format');
+ requireValue(['legacy-v1','category-v1','booklet-v1'].includes(proposalFormat),'Unsupported proposal format');
+ requireValue(c.releases?.summary_total_pages===(proposalFormat==='legacy-v1'?3:6),'Summary page count does not match proposal format');
+ if(proposalFormat==='booklet-v1'){
+  // Work contract 3: outside fixture mode the Hermes stages run only through MCP claims.
+  requireValue(['fixture','hermes_mcp'].includes(c.agents?.executor??'fixture'),'agents.executor must be fixture or hermes_mcp');
+  requireValue(c.mode==='fixture'||c.agents?.executor==='hermes_mcp','Booklet preparation outside fixture mode requires agents.executor=hermes_mcp');
+  requireValue(['per_commit','per_customer'].includes(c.orchard?.repository_analysis??'per_commit'),'orchard.repository_analysis must be per_commit or per_customer');
+  const reservation=c.budgets?.hermes_stage_reservation;
+  requireValue((reservation===undefined&&c.mode==='fixture')||(Number.isFinite(reservation)&&reservation>=0&&(c.mode==='fixture'||reservation>0)),'budgets.hermes_stage_reservation is required outside fixture mode');
+  for(const field of ['max_booklet_reviews','max_booklet_versions','hermes_claim_lease_seconds'])if(c.runtime?.[field]!==undefined)requireValue(Number.isInteger(c.runtime[field])&&c.runtime[field]>0&&c.runtime[field]<=(field==='hermes_claim_lease_seconds'?86400:5),'Invalid runtime.'+field);
+ }
  requireValue(c.releases.catalogue_min_pages<=c.releases.catalogue_target_pages&&c.releases.catalogue_target_pages<=c.releases.catalogue_max_pages,'Catalogue page bounds are inconsistent');
  for(const [label,value] of Object.entries({weekly:c.audience?.max_new_accounts_per_week,daily:c.delivery?.max_messages_per_day,touches:c.delivery?.max_touches_per_account_per_campaign,lease:c.runtime?.job_lease_seconds,attempts:c.runtime?.transient_max_attempts})){
    requireValue(Number.isInteger(value)&&value>0,label+' must be a positive integer');
@@ -63,6 +73,14 @@ export function readiness(c,env=process.env,{release,now=new Date()}={}) {
   need(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(release?.source_repository?.url??'')&&/^[a-f0-9]{40}$/i.test(release?.source_repository?.commit??''),'Approved product release must pin source_repository URL and commit');
   need(c.budgets.max_harness_customer_reservation<=c.budgets.max_account_ai_spend,'Orchard reservation must fit account budget');
   need(c.agents?.enabled===true,'Orchard proposal review requires Hermes agents');
+ }
+ if(c.releases.proposal_format==='booklet-v1'){
+  need(Boolean(env.OPENAI_API_KEY&&env.OPENAI_MODEL),'Orchard OpenAI API key and pinned model');
+  need(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(release?.source_repository?.url??'')&&/^[a-f0-9]{40}$/i.test(release?.source_repository?.commit??''),'Approved product release must pin source_repository URL and commit');
+  need(Boolean(c.booklet?.sender?.company&&c.booklet?.sender?.contact),'booklet.sender company and contact');
+  need(Number.isFinite(c.budgets.max_harness_customer_reservation)&&c.budgets.max_harness_customer_reservation>0,'budgets.max_harness_customer_reservation');
+  // One pass claims every Hermes stage once; repairs need more room than this minimum.
+  need(c.budgets.hermes_stage_reservation*HERMES_STAGES.length+(c.budgets.max_harness_customer_reservation??0)<=c.budgets.max_account_ai_spend,'Hermes stage and Orchard reservations must fit the account budget');
  }
  if(c.releases.proposal_format==='category-v1')for(const industryId of c.audience.industry_ids){
   try{cardsForIndustry(industryId);}catch{need(false,`Category message cards are missing: ${industryId}`);}

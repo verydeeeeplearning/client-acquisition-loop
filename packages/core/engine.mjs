@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {id,iso,hash,hours,requireValue,audit,safeError} from './util.mjs';
-import {registerRelease,upsertAccounts,createBatch,claimJob,renewJob,completeJob,failJob,reconcileJobs,refreshBatchStatus,snapshot,setPause,paused,lockWorkClaim} from './store.mjs';
+import {registerRelease,upsertAccounts,createBatch,claimJob,renewJob,completeJob,failJob,reconcileJobs,refreshBatchStatus,snapshot,setPause,paused,lockWorkClaim,HERMES_STAGES} from './store.mjs';
 import {enqueueMessage,dispatchOne,ingestEvent,optOut,reconcileMessages} from './delivery.mjs';
 import {reserveBudget,settleBudget} from './budget.mjs';
 import {proposeImprovement,evaluateExperiments} from './feedback.mjs';
@@ -18,15 +18,20 @@ import {recentFeedback} from './feedback-input.mjs';
 import {validateAgentOutput} from '../agents/index.mjs';
 import {createMonthlyResearch} from '../research/workflow.mjs';
 import {cardsForIndustry} from '../industries/messaging.mjs';
+import {createPrepService} from '../prep/service.mjs';
+import {runFixtureStage} from '../prep/fixture.mjs';
 
 const ensurePath=(root,name)=>path.join(root,name);
 function limiter(limit){let active=0;const waiting=[];return async action=>{if(active>=limit)await new Promise(resolve=>waiting.push(resolve));else active++;try{return await action();}finally{const next=waiting.shift();if(next)next();else active--;}};}
-export function createService({db,config,release,accounts=[],dataDir,store,provider,jev,generator,agents,env={},clock=()=>new Date(),renderPdf=true}){
+export function createService({db,config,release,accounts=[],dataDir,store,provider,jev,generator,agents,env={},clock=()=>new Date(),renderPdf=true,bookletRenderer,orchard,master}){
  const now=()=>new Date(clock()),owner=id('worker-');
  const workAllowed=()=>{requireValue(config.mode==='fixture'||env.CAL_DEPLOYMENT_ROLE==='mac_mini_production_worker','Worker commands require the configured Mac production role','WORKER_ROLE_REQUIRED');requireValue(config.mode==='fixture'||config.enabled===true,'Campaign is disabled','CAMPAIGN_DISABLED');};
  const calls=[];
  const browser=limiter(Math.max(1,config.runtime.browser_concurrency));
  const monthly=createMonthlyResearch({db,config,release,agents,env,clock});
+ // Work contract 3: the worker runs Hermes stages itself only with the fixture executor.
+ let prepService=null;
+ const prep=()=>prepService??=createPrepService({db,dataDir,env,clock:now,executor:'worker',master,masterDirectory:config.master?.directory,limit:browser,...(bookletRenderer?{renderer:bookletRenderer}:{}),...(orchard?{orchard}:{})});
  async function initialize(){
   await fs.mkdir(dataDir,{recursive:true});
   if(release)await registerRelease(db,release);
@@ -96,6 +101,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
   const member=await loadMember(job),cfg=job.config,account=member.snapshot.account;
   const activeJev=typeof jev==='function'?jev(cfg):jev;
   const activeGenerator=typeof generator==='function'?generator(cfg):generator;
+  if(job.contract_version==='3'&&HERMES_STAGES.includes(job.stage))return runFixtureStage({prep:prep(),job,member,now:now()});
   if(job.stage==='enrich'){
    const enriched=cfg.mode==='fixture'?account:await collectWebsite(account,{clock:now});
    requireValue(enriched.identity_verified&&enriched.facts?.length,'Official identity or source facts could not be established','IDENTITY_UNVERIFIED');
@@ -233,7 +239,8 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
    });
   }
   if(job.stage==='publish'){
-   const rendered=(await db.query("SELECT output FROM jobs WHERE member_id=$1 AND stage='render' AND status='succeeded' ORDER BY completed_at DESC LIMIT 1",[member.id])).rows[0]?.output;
+   // Contract 3 publishes the files that cal_mark_ready checked; older contracts publish the render stage output.
+   const rendered=(await db.query("SELECT output FROM jobs WHERE member_id=$1 AND stage=$2 AND status='succeeded' ORDER BY completed_at DESC LIMIT 1",[member.id,job.contract_version==='3'?'outreach':'render'])).rows[0]?.output;
    requireValue(rendered?.files,'Rendered manifest missing');
    for(const file of rendered.files){
     const body=await fs.readFile(file.path);requireValue(hash(body)===file.sha256,'Artifact changed after QA');
