@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.4",
+  "schema_version": "0.5",
   "configuration_status": "design_example",
   "campaign_id": "smb-acquisition",
   "enabled": false,
@@ -36,6 +36,7 @@
     "ranking_policy_version": null
   },
   "releases": {
+    "proposal_harness_enabled": false,
     "product_release_id": null,
     "industry_pack_release_ids": {},
     "industry_pack_files": [],
@@ -142,6 +143,8 @@
     "max_account_ai_spend": null,
     "max_monthly_variable_spend": null,
     "max_generation_call_reservation": null,
+    "max_harness_customer_reservation": null,
+    "max_harness_ai_calls": null,
     "max_decision_call_reservation": null,
     "max_improvement_ai_spend": null,
     "max_research_ai_spend": null,

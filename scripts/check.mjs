@@ -15,5 +15,5 @@ export async function syntaxCheck(){
  return {syntax_files:files.length,json_files:jsonFiles.length,node:process.versions.node};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- try{console.log(JSON.stringify(await syntaxCheck()));const tests=(await fs.readdir(path.join(root,'tests'))).filter(x=>x.endsWith('.test.mjs')).sort().map(x=>path.join(root,'tests',x));const result=spawnSync(process.execPath,['--test','--test-concurrency=1',...tests],{stdio:'inherit',cwd:root});process.exitCode=result.status??1;}catch(error){console.error(error.message);process.exitCode=1;}
+ try{console.log(JSON.stringify(await syntaxCheck()));const tests=(await fs.readdir(path.join(root,'tests'))).filter(x=>x.endsWith('.test.mjs')).sort().map(x=>path.join(root,'tests',x));const harnessTests=(await fs.readdir(path.join(root,'references','orchard-proposal-harness','tests'))).filter(x=>x.endsWith('.test.mjs')).sort().map(x=>path.join(root,'references','orchard-proposal-harness','tests',x));const result=spawnSync(process.execPath,['--test','--test-concurrency=1',...tests,...harnessTests],{stdio:'inherit',cwd:root});process.exitCode=result.status??1;}catch(error){console.error(error.message);process.exitCode=1;}
 }

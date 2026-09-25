@@ -1,4 +1,4 @@
-# Mac mini 배치 Agentic Workflow v0.4
+# Mac mini 배치 Agentic Workflow v0.5
 
 이 저장소의 실행 대상은 Hermes가 있는 Mac mini입니다. 개발 PC의 웹 화면은 필수 구성 요소가 아닙니다. 운영 DB와 산출물 저장소는 실행 프로세스와 분리하며, 코드 업데이트 때도 처리 이력을 보존합니다.
 
@@ -63,6 +63,8 @@ Hermes 예약은 실행 명령을 DB에 적재하고 launchd 워커가 이를 �
 연락 자격은 별도 정책 원장의 이메일·정책 버전·근거·기한으로 결정합니다. 공개 주소를 찾았다는 이유만으로 자격을 만들어내지 않습니다. 실제 회신은 모델 분류보다 먼저 후속 연락을 중지하고, 불확실한 발송은 재전송 대신 공급자 기록을 대조합니다.
 
 `publication.target: "local"`인 dry_run은 Mac에 자료만 만들므로 S3나 공개 웹사이트 없이 배치·에이전트·QA를 실행할 수 있습니다. 이 모드도 실제 모델을 사용하면 비용이 발생합니다. `fixture`는 외부 호출이 없습니다.
+
+`releases.proposal_harness_enabled: true`이면 자료 생성 작업에서 [Orchard Harness](../orchard-harness-integration-v0.5.md)의 두 URL 수집·OpenAI 계획·브랜드 렌더·QA가 고객별로 실행됩니다. 기존 Hermes 제안 검토 후 Harness 결과도 별도 Hermes Review로 확인합니다. Harness의 모델 호출은 예산 예약에 포함되며 이미 시작한 불확실한 호출을 자동으로 재생하지 않습니다. 실제품 릴리스에는 `source_repository.url`과 승인된 40자리 Git 커밋을 명시합니다.
 
 live 발송은 `publication.target: "cloud"`, 공개 자료 URL, private 저장소, Resend 발신·수신 도메인/서명 웹훅이 필요합니다. 고객 데모는 Vercel 등 공개 호스트의 산출물이며, Mac에서 관리 화면을 열어둘 필요는 없습니다. 클라우드 웹훅은 Mac이 중단된 동안에도 회신과 거부를 DB에 저장합니다.
 

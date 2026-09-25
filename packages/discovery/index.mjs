@@ -19,6 +19,7 @@ export async function loadFixture({now=new Date()}={}) {
   const timestamp=iso(now),until=iso(new Date(now).getTime()+30*86400000);
   Object.assign(config,{configuration_status:'synthetic_fixture',enabled:true,mode:'fixture',campaign_id:'fixture-fitness'});
   config.agents={...(config.agents??{}),enabled:false}; // Historical renderer fixture; multi-industry suite exercises the role agents.
+  config.releases.proposal_harness_enabled=false; // Monthly suite opts into the Orchard integration fixture explicitly.
   config.monthly_research={...(config.monthly_research??{}),enabled:false};
   Object.assign(config.audience,{industry_ids:['fitness'],max_new_accounts_per_week:4,ranking_policy_version:'fixture-ranking-v1'});
   config.releases.product_release_id=release.id;config.releases.industry_pack_release_ids={fitness:release.industry_packs.fitness.id};

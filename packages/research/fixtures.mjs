@@ -4,6 +4,7 @@ import {CRITERIA} from './scoring.mjs';
 export async function loadMonthlyResearchFixture({now=new Date()}={}){
  const data=await loadMultiIndustryFixture({now});
  data.config.campaign_id='fixture-monthly-smb';
+ data.config.releases.proposal_harness_enabled=true;
  data.config.monthly_research={enabled:true,max_accounts:200,max_age_days:45,category_sample_size:8,lease_seconds:300};
  data.config.schedules.monthly_research={day:1,local_time:'00:10'};
  const ratings={beauty_wellness:[5,4,4,3,3,2],cafe_restaurant:[4,4,3,4,3,3],education:[5,5,3,3,4,3],home_services:[4,3,4,4,3,2]};

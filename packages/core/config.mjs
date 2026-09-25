@@ -23,6 +23,10 @@ export function validateConfig(c) {
   requireValue(Number.isInteger(c.runtime.max_content_repairs)&&c.runtime.max_content_repairs>=0&&c.runtime.max_content_repairs<=3,'max_content_repairs must be 0..3');
  }
  if(c.publication.target)requireValue(['local','cloud'].includes(c.publication.target),'publication.target must be local or cloud');
+ if(c.releases.proposal_harness_enabled===true&&c.mode!=='fixture'){
+  requireValue(Number.isInteger(c.budgets?.max_harness_ai_calls)&&c.budgets.max_harness_ai_calls>0&&c.budgets.max_harness_ai_calls<=180,'budgets.max_harness_ai_calls must be 1..180');
+  requireValue(Number.isFinite(c.budgets?.max_harness_customer_reservation)&&c.budgets.max_harness_customer_reservation>0,'budgets.max_harness_customer_reservation is required');
+ }
  if(c.monthly_research?.enabled){researchSettings(c);requireValue(c.agents?.enabled,'Monthly research requires role agents');}
  return c;
 }
@@ -51,10 +55,17 @@ export function readiness(c,env=process.env,{release,now=new Date()}={}) {
  const cloud=c.publication.target!=='local';
  if(cloud)for(const key of ['CAL_S3_BUCKET','CAL_S3_REGION','AWS_ACCESS_KEY_ID','AWS_SECRET_ACCESS_KEY'])need(Boolean(env[key]),key);
  need(Boolean(env.CAL_LINK_SECRET)&&env.CAL_LINK_SECRET.length>=32,'CAL_LINK_SECRET (at least 32 characters)');
+ if(c.releases.proposal_harness_enabled===true){
+  need(Boolean(env.OPENAI_API_KEY&&env.OPENAI_MODEL),'Orchard OpenAI API key and pinned model');
+  need(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(release?.source_repository?.url??'')&&/^[a-f0-9]{40}$/i.test(release?.source_repository?.commit??''),'Approved product release must pin source_repository URL and commit');
+  need(c.budgets.max_harness_customer_reservation<=c.budgets.max_account_ai_spend,'Orchard reservation must fit account budget');
+  need(c.agents?.enabled===true,'Orchard proposal review requires Hermes agents');
+ }
  if(cloud)need(Boolean(env.CAL_PUBLIC_BASE_URL?.startsWith('https://')),'HTTPS CAL_PUBLIC_BASE_URL');
  if(c.agents?.enabled){
   const minimum=['research','strategy','proposal','review','outreach','review'].reduce((sum,role)=>sum+(c.agents.roles[role]?.reservation_usd??c.budgets.max_generation_call_reservation),0)+(c.models.jev_rollout==='disabled'?0:c.budgets.max_decision_call_reservation);
-  need(Number.isFinite(minimum)&&minimum<=c.budgets.max_account_ai_spend,'Agent path reservations must fit account budget (research, strategy, proposal, review, outreach, review)');
+  const harness=c.releases.proposal_harness_enabled===true?c.budgets.max_harness_customer_reservation+(c.agents.roles.review?.reservation_usd??c.budgets.max_generation_call_reservation):0;
+  need(Number.isFinite(minimum+harness)&&minimum+harness<=c.budgets.max_account_ai_spend,'Agent and Orchard path reservations must fit account budget');
  }
  if(release)need(!release.fixture_only&&Boolean(release.approved_at),'An approved non-fixture product release is required');
  if(c.models.jev_rollout!=='disabled'){

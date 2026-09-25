@@ -106,7 +106,7 @@ export function createApp({ service, mode = 'fixture', adminToken, webhookSecret
     if (/^[a-f0-9]{64}$/i.test(artifact.sha256 ?? '')) response.set('ETag', `"${artifact.sha256}"`);
     response.send(artifact.body);
   };
-  for (const page of ['summary', 'catalogue', 'demo']) app.get(`/p/:token/${page}`, (request, response) => sendArtifact(request, response, `${page}.html`));
+  for (const page of ['summary', 'proposal', 'catalogue', 'demo']) app.get(`/p/:token/${page}`, (request, response) => sendArtifact(request, response, `${page}.html`));
   app.get('/p/:token/files/:name', (request, response) => sendArtifact(request, response, request.params.name));
   app.get(['/materials/:materialId/:page','/materials/:materialId'],async(request,response)=>{
     const name=({demo:'common-demo.html',catalogue:'catalogue.html','catalogue.pdf':'catalogue.pdf'})[request.params.page??'catalogue'];

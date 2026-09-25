@@ -21,7 +21,8 @@ flowchart LR
   P --> V[Review Agent]
   V -->|수정 지시| P
   V --> O[Outreach Agent + Review]
-  O --> A[3장 요약 · 10장 카탈로그 · 업무 데모]
+  O --> OH[Orchard Harness · 고객 사이트 + 제품 저장소 + OpenAI 계획 · 렌더 · QA]
+  OH --> A[3장 요약 · Orchard 제안 · 10장 카탈로그 · 업무 데모]
   A --> E[발송 자격 · Outbox · Resend]
   E --> F[회신 · 수신거부 · 성과]
   F --> L[Feedback Agent · 후보 실험]
@@ -99,15 +100,18 @@ npm run test:browser
 
 운영 모드의 같은 단계들은 [versioned role prompts](agents/roles/README.md)를 Hermes CLI의 별도 세션으로 실행합니다. 역할마다 모델/프로필을 지정할 수 있고, JEV는 시나리오·회신의 typed 판단에 사용합니다. 결과·입력 해시·역할·모델·사용량·수정 시도는 DB에 남습니다. 생성 중단 후에는 완료된 결과를 재사용합니다.
 
+Orchard Harness를 활성화하면 고객별 자료 생성 때 공식 웹사이트와 **승인된 커밋의 제품 GitHub 저장소를 매 고객마다 다시 분석**합니다. 원본 Harness의 OpenAI Responses API 계획·렌더·브라우저/PDF QA를 실행하고 별도의 고객별 제안 HTML·PDF를 같은 자료 묶음에 추가합니다. 이 호출은 Hermes/JEV 호출과 별도 과금되며 저장소 텍스트 일부가 OpenAI API로 전송됩니다. 내부 저장소 복제본과 근거 파일은 고객에게 공개하지 않습니다. [설정·비용·복구 계약](docs/orchard-harness-integration-v0.5.md)을 참고하세요.
+
 웹 미리보기가 필요한 경우에만 `npm run preview`를 사용합니다. 로컬 dry_run은 S3나 공개 웹 배포 없이 Mac에 자료를 만들 수 있습니다. 실제 발송을 하는 live 모드에서는 원래 설계대로 공개 자료 호스트, private 저장소와 웹훅이 필요합니다.
 
 ## 검증 범위와 자료
 
-실제 Mac 서비스/예약 등록, Hermes·JEV 과금 호출, 실제 수신자 발송, Vercel 배포와 원격 Git push는 이 Windows 작업 공간에서 수행하지 않았습니다. 운영 계정·승인 제품·정책을 넣은 대상 환경 검증이 필요합니다. 예산 예약은 공급자의 실제 청구 상한과 동일하지 않으며 불확실한 비용은 예약으로 남깁니다.
+실제 Mac 서비스/예약 등록, Hermes·JEV·OpenAI 과금 호출, 실제 수신자 발송과 Vercel 배포는 이 Windows 작업 공간에서 수행하지 않았습니다. 운영 계정·승인 제품·정책을 넣은 대상 환경 검증이 필요합니다. 예산 예약은 공급자의 실제 청구 상한과 동일하지 않으며 불확실한 비용은 예약으로 남깁니다.
 
 - [v0.3 구현 검증](docs/implementation-verification-v0.3.md)
 - [v0.4 월간 조사·점수화](docs/monthly-research-v0.4.md) · [점수 정책 해설](docs/scoring-policy.ko.md)
 - [v0.4 구현 검증](docs/implementation-verification-v0.4.md)
+- [v0.5 Orchard Harness 통합·검증](docs/orchard-harness-integration-v0.5.md) · [검증 기록](docs/implementation-verification-v0.5.md)
 - [Mac 운영 절차](docs/runbooks/mac-mini.md)
 - [에이전트·업종·정책 설정](docs/runbooks/agentic-workflow.ko.md)
 - [전체 설계](docs/system-design-v0.2.md) · [원본 자료와 출처](references/SOURCES.md)

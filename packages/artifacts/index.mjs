@@ -189,8 +189,16 @@ export async function createPack(input) {
   const catalogueHtml=shared.html;
   await write('catalogue.html','catalogue','text/html; charset=utf-8',catalogueHtml);
   if(renderPdf)await write('catalogue.pdf','catalogue_pdf','application/pdf',shared.pdf);
-  const order=['summary.html','catalogue.html','demo.html','common-demo.html','FONT-LICENSE.txt','summary.pdf','catalogue.pdf'];files.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
-  const manifest={version:1,pack_id:packId,account_id:account.id,scenario_id:scenario.id,release_id:release.id,material_id:release.material.id,catalogue_reused:shared.reused,catalogue_fingerprint:fingerprint,fixture_only:!!release.fixture_only,common_routes:{catalogue:`${commonRoot}/catalogue`,demo:`${commonRoot}/demo`},routes:{landing:root,summary:`${root}/summary`,catalogue:`${root}/catalogue`,demo:`${root}/demo`},files:files.map(({path:local,...file})=>file)};
+  const extra=input.orchard?.files??[];
+  if(extra.length){
+    if(extra.length!==2||new Set(extra.map(f=>f.name)).size!==2||!extra.some(f=>f.name==='proposal.html')||!extra.some(f=>f.name==='proposal.pdf')||input.orchard?.qa?.passed!==true)fail('Verified Orchard proposal HTML and PDF are required together');
+    for(const file of extra){
+      if(file.name==='proposal.html'&&file.mime!=='text/html; charset=utf-8'||file.name==='proposal.pdf'&&file.mime!=='application/pdf'||!Buffer.isBuffer(file.body))fail('Invalid Orchard artifact');
+      await write(file.name,file.kind,file.mime,file.body);
+    }
+  }
+  const order=['summary.html','proposal.html','catalogue.html','demo.html','common-demo.html','FONT-LICENSE.txt','summary.pdf','proposal.pdf','catalogue.pdf'];files.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+  const manifest={version:1,pack_id:packId,account_id:account.id,scenario_id:scenario.id,release_id:release.id,material_id:release.material.id,catalogue_reused:shared.reused,catalogue_fingerprint:fingerprint,fixture_only:!!release.fixture_only,common_routes:{catalogue:`${commonRoot}/catalogue`,demo:`${commonRoot}/demo`},routes:{landing:root,summary:`${root}/summary`,...(extra.length?{proposal:`${root}/proposal`}:{}),catalogue:`${root}/catalogue`,demo:`${root}/demo`},...(extra.length?{proposal_harness:{version:'orchard-v1',repository_commit:input.orchard.commit,model_calls:input.orchard.model_calls,qa_passed:true}}:{}),files:files.map(({path:local,...file})=>file)};
   await fs.writeFile(path.join(outputDir,'manifest.json'),JSON.stringify(manifest,null,2));
   return {manifest,files,summaryHtml,catalogueHtml,demoHtml,commonDemoHtml};
 }
@@ -198,14 +206,20 @@ export async function createPack(input) {
 export async function qaPack({outputDir,baseUrl,browserExecutable}) {
   const errors=[],checks=[];const manifest=JSON.parse(await fs.readFile(path.join(outputDir,'manifest.json'),'utf8'));let server,b;
   try {
-    for(const f of manifest.files) {if(!/^(summary|catalogue|demo|common-demo)\.html$|^(summary|catalogue)\.pdf$|^FONT-LICENSE\.txt$/.test(f.name)) throw new Error(`Unsafe manifest file: ${f.name}`);if(hash(await fs.readFile(path.join(outputDir,f.name)))!==f.sha256)throw new Error(`File digest mismatch: ${f.name}`);}
+    for(const f of manifest.files) {if(!/^(summary|proposal|catalogue|demo|common-demo)\.html$|^(summary|proposal|catalogue)\.pdf$|^FONT-LICENSE\.txt$/.test(f.name)) throw new Error(`Unsafe manifest file: ${f.name}`);if(hash(await fs.readFile(path.join(outputDir,f.name)))!==f.sha256)throw new Error(`File digest mismatch: ${f.name}`);}
     checks.push('Artifact allowlist and SHA-256 digests verified');
     let origin=baseUrl;
     if(!origin) {server=createServer(async(req,res)=>{try {const pathname=new URL(req.url,'http://localhost').pathname;const tail=pathname.split('/').pop();const name=pathname.startsWith('/materials/')&&tail==='demo'?'common-demo':tail;const f=manifest.files.find(f=>f.name===name || f.name===`${name}.html`);if(!f){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',f.mime);res.end(await fs.readFile(path.join(outputDir,f.name)));}catch{res.writeHead(500);res.end();}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin=`http://127.0.0.1:${server.address().port}`;}
     b=await browser(browserExecutable);const page=await b.newPage();page.on('pageerror',err=>errors.push(err.message));
     const packOrigin=baseUrl ? baseUrl.replace(/\/$/,'') : origin;
-    for(const [name,count] of [['summary',3],['catalogue',10],['demo',0],['common-demo',0]]) {
+    for(const [name,count] of [['summary',3],...(manifest.proposal_harness?[['proposal',4]]:[]),['catalogue',10],['demo',0],['common-demo',0]]) {
       const response=await page.goto(`${packOrigin}/${name==='common-demo'?'files/common-demo.html':name}?qa=1`,{waitUntil:'load'});if(!response?.ok())throw new Error(`${name}: HTTP ${response?.status()}`);await page.evaluate(()=>document.fonts.ready);
+      if(name==='proposal'){
+        if(await page.locator('.slide').count()!==4||!manifest.proposal_harness.qa_passed)errors.push('Orchard proposal must pass four-slide visual QA');
+        const stored=await fs.readFile(path.join(outputDir,'proposal.pdf'));if((stored.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length!==4)errors.push('Orchard proposal PDF must have four pages');
+        checks.push('Original Orchard Harness: four-slide HTML/PDF and visual QA');
+        continue;
+      }
       const hrefs=await page.locator('a').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')));
       for(const href of hrefs) {
         if(href.startsWith('#')) {if(!await page.locator(href).count())errors.push(`${name}: missing anchor ${href}`);continue;}

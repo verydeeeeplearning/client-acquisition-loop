@@ -9,6 +9,7 @@ import {reconcileInbox} from './inbox.mjs';
 import {loadEligibilityRegistry,applyEligibility} from './eligibility.mjs';
 import {normalizeAccounts,collectWebsite,importConfiguredSource} from '../discovery/index.mjs';
 import {createPack,validatePack,qaPack} from '../artifacts/index.mjs';
+import {generateOrchardProposal} from '../artifacts/orchard.mjs';
 import {readiness} from './config.mjs';
 import {businessDaysAfter,kstParts} from './time.mjs';
 import {runRecordedAgent} from './agent-journal.mjs';
@@ -199,8 +200,26 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
    const packToken=hash([packId,'public',env.CAL_LINK_SECRET??'fixture-link-secret']).slice(0,40);
    requireValue(cfg.mode==='fixture'||env.CAL_LINK_SECRET?.length>=32,'Production link secret missing');
    const outputDir=ensurePath(dataDir,'packs/'+packId);
+   let orchard=null;
+   if(cfg.releases.proposal_harness_enabled===true){
+    const orchardDir=ensurePath(dataDir,'orchard-private/'+packId);
+    if(cfg.mode!=='fixture'){
+     // Unknown external API usage remains reserved. A completed Orchard checkpoint
+     // can be reused after a crash without another OpenAI request.
+     const status=await fs.readFile(path.join(orchardDir,'status.json'),'utf8').then(JSON.parse).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+     requireValue(status?.status!=='call_unknown','Orchard call was interrupted; reconcile before replay','ORCHARD_CALL_UNRESOLVED');
+     if(status?.status!=='qa_passed')await budgetFor(job,'orchard',cfg.budgets.max_harness_customer_reservation);
+    }
+    orchard=await generateOrchardProposal({account,release:product,scenario,plan:member.plan,outputDir:orchardDir,mode:cfg.mode,env,maxAiCalls:cfg.budgets.max_harness_ai_calls??180});
+    const orchardPlan=JSON.parse(await fs.readFile(path.join(orchardDir,'plan.json'),'utf8'));
+    const evidence=await fs.readFile(path.join(orchardDir,'evidence.json'),'utf8').then(JSON.parse).catch(error=>{if(error.code==='ENOENT'&&cfg.mode==='fixture')return {findings:[]};throw error;});
+    const cited=new Set();const gather=value=>{if(!value||typeof value!=='object')return;if(Array.isArray(value.evidence_ids))value.evidence_ids.forEach(id=>cited.add(id));Object.values(value).forEach(gather);};gather(orchardPlan);
+    const orchardEvidence=(evidence.findings??[]).filter(f=>cited.has(f.source_id)).map(({source_id,status,statement,quote})=>({source_id,status,statement,quote}));
+    const reviewed=await roleCall(job,'review',{...agentContext(member,product),orchard_plan:orchardPlan,orchard_evidence:orchardEvidence});
+    requireValue(reviewed.output.verdict==='pass','Orchard proposal review held: '+reviewed.output.issues.map(x=>x.reason).join('; '),'REVIEW_HELD');
+   }
    const {rendered,qa}=await browser(async()=>{
-    const rendered=await createPack({account,release:product,scenario,plan:member.plan,packId,token:packToken,baseUrl:env.CAL_PUBLIC_BASE_URL,outputDir,renderPdf,catalogueCacheDir:path.join(dataDir,'catalogues',product.material.id)});
+    const rendered=await createPack({account,release:product,scenario,plan:member.plan,packId,token:packToken,baseUrl:env.CAL_PUBLIC_BASE_URL,outputDir,renderPdf,catalogueCacheDir:path.join(dataDir,'catalogues',product.material.id),orchard});
     return {rendered,qa:await qaPack({outputDir,browserExecutable:env.CAL_BROWSER_EXECUTABLE})};
    });
    requireValue(qa.passed,'Artifact QA failed: '+qa.errors.join('; '),'QA_FAILED');

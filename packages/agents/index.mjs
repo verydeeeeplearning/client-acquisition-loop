@@ -31,7 +31,7 @@ function clean(value) {
   return Object.fromEntries(Object.entries(value).filter(([key]) => !/secret|password|credential|api[_-]?key|authorization|access[_-]?token|refresh[_-]?token/i.test(key)).map(([key, val]) => [key, clean(val)]));
 }
 function context(input) {
-  return clean(Object.fromEntries(['account', 'release', 'industry', 'research', 'strategy', 'scenario', 'plan', 'previous_plan', 'outreach', 'previous_outreach', 'repair_instructions', 'review', 'feedback', 'variants', 'decision', 'taxonomy', 'scoring_rubric', 'observations', 'category_research', 'source_classification', 'product'].filter(k => input[k] !== undefined).map(k => [k, input[k]])));
+  return clean(Object.fromEntries(['account', 'release', 'industry', 'research', 'strategy', 'scenario', 'plan', 'orchard_plan', 'orchard_evidence', 'previous_plan', 'outreach', 'previous_outreach', 'repair_instructions', 'review', 'feedback', 'variants', 'decision', 'taxonomy', 'scoring_rubric', 'observations', 'category_research', 'source_classification', 'product'].filter(k => input[k] !== undefined).map(k => [k, input[k]])));
 }
 const criteria = ['service_fit', 'workflow_burden', 'digital_gap', 'operational_complexity', 'business_scale', 'change_trigger'];
 const categories = input => Array.isArray(input.taxonomy) ? input.taxonomy : input.taxonomy?.categories ?? [];
@@ -104,7 +104,7 @@ function validate(role, output, input = {}) {
   }
   if (role === 'review') {
     assert(['pass', 'repair', 'hold'].includes(output.verdict) && Array.isArray(output.issues), 'Invalid review verdict'); text(output.repair_instructions, output.verdict === 'pass');
-    for (const issue of output.issues) { exact(issue, ['field', 'reason']); assert(fields.proposal.includes(issue.field) || issue.field === 'outreach', 'Invalid review field'); text(issue.reason); }
+    for (const issue of output.issues) { exact(issue, ['field', 'reason']); assert(fields.proposal.includes(issue.field) || ['outreach','orchard_plan'].includes(issue.field), 'Invalid review field'); text(issue.reason); }
     assert(output.verdict === 'pass' ? output.issues.length === 0 && output.repair_instructions === '' : output.issues.length > 0, 'Inconsistent review verdict');
   }
   if (role === 'outreach') {

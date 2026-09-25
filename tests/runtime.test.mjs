@@ -81,4 +81,16 @@ test('nonfixture readiness requires storage, link, model and documented per-call
   assert.equal(readiness(config, env, { release, now }).ready, true);
   for (const key of ['CAL_S3_REGION', 'CAL_LINK_SECRET']) { const missing = { ...env }; delete missing[key]; const result = readiness(config, missing, { release, now }); assert.equal(result.ready, false); assert.ok(result.issues.some(issue => issue.includes(key))); }
   for (const change of [c => c.models.primary_generation_model = '', c => delete c.budgets.max_generation_call_reservation, c => delete c.budgets.cost_bound_evidence_ref]) { const changed = structuredClone(config); change(changed); assert.equal(readiness(changed, env, { release, now }).ready, false); }
+  config.releases.proposal_harness_enabled=true;
+  config.agents.enabled=true;
+  config.budgets.max_account_ai_spend=2;
+  config.budgets.max_harness_ai_calls=20;
+  config.budgets.max_harness_customer_reservation=0.1;
+  release.source_repository={url:'https://github.com/example/product',commit:'a'.repeat(40)};
+  env.OPENAI_API_KEY='test-key';env.OPENAI_MODEL='approved-model';
+  assert.equal(readiness(config,env,{release,now}).ready,true);
+  for(const key of ['OPENAI_API_KEY','OPENAI_MODEL']){const missing={...env};delete missing[key];assert.equal(readiness(config,missing,{release,now}).ready,false);}
+  assert.equal(readiness(config,env,{release:{...release,source_repository:undefined},now}).ready,false);
+  const noBudget=structuredClone(config);delete noBudget.budgets.max_harness_customer_reservation;
+  assert.equal(readiness(noBudget,env,{release,now}).ready,false);
 });
