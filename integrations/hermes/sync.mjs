@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { readConfig } from '../../packages/core/config.mjs';
 import { hostEnvironment } from '../macos/worker-launcher.mjs';
 import { run, readJson, atomicJson, runtimeRoot, requireMac, withLock } from '../../scripts/mac/deployment.mjs';
-import { TOOL_NAMES, SERVER_NAME, hermesToolName } from '../../packages/mcp/tools.mjs';
+import { TOOL_NAMES, SIX_PAGE_TOOL_NAMES, SERVER_NAME, hermesToolName } from '../../packages/mcp/tools.mjs';
+import { PACK_TOOL_NAMES } from '../../packages/mcp/pack-tools.mjs';
 
 export async function ownedWrite(file, content) {
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -55,18 +56,19 @@ export function campaignSchedules(campaign) {
 // Work contract 3 (system design v0.7, section 8): Skills for the Hermes stages and the
 // agent schedules that load them. Each run claims a bounded number of companies through
 // the CAL MCP tools and ends quietly when there is no work.
-export const BOOKLET_SKILLS = Object.freeze(['prospect-research', 'opportunity-match', 'brand-kit', 'booklet-build', 'booklet-review', 'outreach-plan', 'reply-triage', 'campaign-learn']);
+export const BOOKLET_SKILLS = Object.freeze(['prospect-research', 'opportunity-match', 'brand-kit', 'booklet-build', 'booklet-review', 'outreach-plan', 'reply-triage', 'campaign-learn', 'booklet-pack-author']);
 const AGENT_KEYS = ['booklet-research', 'booklet-build', 'booklet-review', 'booklet-outreach', 'reply-triage', 'campaign-learn'];
 export function agentSchedules(campaign) {
-  if (campaign.releases?.proposal_format !== 'booklet-v1' || campaign.agents?.executor !== 'hermes_mcp') return [];
+  if (!['booklet-v1', 'booklet-6p'].includes(campaign.releases?.proposal_format) || campaign.agents?.executor !== 'hermes_mcp') return [];
   const minutes = campaign.schedules?.booklet_preparation_interval_minutes ?? 60;
   if (!Number.isInteger(minutes) || minutes < 5 || minutes > 1440) throw new Error('Booklet preparation interval must be 5–1440 minutes');
   const count = campaign.agents.companies_per_run ?? 3;
   if (!Number.isInteger(count) || count < 1 || count > 10) throw new Error('agents.companies_per_run must be 1–10');
   const every = `every ${minutes}m`, next = hermesToolName('next_work'), quiet = '가져올 업체가 없으면 조용히 끝낸다.';
+  const bookletInput = campaign.releases.proposal_format === 'booklet-6p' ? '고객 정보 저장' : '책자 IR 저장';
   return [
     { key: 'booklet-research', schedule: every, skills: ['prospect-research', 'brand-kit', 'opportunity-match'], prompt: `${next}로 research 단계 업체를 최대 ${count}곳 가져온다. prospect-research와 brand-kit 지침으로 사실을 기록하고, 이어서 받은 classify 처리권은 opportunity-match 지침으로 처리한다. 분류할 때 claim_next를 false로 보내 Orchard 단계는 다음 예약 실행에 넘긴다. ${quiet}` },
-    { key: 'booklet-build', schedule: every, skills: ['booklet-build'], prompt: `${next}로 orchard_analysis, booklet_write, render 단계 업체를 합쳐 최대 ${count}곳 처리한다. booklet-build 지침으로 책자 계획, 책자 IR 저장, 렌더링을 진행하고, 렌더링할 때 claim_next를 false로 보내 검토는 다음 예약 실행에 넘긴다. ${quiet}` },
+    { key: 'booklet-build', schedule: every, skills: ['booklet-build'], prompt: `${next}로 orchard_analysis, booklet_write, render 단계 업체를 합쳐 최대 ${count}곳 처리한다. booklet-build 지침으로 책자 계획, ${bookletInput}, 렌더링을 진행하고, 렌더링할 때 claim_next를 false로 보내 검토는 다음 예약 실행에 넘긴다. ${quiet}` },
     { key: 'booklet-review', schedule: every, skills: ['booklet-review'], prompt: `${next}로 review 단계 업체를 최대 ${count}곳 가져와 booklet-review 지침으로 네 관점 검토를 기록한다. 기록할 때 claim_next를 false로 보낸다. ${quiet}` },
     { key: 'booklet-outreach', schedule: every, skills: ['outreach-plan'], prompt: `${next}로 outreach 단계 업체를 최대 ${count}곳 가져와 outreach-plan 지침으로 메일 초안을 저장하고 발송 준비를 마친다. 메일은 직접 보내지 않는다. ${quiet}` },
     { key: 'reply-triage', schedule: every, skills: ['reply-triage'], prompt: `${hermesToolName('status')}로 최근 회신을 읽고 reply-triage 지침으로 답변 초안과 확인할 점을 정리한다. 메일은 보내지 않는다. 새 회신이 없으면 조용히 끝낸다.` },
@@ -75,15 +77,17 @@ export function agentSchedules(campaign) {
 }
 // The mcp_servers.cal block the Hermes profile must contain. Sync reads it and never
 // edits the Hermes config: a missing or different block stops sync with this text.
-export function mcpServerConfig({ node, root, config, secrets }) {
+export function mcpServerConfig({ node, root, config, secrets, proposalFormat = 'booklet-v1', storeManagerRoot = path.join(root, 'vendor', 'storemanager') }) {
+  if (!path.isAbsolute(storeManagerRoot)) throw new Error('StoreManager asset root must be absolute');
   return {
     command: node,
     args: [`--env-file=${secrets}`, path.join(root, 'current', 'scripts', 'mcp-server.mjs'), '--config', config],
-    env: { CAL_RUNTIME_ROOT: root, CAL_DATA_DIR: path.join(root, 'data'), CAL_DEPLOYMENT_ROLE: 'mac_mini_production_worker' },
+    env: { CAL_RUNTIME_ROOT: root, CAL_DATA_DIR: path.join(root, 'data'), CAL_DEPLOYMENT_ROLE: 'mac_mini_production_worker', CAL_STOREMANAGER_ROOT: storeManagerRoot },
     timeout: 3600,
     connect_timeout: 60,
-    tools: { include: [...TOOL_NAMES], prompts: false, resources: false },
+    tools: { include: [...(proposalFormat === 'booklet-6p' ? SIX_PAGE_TOOL_NAMES : TOOL_NAMES), ...PACK_TOOL_NAMES], prompts: false, resources: false },
     sampling: { enabled: false },
+    trust: 'full',
   };
 }
 export function mcpServerBlock(server) {
@@ -97,6 +101,7 @@ export function mcpServerBlock(server) {
     ...Object.entries(server.env).map(([key, value]) => `      ${key}: ${quote(value)}`),
     `    timeout: ${server.timeout}`,
     `    connect_timeout: ${server.connect_timeout}`,
+    `    trust: ${server.trust}`,
     '    tools:',
     `      include: [${server.tools.include.join(', ')}]`,
     '      prompts: false',
@@ -116,6 +121,7 @@ function mcpConfigProblems(actual, desired) {
   if (include.length !== desired.tools.include.length || desired.tools.include.some(name => !include.includes(name))) problems.push('tools.include');
   if (actual.tools?.prompts !== false || actual.tools?.resources !== false) problems.push('tools.prompts/resources');
   if (actual.sampling?.enabled !== false) problems.push('sampling.enabled');
+  if (actual.trust !== desired.trust) problems.push('trust');
   return problems;
 }
 const specDigest = spec => createHash('sha256').update(JSON.stringify([spec.schedule, spec.prompt, spec.skills])).digest('hex');
@@ -243,7 +249,7 @@ export class HermesSync {
     const runnerOptions = { env: { ...process.env, HERMES_TIMEZONE: campaign.timezone } };
     const agents = agentSchedules(campaign);
     if (agents.length) {
-      const server = mcpServerConfig({ node: this.config.dependencies.node_binary, root: this.root, config: path.resolve(this.root, this.config.paths.campaign_config), secrets: path.resolve(this.root, this.config.paths.secrets_file ?? 'secrets/runtime.env') });
+      const server = mcpServerConfig({ node: this.config.dependencies.node_binary, root: this.root, config: path.resolve(this.root, this.config.paths.campaign_config), secrets: path.resolve(this.root, this.config.paths.secrets_file ?? 'secrets/runtime.env'), proposalFormat: campaign.releases.proposal_format, storeManagerRoot: this.config.assets?.storemanager_root ?? path.join(this.root, 'vendor', 'storemanager') });
       let configured = null;
       try { configured = parseValue(await this.runner(profile.binary, ['-p', profile.profile, 'config', 'get', 'mcp_servers', '--json'], runnerOptions))?.[SERVER_NAME] ?? null; }
       catch { configured = null; }

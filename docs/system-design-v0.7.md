@@ -238,40 +238,43 @@ OpenAI Responses API의 JSON 스키마 출력으로 다음 필드를 받는다. 
 
 ### 8.1 MCP 서버
 
-앱은 stdio 방식의 MCP 서버를 제공한다. Hermes의 MCP 클라이언트는 도구별 승인 절차가 없고 포함, 제외 목록만 제공하므로, 위험한 기능은 서버가 도구로 노출하지 않는 방식으로 막는다. 모든 쓰기 도구는 처리권 ID를 받고, 앱은 처리권의 유효성과 버전 충돌을 검사한다.
+앱은 `cal`이라는 stdio MCP 서버 1개를 제공한다. 서버와 `tools.include`에는 접두어 없는 도구 이름을 사용한다. Hermes 0.21.5의 Windows `mcp test cal`은 접두어 없는 22개 이름을 표시했고, 설치된 대화 도구 등록 함수는 `mcp__cal__<도구>` 이름을 반환했다. Mac mini 설치 버전은 다시 확인한다. 업체 처리 쓰기 도구는 처리권 ID와 버전 충돌을 검사한다. 반면 업종 팩 도구는 처리권 없이 초안과 미리보기만 저장한다. Hermes 설정은 허용 목록과 `trust: full`을 사용하며, 서버에는 발송·카드 승인·마스터 수정 도구를 두지 않는다.
 
 | 도구 | 종류 | 앱이 검사하는 내용 |
 |---|---|---|
-| `cal_next_work` | 쓰기 | 단계별 처리 가능 업체를 가져오고 처리권을 발급한다. |
-| `cal_get_account` | 읽기 | 사실, 세그먼트, 상태, 이전 결과 |
-| `cal_get_master` | 읽기 | 헌장, 기능 대장, 카드, 템플릿의 승인 버전 |
-| `cal_record_facts` | 쓰기 | 출처 URL, 인용, 수집 시각 필수 |
-| `cal_classify` | 쓰기 | 역할, 규모 구간 규칙 계산 |
-| `cal_run_orchard` | 쓰기 | 예산 예약 후 Orchard를 실행하고 `booklet_plan`을 반환 |
-| `cal_save_booklet_ir` | 쓰기 | 스키마, 기능 ID, 금지 표현, 숫자 출처 |
-| `cal_render_booklet` | 쓰기 | 렌더링, 레이아웃 검사, PNG 경로 반환 |
-| `cal_record_review` | 쓰기 | 관점별 판단과 수정 지시, 반복 횟수 |
-| `cal_save_email_draft` | 쓰기 | 금지 표현, 링크, 수신 거부 문구 |
-| `cal_mark_ready` | 쓰기 | 검토 통과 여부를 확인하고 게시와 발송 대기로 이동 |
-| `cal_propose_improvement` | 쓰기 | 개선 제안함에만 기록 |
-| `cal_status` | 읽기 | 배치 진행 현황 |
+| `next_work` | 쓰기 | 단계별 처리 가능 업체를 가져오고 처리권을 발급한다. |
+| `get_account` | 읽기 | 사실, 세그먼트, 상태, 이전 결과 |
+| `get_master` | 읽기 | 헌장, 기능 대장, 카드, 템플릿의 승인 버전 |
+| `record_facts` | 쓰기 | 출처 URL, 인용, 수집 시각 필수 |
+| `classify` | 쓰기 | 역할, 규모 구간 규칙 계산 |
+| `run_orchard` | 쓰기 | 예산 예약 후 Orchard를 실행하고 `booklet_plan`을 반환 |
+| `save_booklet_ir` 또는 `save_booklet_profile` | 쓰기 | 캠페인 형식별로 하나만 노출한다. 이전 형식은 IR, 6쪽 형식은 근거 있는 고객 정보를 저장한다. |
+| `render_booklet` | 쓰기 | 렌더링, 결정적 검사, PNG 6장과 PDF 경로 반환 |
+| `record_review` | 쓰기 | 네 관점 판단과 수정 지시, 6쪽 형식은 수정 2회 뒤 변경 값 컨셉 재검토 |
+| `save_email_draft` | 쓰기 | 금지 표현, 숫자 근거, 링크 주소의 직접 삽입을 검사한다. |
+| `mark_ready` | 쓰기 | 최신 검토, 검사, 렌더링과 메일 버전, 발신 정보와 업체별 URL을 확인한다. |
+| `propose_improvement` | 쓰기 | 개선 제안함에만 기록 |
+| `status` | 읽기 | 배치 진행 현황 |
+
+팩 도구는 `list_packs`, `get_card`, `validate_profile`, `preview_booklet`, `get_run`, `save_card_draft`, `generate_scene_image`, `register_scene_image`, `propose_pack_change` 9종이다. 승인된 `master/packs`는 운영자 명령으로만 바뀌며, 팩 도구는 초안과 제안함 및 미리보기 데이터 폴더만 사용한다.
 
 발송, 한도 변경, 연락 중지 해제, 마스터 콘텐츠 수정은 MCP 도구로 제공하지 않는다. 또한 Hermes 설정에서 MCP 샘플링 기능은 사용하지 않는다.
 
-### 8.2 Skills 8개
+### 8.2 Skills 9개
 
 파이프라인 설계 v0.1 13.3장의 8개 Skills를 v0.7 흐름에 맞춘다.
 
 | Skill | v0.7 역할 | 사용하는 도구 | 결과 |
 |---|---|---|---|
-| `prospect-research` | 고객사 공식 자료 조사 | 웹 검색, 본문 추출, 브라우저, `cal_record_facts` | 사실 목록 |
-| `opportunity-match` | 세그먼트 확인과 허용 카드 확인 | `cal_classify`, `cal_get_master` | 세그먼트, 카드 후보 |
-| `brand-kit` | 고객사 로고와 대표 색상 확인 | 브라우저, 이미지 분석 | 표지 배지용 자산과 출처 |
-| `booklet-build` | Orchard 계획으로 책자 IR 작성과 렌더링 | `cal_run_orchard`, `cal_save_booklet_ir`, `cal_render_booklet` | 책자 IR, PNG |
-| `booklet-review` | 3개 관점 검토와 이미지 검토 | 하위 작업 위임, 이미지 분석, `cal_record_review` | 판단과 수정 지시 |
-| `outreach-plan` | 메일 초안 작성 | `cal_save_email_draft` | 메일 초안 |
+| `prospect-research` | 고객사 공식 자료 조사 | 웹 검색, 본문 추출, 브라우저, `record_facts` | 사실 목록 |
+| `opportunity-match` | 세그먼트 확인과 허용 카드 확인 | `classify`, `get_master` | 세그먼트, 카드 후보 |
+| `brand-kit` | 공식 브랜드 색 사실과 주 색·보조 색 후보 확인. 로고는 사용하지 않는다. | 브라우저, 이미지 분석, `record_facts` | 색 값과 출처 |
+| `booklet-build` | Orchard 계획으로 이전 IR 또는 6쪽 고객 정보를 저장하고 렌더링 | `run_orchard`, `save_booklet_ir` 또는 `save_booklet_profile`, `render_booklet` | 책자 버전, PNG, PDF |
+| `booklet-review` | 3개 관점 검토와 이미지 검토 | 하위 작업 위임, 이미지 분석, `record_review` | 판단과 수정 지시 |
+| `outreach-plan` | 메일 초안 작성 | `save_email_draft` | 메일 초안 |
 | `reply-triage` | 회신 분류와 답변 초안 | 기존 회신 처리 경로 | 분류, 후속 정지 |
-| `campaign-learn` | 카드별 성과로 개선 제안 | `cal_status`, `cal_propose_improvement` | 개선 제안 |
+| `campaign-learn` | 카드별 성과로 개선 제안 | `status`, `propose_improvement` | 개선 제안 |
+| `booklet-pack-author` | 업종 카드 초안과 장면 그림을 만들고 재사용 미리보기 검증 | 팩 도구 9종 | 초안, 검사 결과, 사용자 승인 근거 |
 
 ### 8.3 예약 실행과 프로필
 

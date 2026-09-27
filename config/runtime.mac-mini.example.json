@@ -25,6 +25,9 @@
     "logs_subdir": "logs",
     "temporary_artifacts_subdir": "tmp"
   },
+  "assets": {
+    "storemanager_root": null
+  },
   "dependencies": {
     "node_major": 24,
     "node_exact_version": null,

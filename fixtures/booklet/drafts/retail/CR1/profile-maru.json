@@ -1,0 +1,15 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "C-R1 재사용 시험용 가상 편의점",
+  "is_fictional": true,
+  "values": {
+    "brand": { "value": "가상마루편의점", "fact_ids": ["F1"] },
+    "opening_hours": { "value": "24시간", "text": "가상마루편의점은 24시간 운영합니다.", "fact_ids": ["F2"] }
+  },
+  "brand_design": { "colors": [{ "hex": "#2E6D5A", "role": "primary", "fact_ids": ["F3"], "where": "시험용 가상 색" }] },
+  "facts": [
+    { "id": "F1", "kind": "brand_name", "value": "가상마루편의점", "text": "가상마루편의점은 시험용 가상 사업장이다.", "source_url": "https://example.org/fictional-maru" },
+    { "id": "F2", "kind": "opening_hours", "value": "24시간", "text": "가상마루편의점은 24시간 운영합니다.", "source_url": "https://example.org/fictional-maru" },
+    { "id": "F3", "kind": "brand_color", "value": "#2E6D5A", "text": "가상마루편의점의 시험용 주 색상은 #2E6D5A다.", "source_url": "https://example.org/fictional-maru" }
+  ]
+}

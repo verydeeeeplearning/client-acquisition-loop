@@ -17,22 +17,22 @@ research 단계 업체의 공식 자료를 읽고, 분류와 책자 개인화에
 
 ## 입력
 
-- `mcp_cal_next_work`가 준 research 처리권(`claim_id`)과 업체 이름, 공식 URL.
-- `mcp_cal_get_account`로 읽은 기존 사실과 상태.
+- `mcp__cal__next_work`가 준 research 처리권(`claim_id`)과 업체 이름, 공식 URL.
+- `mcp__cal__get_account`로 읽은 기존 사실과 상태.
 
 ## 사용하는 도구
 
 - 웹 검색, 본문 추출, 브라우저: 공식 사이트, 공정거래위원회 가맹사업 정보공개서, 보도자료, 공식 SNS.
-- `mcp_cal_next_work`, `mcp_cal_get_account`, `mcp_cal_record_facts`.
+- `mcp__cal__next_work`, `mcp__cal__get_account`, `mcp__cal__record_facts`.
 
 ## 순서
 
-1. `mcp_cal_next_work`를 `{"stage": "research", "limit": 1}`로 호출한다. 처리권이 없으면 끝낸다.
-2. `mcp_cal_get_account`로 이미 기록된 사실을 확인한다.
+1. `mcp__cal__next_work`를 `{"stage": "research", "limit": 1}`로 호출한다. 처리권이 없으면 끝낸다.
+2. `mcp__cal__get_account`로 이미 기록된 사실을 확인한다.
 3. 공식 사이트에서 브랜드명, 운영 매장 수와 기준일, 대표 메뉴, 최근 신메뉴, 멤버십·적립 제도, 입점 배달앱, 매장 지역, 영업 시간을 찾는다.
 4. 가맹사업 정보공개서에서 등록 여부와 업종을 확인한다. 등록이 없으면 '정보공개서 미등록 확인' 사실을 남긴다. 특정 브랜드의 가맹점이면 가맹 브랜드를 남긴다.
 5. brand-kit 지침으로 대표 색상을 확인한다.
-6. 사실을 `mcp_cal_record_facts`로 기록한다. 여러 번 나눠 보내도 되고, 마지막 호출에 `"final": true`를 넣는다.
+6. 사실을 `mcp__cal__record_facts`로 기록한다. 여러 번 나눠 보내도 되고, 마지막 호출에 `"final": true`를 넣는다.
 7. 결과의 `next_claim`(classify 단계)은 opportunity-match 지침으로 이어서 처리한다.
 8. 지시받은 업체 수를 채울 때까지 1번부터 반복한다.
 

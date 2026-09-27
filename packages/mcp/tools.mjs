@@ -1,5 +1,5 @@
 // The thirteen CAL tools (system design v0.7, section 8.1). Configured as
-// mcp_servers.cal, Hermes shows them as mcp_cal_<name>; the design's cal_<name> is the
+// mcp_servers.cal, Hermes 0.21.5 shows them as mcp__cal__<name>; the design's cal_<name> is the
 // same tool. Sending, limits, unsuppression and master content changes are not tools.
 import { HERMES_STAGES } from '../core/store.mjs';
 import { usableMaster } from '../master/index.mjs';
@@ -9,7 +9,7 @@ import { recordProposal, campaignStatus, PROPOSAL_SOURCES } from '../prep/campai
 export const SERVER_NAME = 'cal';
 export const TOOL_NAMES = Object.freeze(['next_work', 'get_account', 'get_master', 'record_facts', 'classify', 'run_orchard', 'save_booklet_ir', 'render_booklet', 'record_review', 'save_email_draft', 'mark_ready', 'propose_improvement', 'status']);
 export const SIX_PAGE_TOOL_NAMES = Object.freeze(TOOL_NAMES.map(name => name === 'save_booklet_ir' ? 'save_booklet_profile' : name));
-export const hermesToolName = name => `mcp_${SERVER_NAME}_${name}`;
+export const hermesToolName = name => `mcp__${SERVER_NAME}__${name}`;
 
 const str = (max, extra = {}) => ({ type: 'string', minLength: 1, maxLength: max, ...extra });
 const list = (items, max, min = 0) => ({ type: 'array', items, minItems: min, maxItems: max });

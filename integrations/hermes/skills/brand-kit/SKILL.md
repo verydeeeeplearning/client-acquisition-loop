@@ -22,14 +22,14 @@ metadata:
 ## 사용하는 도구
 
 - 브라우저, 이미지 분석.
-- `mcp_cal_get_account`, `mcp_cal_record_facts`.
+- `mcp__cal__get_account`, `mcp__cal__record_facts`.
 
 ## 순서
 
-1. `mcp_cal_get_account`로 이미 `brand_color` 사실이 있는지 확인한다. 현재 공식 사이트의 주 색과 보조 색이 충분히 기록되어 있으면 끝낸다.
+1. `mcp__cal__get_account`로 이미 `brand_color` 사실이 있는지 확인한다. 현재 공식 사이트의 주 색과 보조 색이 충분히 기록되어 있으면 끝낸다.
 2. 공식 도메인의 첫 화면을 열고 로고, 머리글, 주요 버튼의 색을 본다.
 3. 흰색, 검정, 회색 계열과 플랫폼 색(배달앱, SNS, 지도 서비스)을 빼고 고객 브랜드의 주 색을 #RRGGBB로 정한다. 분명한 보조 색이 있으면 함께 기록한다. 거의 같은 색은 한 색으로 합치고, 확인한 위치를 각각 구분한다.
-4. `mcp_cal_record_facts`로 색마다 `kind: "brand_color"` 사실을 기록한다. `final`은 넣지 않는다. research 단계는 prospect-research가 끝낸다.
+4. `mcp__cal__record_facts`로 색마다 `kind: "brand_color"` 사실을 기록한다. `final`은 넣지 않는다. research 단계는 prospect-research가 끝낸다.
 
 ## 출력
 

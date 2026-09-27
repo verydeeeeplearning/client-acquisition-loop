@@ -18,19 +18,19 @@ metadata:
 ## 입력
 
 - outreach 처리권.
-- `mcp_cal_get_account`의 책자 계획(메일 첫 문장 `email_hook` 포함), 통과한 책자 IR, 사실.
+- `mcp__cal__get_account`의 책자 계획(메일 첫 문장 `email_hook` 포함), 통과한 책자 IR, 사실.
 
 ## 사용하는 도구
 
-- `mcp_cal_next_work`, `mcp_cal_get_account`, `mcp_cal_save_email_draft`, `mcp_cal_mark_ready`.
+- `mcp__cal__next_work`, `mcp__cal__get_account`, `mcp__cal__save_email_draft`, `mcp__cal__mark_ready`.
 
 ## 순서
 
-1. `mcp_cal_next_work`를 `{"stage": "outreach"}`로 호출한다.
-2. `mcp_cal_get_account`로 `booklet_plan.email_hook`과 책자 IR을 읽는다.
+1. `mcp__cal__next_work`를 `{"stage": "outreach"}`로 호출한다.
+2. `mcp__cal__get_account`로 `booklet_plan.email_hook`과 책자 IR을 읽는다.
 3. 초안을 쓴다. 첫 문장은 앱이 `email_hook`으로 넣으므로 초안에 다시 쓰지 않는다.
-4. `mcp_cal_save_email_draft`로 저장한다. 거부되면 `details`대로 고쳐 다시 저장한다.
-5. `mcp_cal_mark_ready`를 호출한다.
+4. `mcp__cal__save_email_draft`로 저장한다. 거부되면 `details`대로 고쳐 다시 저장한다.
+5. `mcp__cal__mark_ready`를 호출한다.
 
 ## 출력
 
@@ -54,7 +54,7 @@ metadata:
 ## 보류와 오류
 
 - `EMAIL_DRAFT_INVALID`: `details`의 코드(FORBIDDEN_PHRASE, PRICE_CLAIM, UNGROUNDED_NUMBER, LINK_IN_TEXT 등)대로 문장을 고친다.
-- `VERSION_CONFLICT`: 검토, 렌더링, 초안의 책자 버전이 다르다. `mcp_cal_get_account`로 상태를 다시 읽고, 풀리지 않으면 보고한다.
+- `VERSION_CONFLICT`: 검토, 렌더링, 초안의 책자 버전이 다르다. `mcp__cal__get_account`로 상태를 다시 읽고, 풀리지 않으면 보고한다.
 - `STAGE_ORDER`: 초안을 먼저 저장해야 한다.
 
 ## 비용과 작업 한도

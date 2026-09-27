@@ -17,15 +17,15 @@ metadata:
 
 ## 입력
 
-- `mcp_cal_status`의 `recent_replies`(업체, 분류, 회신 발췌, 시각).
+- `mcp__cal__status`의 `recent_replies`(업체, 분류, 회신 발췌, 시각).
 
 ## 사용하는 도구
 
-- `mcp_cal_status`.
+- `mcp__cal__status`.
 
 ## 순서
 
-1. `mcp_cal_status`를 호출한다.
+1. `mcp__cal__status`를 호출한다.
 2. 이전 실행 이후의 회신만 고른다. 새 회신이 없으면 조용히 끝낸다.
 3. 분류별로 정리한다. 관심·상담 요청은 시연 일정 제안 초안을, 질문은 책자 6쪽의 답을 바탕으로 한 답변 초안을 쓴다. 거절과 수신 거부는 답변하지 않는다.
 4. 결과를 담당자에게 전달한다.

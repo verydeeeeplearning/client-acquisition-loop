@@ -5,6 +5,23 @@ import { DeploymentManager, readJson, runtimeRoot, requireMac, run, currentRelea
 import { LaunchdService } from '../../integrations/macos/launchd.mjs';
 import { HermesSync } from '../../integrations/hermes/sync.mjs';
 import { hostEnvironment } from '../../integrations/macos/worker-launcher.mjs';
+import { AssetResolver } from '../../packages/booklet/infrastructure/asset-resolver.mjs';
+
+export async function doctorBookletAssets({ release, root, config, proposalFormat }) {
+  if (proposalFormat !== 'booklet-6p') return { checked: false };
+  const storeManagerRoot = config.assets?.storemanager_root ?? path.join(root, 'vendor', 'storemanager');
+  const assets = new AssetResolver({ root: release, storeManagerRoot });
+  const missing = await assets.missing();
+  if (missing.length) throw Object.assign(new Error(`Six-page booklet assets are missing: ${missing.map(item => `${item.name} ${item.file}`).join(', ')}`), { code: 'BOOKLET_ASSET_MISSING', missing });
+  for (const file of [assets.font, path.resolve(release, assets.shared.R6)]) {
+    try {
+      const handle = await fs.open(file, 'r');
+      try { if ((await handle.stat()).size === 0) throw new Error('empty file'); }
+      finally { await handle.close(); }
+    } catch (error) { throw Object.assign(new Error(`Six-page booklet asset is unreadable: ${file} (${error.message})`), { code: 'BOOKLET_ASSET_MISSING' }); }
+  }
+  return { checked: true, storemanager_root: storeManagerRoot };
+}
 
 export async function main(argv = process.argv.slice(2)) {
   const command = argv[0] ?? 'status';
@@ -61,6 +78,10 @@ export async function main(argv = process.argv.slice(2)) {
   process.loadEnvFile(secretFile);
   if (['doctor', 'pause', 'resume'].includes(command)) {
     const release = await currentRelease(root) ?? path.resolve(config.paths.checkout);
+    if (command === 'doctor') {
+      const campaign = await readJson(path.resolve(root, config.paths.campaign_config));
+      await doctorBookletAssets({ release, root, config, proposalFormat: campaign.releases?.proposal_format });
+    }
     const result = await run(process.execPath, [path.join(release, 'scripts/cli.mjs'), command === 'doctor' ? 'check' : command, '--config', path.resolve(root, config.paths.campaign_config)], { cwd: release, env: { ...hostEnvironment(config), CAL_RUNTIME_ROOT: root, CAL_DATA_DIR: path.join(root, 'data') } });
     console.log(result); return result;
   }

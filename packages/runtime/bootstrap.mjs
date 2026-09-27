@@ -39,7 +39,14 @@ export async function createServiceFromEnv({env=process.env,configPath,releasePa
  requireValue(!env.CAL_MODE||!config||config.mode===env.CAL_MODE,'CAL_MODE and campaign config disagree');
  const fixtureLoader=env.CAL_FIXTURE_SUITE==='monthly-research'?loadMonthlyResearchFixture:env.CAL_FIXTURE_SUITE==='multi-industry'?loadMultiIndustryFixture:loadFixture;
  const fixture=mode==='fixture'?await fixtureLoader({now:clock()}):null;
- if(fixture)config=fixture.config;
+ if(fixture){
+  config=fixture.config;
+  if(env.CAL_FIXTURE_PROPOSAL_FORMAT){
+   requireValue(['booklet-v1','booklet-6p'].includes(env.CAL_FIXTURE_PROPOSAL_FORMAT),'Fixture proposal format must be booklet-v1 or booklet-6p');
+   config.releases.proposal_format=env.CAL_FIXTURE_PROPOSAL_FORMAT;
+   config.releases.summary_total_pages=6;
+  }
+ }
  const root=path.resolve(dataDir??env.CAL_DATA_DIR??(web?path.join(os.tmpdir(),'cal-web'):'runtime/dev'));
  const db=await openDatabase({mode,url:env.DATABASE_URL,dataDir:inMemory?undefined:path.join(root,'db')});
  try{

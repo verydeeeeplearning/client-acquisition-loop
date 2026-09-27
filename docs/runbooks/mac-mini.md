@@ -47,8 +47,8 @@ Hermes CLI interfaces are based on the official [cron documentation](https://her
 
 Switching a campaign to `releases.proposal_format: "booklet-v1"` with `summary_total_pages: 6` and `agents.executor: "hermes_mcp"` makes new batches prepare a six-page booklet, a scene demo and a role catalogue per company. Batches created before the switch finish in their original format. Settings, stages and operator commands are described in [the workflow runbook](agentic-workflow.ko.md).
 
-- Deploy applies the additive migrations `004_booklet_pipeline.sql` and `005_calibration.sql`. `release.contract.json` declares work contract 3 and database schema 1–5, so a rollback to a release that supports only schema 3 is refused after this deploy.
-- Hermes sync installs eight Skills (`prospect-research`, `opportunity-match`, `brand-kit`, `booklet-build`, `booklet-review`, `outreach-plan`, `reply-triage`, `campaign-learn`) and six agent crons named `client-acquisition:booklet-research`, `booklet-build`, `booklet-review`, `booklet-outreach`, `reply-triage` and `campaign-learn`. New crons are paused, as with the script-only crons.
+- Deploy applies the additive migrations `004_booklet_pipeline.sql`, `005_calibration.sql` and `006_booklet_6p.sql`. `release.contract.json` declares work contract 3 and database schema 1–6; rollback to a release that supports only schema 3 is refused.
+- Hermes sync installs nine Skills (`prospect-research`, `opportunity-match`, `brand-kit`, `booklet-build`, `booklet-review`, `outreach-plan`, `reply-triage`, `campaign-learn`, `booklet-pack-author`) and six agent crons named `client-acquisition:booklet-research`, `booklet-build`, `booklet-review`, `booklet-outreach`, `reply-triage` and `campaign-learn`. New crons are paused, as with the script-only crons.
 - Sync reads `config get mcp_servers --json`. When the `cal` server block is missing or different, it prints the block and stops; it never edits the profile configuration. Paste the printed block into the profile's `config.yaml`, then run sync again. The block starts `scripts/mcp-server.mjs` from the runtime `current` release with the secrets file, the campaign config and the production worker role.
 - Give the cron agents only web, browser, vision, delegation and the CAL MCP server. The MCP server has no tool that sends mail, changes limits, lifts a suppression or edits master content.
 - Keep the first campaign on `delivery.initial_user_check_sends: 10`. Its first ten messages wait as `awaiting_user_check` until the operator approves or rejects each one with `calibration-list`, `calibration-approve` and `calibration-reject`.
@@ -56,11 +56,23 @@ Switching a campaign to `releases.proposal_format: "booklet-v1"` with `summary_t
 
 Verify on the target Mac before resuming the agent crons:
 
-1. The installed Hermes version shows the CAL tools as `mcp_cal_<tool>` and completes one `next_work` call from a chat session.
+1. The installed Hermes version lists the CAL account and pack tools and completes one `next_work` call from a chat session. The native MCP names have no prefix; Windows Hermes 0.21.5 registered conversation names as `mcp__cal__<tool>`. Verify the same naming on the Mac before resuming schedules.
 2. `cron create --skill` accepts several Skills for one job and the job runs with those Skills loaded.
 3. The output format of `config get mcp_servers --json` matches what sync expects, and a one-hour tool call (the first Orchard repository analysis) is not cut off by the configured timeout.
 4. The configured OpenAI model returns JSON that follows the strict `booklet_plan` schema.
 5. A dry-run batch reaches `mark_ready` for one approved card, and the PDF, the page PNGs and the demo render on macOS with Pretendard.
+
+## Six-page pack format (`booklet-6p`)
+
+New batches can select `releases.proposal_format: "booklet-6p"`, `summary_total_pages: 6` and `agents.executor: "hermes_mcp"`. Set `booklet.approved_cards` for each target industry and `booklet.sender.company` and `booklet.sender.contact` to real operator-approved values. A draft card cannot enter this flow. `save_booklet_profile` replaces `save_booklet_ir`; the app recomposes each version from the approved card and recorded facts. `mark_ready` requires one passing review, six PNGs, one PDF, the email draft, sender information and an account-specific public link for the same version. The first ten messages remain under `delivery.initial_user_check_sends: 10` and require the existing operator check.
+
+The default StoreManager checkout is `<runtime_root>/vendor/storemanager`. If an existing checkout is used, set the absolute path in host `assets.storemanager_root`. The Hermes `mcp_servers.cal.env.CAL_STOREMANAGER_ROOT` block is generated from that value. `doctor:mac` checks that the R6 mascot and bundled Pretendard font are readable before a six-page campaign is used. Sync prints a mismatched MCP block but never overwrites foreign Hermes configuration; review and paste it into the dedicated profile. The block must include the format-specific 13 account tools and 9 pack tools, `timeout: 3600`, `connect_timeout: 60`, `trust: full`, `sampling.enabled: false`, and disabled resources and prompts. No MCP tool sends mail, approves a card, changes a limit or edits master content.
+
+The agent prompt tool names changed from the earlier `mcp_cal_` spelling to the installed Windows Hermes 0.21.5 spelling `mcp__cal__`. If an owned Mac agent cron already has the older prompt, sync stops on its spec digest instead of silently rewriting it. Inspect and remove only that CAL-owned cron with the command printed by sync, then run sync again to create the replacement paused. Do not remove unrelated Hermes jobs.
+
+Booklet preview runs stay in the data folder. Inspect 30-day-old completed, staging and corrupt folders with `node scripts/cli.mjs booklet-runs-prune --data-dir <data-dir>`. Add `--apply` only after reviewing that list. The command never targets other folders. Card approval remains a separate operator command and requires preview IDs, reviewed warnings and scene confirmation.
+
+Windows local validation on 2026-09-28 used an isolated Hermes home and a fixture-only CAL MCP server. Hermes `v0.21.5+3698.g6f7a799` connected in about 5 seconds and discovered all 22 tools. This verifies local installation and discovery, not Mac mini deployment, model-authenticated chat, a live customer workflow or any send. The Mac version, actual chat display names, StoreManager checkout, Node 24 and production credentials must still be verified on the target host.
 
 ## Deployment safety details
 

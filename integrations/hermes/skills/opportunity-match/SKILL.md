@@ -17,21 +17,21 @@ research에서 기록한 사실로 세부 업종을 제안하고, 앱이 계산�
 
 ## 입력
 
-- classify 처리권. prospect-research가 받은 `next_claim`이나 `mcp_cal_next_work`의 결과다.
-- `mcp_cal_get_account`의 사실 목록.
+- classify 처리권. prospect-research가 받은 `next_claim`이나 `mcp__cal__next_work`의 결과다.
+- `mcp__cal__get_account`의 사실 목록.
 
 ## 사용하는 도구
 
-- `mcp_cal_get_account`, `mcp_cal_get_master`, `mcp_cal_classify`.
+- `mcp__cal__get_account`, `mcp__cal__get_master`, `mcp__cal__classify`.
 
 ## 순서
 
-1. `mcp_cal_get_account`로 사실을 읽는다.
-2. `mcp_cal_get_master`를 `{"section": "segments"}`로 호출해 세부 업종 목록, 별칭, 정보공개서 업종 대응표를 확인한다.
+1. `mcp__cal__get_account`로 사실을 읽는다.
+2. `mcp__cal__get_master`를 `{"section": "segments"}`로 호출해 세부 업종 목록, 별칭, 정보공개서 업종 대응표를 확인한다.
 3. 정보공개서 업종(ftc_category) 사실이 있으면 대응표로 세부 업종을 고른다. 없으면 대표 메뉴와 메뉴 카테고리 사실로 판단한다. 판단할 근거가 없으면 세부 업종을 비워 둔다.
-4. `mcp_cal_classify`를 호출한다. 예약 작업이 claim_next를 false로 보내라고 했으면 그대로 따른다.
+4. `mcp__cal__classify`를 호출한다. 예약 작업이 claim_next를 false로 보내라고 했으면 그대로 따른다.
 5. 결과가 보류(`held`)면 그 업체는 사용자 검토 대기다. 더 처리하지 않는다.
-6. 통과했으면 `mcp_cal_get_master`의 `cards`에서 결과 세그먼트(역할, 규모 구간)에 맞는 카드를 확인하고 보고에 적는다.
+6. 통과했으면 `mcp__cal__get_master`의 `cards`에서 결과 세그먼트(역할, 규모 구간)에 맞는 카드를 확인하고 보고에 적는다.
 
 ## 출력
 

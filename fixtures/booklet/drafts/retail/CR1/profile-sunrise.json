@@ -1,0 +1,13 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "C-R1 재사용 시험용 가상 편의점. 브랜드 색 대체를 확인한다.",
+  "is_fictional": true,
+  "values": {
+    "brand": { "value": "가상해뜰편의점", "fact_ids": ["F1"] },
+    "opening_hours": { "value": "오전 7시부터 밤 11시까지", "text": "가상해뜰편의점은 오전 7시부터 밤 11시까지 운영합니다.", "fact_ids": ["F2"] }
+  },
+  "facts": [
+    { "id": "F1", "kind": "brand_name", "value": "가상해뜰편의점", "text": "가상해뜰편의점은 시험용 가상 사업장이다.", "source_url": "https://example.org/fictional-sunrise" },
+    { "id": "F2", "kind": "opening_hours", "value": "오전 7시부터 밤 11시까지", "text": "가상해뜰편의점은 오전 7시부터 밤 11시까지 운영합니다.", "source_url": "https://example.org/fictional-sunrise" }
+  ]
+}

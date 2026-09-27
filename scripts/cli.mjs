@@ -9,6 +9,7 @@ import {iso,safeError,requireValue} from '../packages/core/util.mjs';
 import {researchSettings} from '../packages/research/settings.mjs';
 import {FilePackProposalRepository} from '../packages/booklet/infrastructure/file-pack-repository.mjs';
 import {approvePackDraft} from '../packages/booklet/infrastructure/pack-approval.mjs';
+import {FileRunRepository} from '../packages/booklet/infrastructure/file-run-repository.mjs';
 
 function options(args){
  const out={};for(let i=0;i<args.length;i++){requireValue(args[i].startsWith('--'),'Unexpected argument: '+args[i]);const key=args[i].slice(2);out[key]=args[i+1]&&!args[i+1].startsWith('--')?args[++i]:true;}return out;
@@ -118,6 +119,13 @@ async function worker(service,env,{once=false}={}){
 }
 
 export async function main(args=process.argv.slice(2),env=process.env){
+ if(args[0]==='booklet-runs-prune'){
+  const opt=options(args.slice(1)),dataDir=opt['data-dir']??env.CAL_DATA_DIR;
+  requireValue(typeof dataDir==='string'&&dataDir.length>0,'booklet-runs-prune needs --data-dir or CAL_DATA_DIR');
+  requireValue(opt.apply===undefined||opt.apply===true,'Use --apply without a value');
+  print(await new FileRunRepository({dir:path.join(dataDir,'booklet-runs')}).pruneOld({apply:opt.apply===true}));
+  return;
+ }
  if(['pack-proposals','pack-approve'].includes(args[0])){
   const [command,...rest]=args,opt=options(rest);
   const dataDir=opt['data-dir']??env.CAL_DATA_DIR;
@@ -135,7 +143,7 @@ export async function main(args=process.argv.slice(2),env=process.env){
  requireValue(Number(process.versions.node.split('.')[0])===24,'Node 24 is required (see .node-version)');
  if(env===process.env&&!env.VERCEL){try{process.loadEnvFile('.env');}catch(error){if(error.code!=='ENOENT')throw error;}}
  const [command='help',...rest]=args,opt=options(rest);
- if(command==='help'){print({commands:['verify-workflow --suite multi-industry','verify-monthly','research-monthly [--once]','research-scores [--month YYYY-MM] [--category ID] [--min-score N] [--version-id ID]','research-briefs [--month YYYY-MM]','research-rescore --policy PATH [--month YYYY-MM] [--preview] [--once]','workflow [--once]','run-once','worker [--once]','status','trace [--batch-id ID]','metrics','calibration-list','calibration-approve --message-id ID [--note TEXT]','calibration-reject --message-id ID --reason TEXT','outcome --account-id ID --status STATUS [--batch-id ID] [--note TEXT] [--event-id ID]','pack-proposals --data-dir PATH','pack-approve --data-dir PATH --draft-id ID --expected-version N --note TEXT --confirm-scenes --preview-run-ids ID[,ID] [--reviewed-warnings PATH]','pause','resume','migrate','init','discover','reconcile','feedback','report','check','serve (optional preview)'],options:['--config PATH','--release PATH','--accounts PATH','--data-dir PATH'],default:'Headless SMB agent workflow. Git updates are separate operator commands.'});return;}
+ if(command==='help'){print({commands:['verify-workflow --suite multi-industry','verify-monthly','research-monthly [--once]','research-scores [--month YYYY-MM] [--category ID] [--min-score N] [--version-id ID]','research-briefs [--month YYYY-MM]','research-rescore --policy PATH [--month YYYY-MM] [--preview] [--once]','workflow [--once]','run-once','worker [--once]','status','trace [--batch-id ID]','metrics','calibration-list','calibration-approve --message-id ID [--note TEXT]','calibration-reject --message-id ID --reason TEXT','outcome --account-id ID --status STATUS [--batch-id ID] [--note TEXT] [--event-id ID]','pack-proposals --data-dir PATH','pack-approve --data-dir PATH --draft-id ID --expected-version N --note TEXT --confirm-scenes --preview-run-ids ID[,ID] [--reviewed-warnings PATH]','booklet-runs-prune --data-dir PATH [--apply]','pause','resume','migrate','init','discover','reconcile','feedback','report','check','serve (optional preview)'],options:['--config PATH','--release PATH','--accounts PATH','--data-dir PATH'],default:'Headless SMB agent workflow. Git updates are separate operator commands.'});return;}
  if(command==='migrate'){
   requireValue(env.DATABASE_URL,'DATABASE_URL is required for explicit PostgreSQL migration');
   const db=await openDatabase({mode:'live',url:env.DATABASE_URL});try{await migrate(db);print({migrated:true});}finally{await db.close();}return;

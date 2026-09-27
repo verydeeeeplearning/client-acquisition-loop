@@ -107,3 +107,21 @@ test('an unreadable run.json moves the run folder aside, so that the next previe
   assert.equal(await runs.get(RUN), null);
   assert.equal((await fs.readdir(dir)).filter(name => name.startsWith(`.corrupt-${RUN}-`)).length, 2);
 });
+
+test('30-day run pruning previews first and deletes only old direct run folders on apply', async t => {
+  const { dir, runs } = await repository(t);
+  const old = [RUN, `.staging-${RUN}-ab12`, `.corrupt-${RUN}-1234`];
+  const fresh = 'run-ffffffffffffffffffffffff';
+  const other = 'keep-me';
+  const now = new Date('2026-09-28T00:00:00Z');
+  for (const name of [...old, fresh, other]) await fs.mkdir(path.join(dir, name));
+  for (const name of [...old, other]) await fs.utimes(path.join(dir, name), new Date('2026-08-01T00:00:00Z'), new Date('2026-08-01T00:00:00Z'));
+  await fs.utimes(path.join(dir, fresh), new Date('2026-09-23T00:00:00Z'), new Date('2026-09-23T00:00:00Z'));
+  const preview = await runs.pruneOld({ now });
+  assert.equal(preview.applied, false);
+  assert.deepEqual(preview.candidates.map(item => item.name), [...old].sort((a, b) => a.localeCompare(b, 'en')));
+  assert.ok((await fs.readdir(dir)).includes(RUN));
+  const applied = await runs.pruneOld({ now, apply: true });
+  assert.deepEqual(applied.candidates.map(item => item.name), preview.candidates.map(item => item.name));
+  assert.deepEqual((await fs.readdir(dir)).sort(), [fresh, other].sort());
+});

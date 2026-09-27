@@ -1,0 +1,15 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "C-R1 재사용 시험용 가상 편의점",
+  "is_fictional": true,
+  "values": {
+    "brand": { "value": "가상별빛편의점", "fact_ids": ["F1"] },
+    "opening_hours": { "value": "오전 6시부터 밤 12시까지", "text": "가상별빛편의점은 오전 6시부터 밤 12시까지 운영합니다.", "fact_ids": ["F2"] }
+  },
+  "brand_design": { "colors": [{ "hex": "#A24E3B", "role": "primary", "fact_ids": ["F3"], "where": "시험용 가상 색" }] },
+  "facts": [
+    { "id": "F1", "kind": "brand_name", "value": "가상별빛편의점", "text": "가상별빛편의점은 시험용 가상 사업장이다.", "source_url": "https://example.org/fictional-starlight" },
+    { "id": "F2", "kind": "opening_hours", "value": "오전 6시부터 밤 12시까지", "text": "가상별빛편의점은 오전 6시부터 밤 12시까지 운영합니다.", "source_url": "https://example.org/fictional-starlight" },
+    { "id": "F3", "kind": "brand_color", "value": "#A24E3B", "text": "가상별빛편의점의 시험용 주 색상은 #A24E3B다.", "source_url": "https://example.org/fictional-starlight" }
+  ]
+}

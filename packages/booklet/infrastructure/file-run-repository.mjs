@@ -7,6 +7,8 @@ export const RUN_ID = /^run-[0-9a-f]{24}$/;
 const FOLDER_EXISTS = new Set(['EEXIST', 'ENOTEMPTY', 'EPERM', 'EACCES', 'EBUSY']);
 // A render takes seconds, so a staging folder that has not changed for an hour belongs to a crashed preview.
 const STALE_STAGING_MS = 3600 * 1000;
+const RUN_RETENTION_MS = 30 * 24 * 3600 * 1000;
+const PRUNABLE_FOLDER = /^(?:run-[0-9a-f]{24}|\.(?:staging|corrupt)-run-[0-9a-f]{24}-.+)$/;
 
 // Stores booklet preview runs as <dir>/<run_id>/{run.json, ir.json, profile.json, render/}. A run is rendered into a
 // staging folder and moved into place with one rename, so a run folder is either complete or absent, and the first
@@ -94,6 +96,27 @@ export class FileRunRepository {
       const stat = await fs.stat(folder).catch(() => null);
       if (stat && now - stat.mtimeMs > STALE_STAGING_MS) await fs.rm(folder, { recursive: true, force: true });
     }
+  }
+
+  async pruneOld({ now = new Date(), apply = false } = {}) {
+    const timestamp = new Date(now).getTime();
+    if (!Number.isFinite(timestamp) || typeof apply !== 'boolean') throw new BookletError('RUN_PRUNE_INVALID', 'Pruning needs a valid date and an explicit apply flag');
+    let root;
+    try { root = await fs.realpath(this.dir); }
+    catch (error) { if (error.code === 'ENOENT') return { retention_days: 30, applied: apply, candidates: [] }; throw error; }
+    const candidates = [];
+    for (const entry of await fs.readdir(this.dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !PRUNABLE_FOLDER.test(entry.name)) continue;
+      const target = path.join(this.dir, entry.name);
+      const real = await fs.realpath(target);
+      if (path.dirname(target) !== this.dir || path.dirname(real) !== root) throw new BookletError('RUN_PRUNE_OUTSIDE', `Run folder escaped the preview directory: ${entry.name}`);
+      const age = timestamp - (await fs.stat(real)).mtimeMs;
+      if (age < RUN_RETENTION_MS) continue;
+      candidates.push({ name: entry.name, age_days: Math.floor(age / (24 * 3600 * 1000)) });
+      if (apply) await fs.rm(target, { recursive: true, force: true });
+    }
+    candidates.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    return { retention_days: 30, applied: apply, candidates };
   }
 }
 

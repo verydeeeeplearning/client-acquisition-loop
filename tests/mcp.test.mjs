@@ -64,7 +64,7 @@ test('the CAL server lists the thirteen account tools and the pack tools, and no
   }
   assert.deepEqual(tools.filter(tool => tool.annotations.readOnlyHint).map(tool => tool.name), ['get_account', 'get_master', 'status', 'list_packs', 'get_card', 'validate_profile', 'get_run']);
   assert.ok(!tools.some(tool => /send|dispatch|deliver|limit|unsuppress|suppress|resume|pause|approve|delete|master_(?:write|update|edit)/.test(tool.name)));
-  assert.equal(hermesToolName('next_work'), 'mcp_cal_next_work');
+  assert.equal(hermesToolName('next_work'), 'mcp__cal__next_work');
   // Outside fixture mode the server needs the production role and an enabled campaign.
   const production = { ...structuredClone(ctx.config), mode: 'dry_run', enabled: true, budgets: { ...ctx.config.budgets, hermes_stage_reservation: 0.02 } };
   await assert.rejects(createCalMcpServer({ db: ctx.db, config: production, dataDir: ctx.dataDir, env: {} }), { code: 'WORKER_ROLE_REQUIRED' });
@@ -183,9 +183,10 @@ test('Skills declare frontmatter, name only CAL tools and avoid forbidden tools'
     'outreach-plan': ['next_work', 'get_account', 'save_email_draft', 'mark_ready'],
     'reply-triage': ['status'],
     'campaign-learn': ['status', 'propose_improvement'],
+    'booklet-pack-author': ['list_packs', 'get_card', 'validate_profile', 'save_card_draft', 'preview_booklet', 'get_run', 'propose_pack_change'],
   };
   assert.deepEqual([...BOOKLET_SKILLS].sort(), Object.keys(required).sort());
-  const allowed = new Set([...TOOL_NAMES, ...SIX_PAGE_TOOL_NAMES].map(hermesToolName));
+  const allowed = new Set([...TOOL_NAMES, ...SIX_PAGE_TOOL_NAMES, ...PACK_TOOL_NAMES].map(hermesToolName));
   for (const name of BOOKLET_SKILLS) {
     const text = await fs.readFile(path.join(root, 'integrations/hermes/skills', name, 'SKILL.md'), 'utf8');
     const [, front, body] = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [];
@@ -198,7 +199,7 @@ test('Skills declare frontmatter, name only CAL tools and avoid forbidden tools'
     assert.ok(meta.metadata.hermes.tags.includes('client-acquisition'), name);
     assert.match(body, /cal-owned:client-acquisition-loop/);
     for (const heading of ['목적', '입력', '사용하는 도구', '순서', '출력', '근거 규칙', '보류와 오류', '비용과 작업 한도', '검토 기준', '예시']) assert.match(body, new RegExp(`^## ${heading}`, 'm'), `${name} ${heading}`);
-    const mentioned = new Set(body.match(/mcp_cal_[a-z_]+/g) ?? []);
+    const mentioned = new Set(body.match(/mcp__cal__[a-z_]+/g) ?? []);
     for (const tool of mentioned) assert.ok(allowed.has(tool), `${name} names unknown tool ${tool}`);
     for (const tool of required[name]) assert.ok(mentioned.has(hermesToolName(tool)), `${name} uses ${tool}`);
     assert.doesNotMatch(body, /\b(?:terminal|execute_code|write_file|patch|send_message|cronjob|delegate_task\s*\(\s*[^)]*terminal)\b/, name);
@@ -216,7 +217,7 @@ test('Hermes sync installs the Skills, checks the MCP block and registers agent 
   const agents = agentSchedules(campaign);
   assert.deepEqual(agents.map(spec => spec.key), ['booklet-research', 'booklet-build', 'booklet-review', 'booklet-outreach', 'reply-triage', 'campaign-learn']);
   assert.deepEqual(agents[0].skills, ['prospect-research', 'brand-kit', 'opportunity-match']);
-  assert.ok(agents.every(spec => spec.prompt.includes('mcp_cal_')));
+  assert.ok(agents.every(spec => spec.prompt.includes('mcp__cal__')));
   assert.match(agents[0].prompt, /2곳/);
   assert.equal(agents.at(-1).schedule, '30 18 * * 5');
 
