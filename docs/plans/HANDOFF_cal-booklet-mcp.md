@@ -1,0 +1,138 @@
+# 인계 문서: CAL MCP 서버와 업종별 6쪽 책자 파이프라인
+
+작성일: 2026-09-27 · 작성: Claude · 대상: 4단계부터 구현을 이어서 진행하는 에이전트 · 작업 브랜치: `claude/cal-booklet-mcp`
+
+## 1. 먼저 읽을 문서
+
+다음 순서로 읽는다. 이 문서와 결정 기록은 다른 문서에 남아 있는 '사용자 결정 전' 표시보다 우선한다.
+
+1. 이 문서
+2. [구현 계획](PLAN_cal-booklet-mcp.md): 작업 규칙(문서 첫 부분), 1장 목표, 2장 설계 결정, 5장 4단계, 8장 결정 요약
+3. [위임 결정 기록](DECISIONS_cal-booklet-mcp.md): 결정 ID(`D-*`), 8장 반영 현황, 7장 사용자만 제공할 수 있는 항목
+4. 필요할 때 읽는 문서: [6쪽 구성안](../customer-booklet-6p-structure-v0.1.md) 8장, [업종 프레임 종합](../customer-booklet-6p-industry-frames-v0.1.md), 업종 프레임(`docs/master/frames/`), 팩 형식(`master/packs/README.md`), 기준 자료(`fixtures/booklet/README.md`), [시스템 설계 v0.7](../system-design-v0.7.md) 8.1장(업체 처리 도구)
+
+## 2. 목표와 현재 상태
+
+이 작업의 목표는 개별 고객 책자를 만드는 것이 아니라, SMB 업종별 맞춤 콘텐츠와 디자인을 만들어 재사용하는 파이프라인을 구현하는 것이다. 결과물은 Hermes Agent가 사용하는 MCP 형태의 플러그인이며, 서버는 CAL 앱 전체를 담당하는 `cal` MCP 서버 1개다. 따라서 문구와 디자인의 문제는 고객별 책자가 아니라 업종 팩(카드, 장면 그림, 사업장 낱말)이나 공통 템플릿에서 고쳐야 한다. 예를 들어 EB1 검토의 지적 18건 가운데 고객별 문구 수정이 필요한 지적은 0건이었다.
+
+구현 계획 7단계 가운데 3단계를 마쳤다(약 43%). 먼저 1단계는 카드 YAML과 고객 정보로 IR을 조립하는 도메인을 구현했고, 2단계는 렌더러와 결정적 검사를 포트 뒤로 옮겼다. 다음으로 v0.7 구현 브랜치를 master에 병합했고(`88869ce`), 3단계에서 MCP 서버에 팩 도구 5종(`list_packs`, `get_card`, `validate_profile`, `preview_booklet`, `get_run`)을 추가했다. 마지막으로 2026-09-27에 남은 결정을 위임 결정으로 정하고, 3단계까지의 작업을 `claude/cal-booklet-mcp` 브랜치에 커밋했다. 원격 저장소에는 push하지 않았다.
+
+검증 상태는 다음과 같다. 전체 테스트(`npm test`)는 337건 가운데 332건이 통과하고, 실패 5건은 3장의 알려진 실패다. 또한 브라우저 테스트 7건이 통과하고, 책자 도메인과 응용 계층의 커버리지는 줄 100%, 분기 90.7~100%다.
+
+## 3. 작업 환경
+
+| 항목 | 내용 |
+|---|---|
+| 작업 폴더 | `C:\Users\aquap\Documents\ChatGPT\Client Acquisition Loop` (Windows 11 개발 PC) |
+| 브랜치 | `claude/cal-booklet-mcp`. master에는 병합 커밋 `88869ce`까지만 있다. |
+| Node | 개발 PC 22.20.0, 프로젝트 요구 24(`package.json`의 `engines`). 따라서 `npm run check`와 배포 시험 일부는 개발 PC에서 실행되지 않는다. |
+| 브라우저 | Playwright 1.63.0의 Chromium. 설치는 `npm run setup:browser`, 다른 실행 파일은 `CAL_BROWSER_EXECUTABLE`로 지정한다. |
+| 마스코트 | 개발 PC는 `runtime/content-ideation-storemanager/`(Git 추적 제외)의 StoreManager 사본을 사용한다. 다른 위치는 `CAL_STOREMANAGER_ROOT`로 지정하며, 사본이 없으면 브라우저 테스트는 건너뛴다. |
+| Hermes | 개발 PC에는 설치되어 있지 않다. Hermes 호스트는 Mac mini이며, 연결 시험은 7단계에서 한다. |
+
+알려진 테스트 실패 5건은 모두 배포 시험이며, 원인은 Windows `tar`의 한글과 공백 경로 처리와 Node 24 요구 조건이다. 새 작업 뒤에도 실패는 이 5건만 남아야 한다.
+
+1. `real Git archive excludes untracked files; same SHA is reused without installation; tampering rejected`
+2. `deploy preserves operator pause; rollback never migrates database`
+3. `drain timeout keeps old service and releases only deployment token`
+4. `partial handoff stays paused and recovers using authoritative ledger without reinstallation`
+5. `bootstrap apply discovers existing profile and versions without installing Hermes`
+
+## 4. 저장소 구조
+
+| 위치 | 역할 | 다음 단계와의 관계 |
+|---|---|---|
+| `packages/booklet/domain/` | 순수 도메인: 조립(`compose.mjs`), 템플릿, 조사, 파생 값, 고객 정보 검증, 브랜드 색(`brand.mjs`), 검사 규칙(`rules/`) | 4단계 4.0(D-P1, D-P2), 5단계 보류 문구 검사 |
+| `packages/booklet/application/` | 기능 단위 처리: 팩 조회, 카드 조회, 고객 정보 검증, 미리보기, 실행 조회, 렌더링, 검사 | 4단계 `draft-profile.mjs` 추가 |
+| `packages/booklet/infrastructure/` | YAML 팩 저장소, 파일 실행 기록 저장소, Playwright 렌더러(`renderer/html.mjs`, `metrics.mjs`), 자산 경로, 기능 대장 어댑터, 구성 루트(`booklet-service.mjs`) | 4단계 렌더러 CSS 수정 |
+| `packages/mcp/` | 자체 JSON-RPC stdio 서버(`protocol.mjs`), 업체 처리 도구 13개(`tools.mjs`, `TOOL_NAMES`), 팩 도구 5개(`pack-tools.mjs`, `PACK_TOOL_NAMES`), 서버 구성(`index.mjs`) | 4단계 `save_booklet_profile`과 형식별 도구 목록 |
+| `packages/prep/service.mjs` | 브랜치의 업체 처리 흐름(처리권, 단계, 책자 버전, 렌더링) | 4단계 형식별 처리 |
+| `packages/core/config.mjs` | 캠페인 설정 검증(`booklet-v1`은 81행에서 발신 정보를 요구한다) | 4단계 `booklet-6p` 검사 |
+| `packages/orchard/plan.mjs` | Orchard 책자 계획(대표 카드와 보조 카드 2장, 카드 ID 3자) | 6단계 6쪽 계획 계약(D-P8) |
+| `packages/booklet/*.mjs`(`compose.mjs`, `checks.mjs`, `render.mjs`, `catalogue.mjs`, `demo.mjs`) | 브랜치의 이전 형식(`booklet-v1`) | 기존 테스트를 계속 통과시켜야 한다. |
+| `master/packs/<업종>/` | 팩 원본: `pack.yaml`, `cards/*.yaml`, 장면 그림. 현재 교육 EB1과 카페·음식점 B3 | 5단계 팩 작성 기능 |
+| `master/*.yaml` | 마스터 콘텐츠 원본. `docs/master/*.md`는 `node scripts/master.mjs docs`로 생성하므로 직접 고치지 않는다. | 마스터 수정 뒤 `npm run master:check` |
+| `fixtures/booklet/` | 고객 정보, 골든 IR, 렌더링 기준 자료 4종 | 4단계 4.0c에서 기준 자료 갱신 |
+| `db/migrations/` | 마이그레이션 001~005. 새 마이그레이션은 006부터 사용하고, `release.contract.json`의 스키마 범위를 함께 올린다. | 4단계 4.7(필요한 경우) |
+| `integrations/hermes/` | Hermes 설정 생성(`sync.mjs`, 85행의 도구 포함 목록은 아직 `TOOL_NAMES`뿐)과 Skills | 7단계 |
+| `scripts/mcp-server.mjs` | stdio 서버 실행 파일(`--config`, `--data-dir`) | 브라우저 테스트 `tests/browser/mcp-preview.test.mjs`가 사용 |
+
+## 5. 다음 작업: 4단계
+
+4단계의 목표는 `booklet-6p` 캠페인에서 업체 1곳이 책자 작성과 렌더링 단계를 통과하게 하는 것이다. 작업 순서와 세부 항목은 계획서 5장 4단계의 체크 목록을 따르며, 요점은 다음과 같다.
+
+1. **공통 표현 수정(4.0a~4.0c):** D-P1(어두운 브랜드 색의 `tint` 강조)과 D-P2(세 요소 26px)를 먼저 처리한다. 이 수정은 렌더링 기준 자료 4종의 HTML을 모두 바꾸고(CSS가 HTML에 들어 있으므로), 외대HS어학원의 `theme.json`과 검사 결과도 바꾼다. 기준 자료 갱신 스크립트는 아직 없으므로, 새 렌더러로 골든 IR을 렌더링한 뒤 `normalizeHtml`(`tests/booklet-html.test.mjs:12`) 결과, `metrics.json`, `theme.json`, `check.json`을 저장하는 스크립트를 함께 만드는 것이 좋다. 또한 바뀐 이유를 `fixtures/booklet/README.md` 3장에 기록한다.
+2. **고객 정보 초안(4.1):** 기록된 사실과 대표 카드로 `cal-booklet-profile/v0.1` 초안을 만들고, 빠진 항목과 사용할 수 있는 근거 ID를 표시한다. 또한 업체의 세부 업종이 카드의 `segment_id`나 등록 변형과 다르면 초안을 만들지 않는다(D-HO1). 세부 업종을 어디에 기록할지(사실 종류 또는 분류 결과)는 기존 `record_facts`와 `classify` 흐름을 확인한 뒤 정한다.
+3. **고객 정보 저장(4.2):** `save_booklet_profile`은 처리권(`claim_id`)과 단계를 검사하고, 기록되지 않은 근거 ID와 기록된 사실과 다른 색 값을 거부한다. 저장할 때마다 `booklet_versions`에 새 버전을 만들고, IR은 항상 승인된 카드로 다시 조립한다. 6쪽 형식에는 IR을 직접 저장하는 도구를 두지 않는다.
+4. **렌더링 연결(4.3):** `render_booklet`은 형식에 따라 처리한다. `booklet-6p` 버전은 렌더러 포트와 결정적 검사를 실행하고, 오류나 레이아웃 문제가 있으면 수정 지시와 함께 책자 작성 단계로 돌려보낸다. `booklet-v1`의 기존 테스트는 그대로 통과해야 한다.
+5. **설정(4.4):** 운영 모드의 `booklet-6p`는 업종별 승인 팩과 `booklet.sender.company`, `booklet.sender.contact`를 요구한다(D-P5). 발신 정보의 실제 값은 사용자에게 받아야 하며, 추정해 채우지 않는다.
+6. **재사용 확인(4.5, 4.8):** EB1 카드를 고객 3곳(외대HS어학원, 두 번째 실제 고객, 가상 고객)에 적용해 결정적 검사 오류가 0건인지 확인한다. 두 번째 실제 고객은 `runtime/pipeline-test-v0.7/eb1/candidates.md`의 후보(예: 아발론잉글리쉬, JLS정상어학원)에서 고르고, 공정위 정보공개서와 공식 사이트만 사용한다.
+7. **마이그레이션(4.7):** 저장 열이 부족할 때만 추가 전용 마이그레이션 `006`을 작성한다. 운영 DB에는 7단계 전까지 적용하지 않는다.
+
+4단계의 품질 게이트를 통과하면 계획서의 체크 표시, 최종 수정일, 10장 메모를 갱신하고 커밋한다. 이어서 5단계부터 7단계는 계획서와 결정 기록 8장의 반영 항목을 따른다.
+
+계획과 다른 상태가 1가지 있다. 계획서 2.2장은 장면 그림을 가로 1400px JPEG로 저장한다고 정했지만, 1단계에서 시안에서 옮긴 장면 그림 6장(`master/packs/*/scenes/`)은 각 약 2MB의 PNG다. 렌더러는 이 그림을 축소해 사용하므로 결과에는 문제가 없다. 반면 저장소 용량이 늘어나므로, 5단계의 등록 도구(1400px JPEG 변환)를 구현할 때 기존 6장도 변환하고 카드의 경로와 골든 IR을 함께 갱신할지 판단한다.
+
+## 6. 검증 명령
+
+| 목적 | 명령 | 참고 |
+|---|---|---|
+| 책자와 MCP 단위 테스트 | `node --test tests/booklet-*.test.mjs tests/mcp*.test.mjs` | 1분 안에 끝난다. |
+| 책자 브라우저 테스트 | `node --test tests/browser/booklet-render.test.mjs tests/browser/mcp-preview.test.mjs` | Chromium과 마스코트가 필요하다. 미리보기 시험 1건은 약 10초 걸린다. |
+| 전체 브라우저 테스트 | `npm run test:browser` | |
+| 전체 테스트 | `npm test` | 개발 PC에서 약 4분 걸리고, 3장의 알려진 실패 5건이 남는다. 오래 걸리므로 출력을 파일로 저장하고 결과 줄(`# tests`, `# pass`, `# fail`, `not ok`)을 확인한다. |
+| 커버리지 | `node --test --experimental-test-coverage tests/booklet-*.test.mjs` | 도메인 90% 이상, 응용 계층 80% 이상 |
+| 도메인 순수성 | `grep -rnE "from '(yaml\|playwright\|@modelcontextprotocol\|node:)" packages/booklet/domain` | 결과가 없어야 한다. |
+| 계층 의존성 | `grep -rnE "from '(\.\./)+(mcp\|prep\|core)/" packages/booklet/domain packages/booklet/application packages/booklet/infrastructure` | 결과가 없어야 한다. 응용 계층은 인프라 계층도 가져오지 않는다. |
+| 문법 확인 | `node --check <파일>` | 새 파일마다 실행한다. |
+| 마스터 콘텐츠 | `npm run master:check`, `node scripts/master.mjs docs --check` | `master/*.yaml`을 고친 경우 |
+
+## 7. 지켜야 할 제약
+
+아래 제약은 사용자가 정했거나 제품 설계가 정한 것이며, 위임 결정으로 바꾸지 않았다.
+
+**콘텐츠**
+
+- 성과 수치, 사례, 고객 수, 가격을 만들어 쓰지 않는다. 승인된 가격 관련 값은 '무상 · 가맹점주 부담 없음'뿐이며, 독립 점주 자료에는 '무상'만 쓴다.
+- 컨셉에 맞는 개발 예정 기능은 판매 자료에서 소개할 수 있다. 반면 파일럿의 대표 문제는 제공 중 기능으로 운영할 수 있어야 한다.
+- 제품 화면에는 '예시 화면 · 가상 데이터', 장면 그림에는 '예시 장면' 표시를 붙인다(헌장 9장).
+- 사업장 낱말은 고객사가 공식으로 쓰는 낱말(예: '브랜치')을 1쪽 서비스 설명 밖의 모든 자리에 쓴다.
+- 고객 브랜드 색은 공식 자료에서 확인한 색만 쓰고, 제품 화면 밖의 자료 층에만 적용한다. 고객 로고는 쓰지 않는다(D-P10).
+- 서비스 이름은 '마이파이소'다. 마스코트는 R6만 쓰고, 2쪽과 데이터·승인 화면 안에는 두지 않는다.
+- 메일 초안은 발송할 수 없는 상태로 저장하고, 첫 캠페인의 처음 10건은 사용자가 확인한다.
+
+**안전과 외부 행위**
+
+- 조사 작업에서 양식 제출, 로그인, 회원 가입, 문의를 하지 않고, 개인 이름과 연락처를 수집하지 않는다.
+- 봇 확인이나 CAPTCHA가 나오면 통과하거나 우회하지 않고 조사를 멈춘다.
+- 브랜드 가이드 확정 전 마스코트 원본과 고객사의 공식 사진을 외부 이미지 생성 도구에 입력하지 않는다.
+- Codex OAuth 토큰을 출력하지 않는다. 또한 Mac mini의 Codex CLI는 사용자 확인 없이 업그레이드하지 않는다.
+- 카드 승인, 마스터 콘텐츠 수정, 발송, 한도 변경, 연락 중지 해제는 MCP 도구로 제공하지 않는다.
+
+**Git**
+
+- 작업은 `claude/cal-booklet-mcp` 브랜치에서 하고, 단계마다 품질 게이트를 통과한 뒤 커밋한다. push는 사용자 확인 후 실행한다.
+- `runtime/`, `.omc/`, 데이터 폴더는 커밋하지 않는다(`.gitignore`).
+
+**설계**
+
+- Clean Architecture 계층 규칙을 따른다. 도메인은 외부 패키지와 `node:` 모듈을 가져오지 않고, 응용 계층은 포트에만 의존하며, 구현은 구성 루트(`booklet-service.mjs`, `packages/mcp/index.mjs`)에서 연결한다.
+- 각 단계는 실패하는 테스트를 먼저 작성하고 실패를 확인한 뒤 구현한다.
+- 파일을 교체하는 새 코드는 Windows의 `EPERM`, `EACCES`, `EBUSY` 경합을 처리하고(예: `replaceCacheFile`, `FileRunRepository.commit`), 병렬 조건에서 반복 시험한다.
+- 문자열 정렬은 실행 환경의 언어 설정과 무관하게 `localeCompare(b, 'en')`처럼 기준을 고정한다.
+
+## 8. 작업 방식
+
+먼저 계획서 첫 부분의 작업 규칙(체크 표시 갱신, 품질 게이트 실행, 최종 수정일 갱신, 10장 메모 기록)을 단계마다 지킨다. 다음으로 단계를 마치면 코드 검토 에이전트로 변경 파일을 검토하고, 지적 사항은 실패하는 테스트로 재현한 뒤 수정한다. 3단계에서는 이 검토가 정규식 주입, 오래된 실행 결과 재사용, 준비 폴더 누수 같은 문제 5건을 찾았다. 또한 코드 주석과 커밋 메시지는 기존 코드와 같이 영어로 쓰고, 계획서와 결정 기록 같은 문서는 한국어로 쓴다.
+
+한국어 문서는 사용자의 문체 규칙을 따른다. 문서는 평서체 '~다'로 쓰고, 줄표(—)와 2인칭 '당신', '우리'를 쓰지 않는다. 동작은 뜻이 드러나는 한자어 동사로 쓰고, 숫자는 아라비아 숫자로 쓰며, 인과와 대조는 '따라서', '반면', '또한', '예를 들어' 같은 접속사로 드러낸다. 마지막으로 비유와 경구를 쓰지 않고, 인용은 ' '로 표시한다.
+
+## 9. 사용자에게 요청해야 하는 항목
+
+결정 기록 7장의 항목(U1~U7)은 추정해 채우지 않고, 필요한 시점에 사용자에게 요청한다. 예를 들어 발신 회사명과 연락처(U1)는 첫 발송 전에 필요하지만 4단계 구현에는 필요하지 않으며, Mac mini의 StoreManager 사본 위치(U2)는 7단계에서 필요하다. 또한 카드 승인(`pack-approve`)은 제품 설계상 사용자가 명령줄로 실행하므로, 에이전트는 승인 대상과 근거를 준비하고 승인 명령은 실행하지 않는다.
+
+## 10. 시작 지시문 예시
+
+다음 에이전트를 시작할 때 아래 문장을 사용할 수 있다.
+
+> `C:\Users\aquap\Documents\ChatGPT\Client Acquisition Loop`의 `claude/cal-booklet-mcp` 브랜치에서 작업한다. 먼저 `docs/plans/HANDOFF_cal-booklet-mcp.md`를 읽고, 이 문서가 안내하는 순서대로 구현 계획과 위임 결정 기록을 읽는다. 이어서 구현 계획 4단계를 4.0a부터 TDD로 진행하고, 품질 게이트를 통과하면 계획서를 갱신한 뒤 커밋한다. 결정 기록 7장의 사용자 입력 항목이 필요해지면 추정하지 말고 질문한다.
