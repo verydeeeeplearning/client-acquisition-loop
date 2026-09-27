@@ -103,7 +103,7 @@ export function fakeProvider(log = []) {
 
 // count > 1 seeds that many fictional headquarters in one batch. realRender uses the
 // Playwright booklet and catalogue renderers instead of the stand-ins.
-export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure, provider, realRender = false } = {}) {
+export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure, provider, realRender = false, prepOptions = {} } = {}) {
   const db = await openDatabase({ mode: 'fixture' });
   t.after(() => db.close());
   await migrate(db);
@@ -139,6 +139,6 @@ export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.
   const env = { CAL_PUBLIC_BASE_URL: 'http://127.0.0.1:4318', ...(process.env.CAL_BROWSER_EXECUTABLE ? { CAL_BROWSER_EXECUTABLE: process.env.CAL_BROWSER_EXECUTABLE } : {}) };
   const store = new LocalArtifactStore({ root: path.join(dataDir, 'store') });
   const service = createService({ db, config, dataDir, env, store, provider, clock: () => now, renderPdf: false, ...(realRender ? {} : { bookletRenderer: renderers.renderer, catalogueRenderer: renderers.catalogueRenderer }) });
-  const prep = createPrepService({ db, dataDir, env, clock: () => now, ...renderers, ...(orchard ? { orchard } : {}) });
+  const prep = createPrepService({ db, dataDir, env, clock: () => now, ...renderers, ...(orchard ? { orchard } : {}), ...prepOptions });
   return { db, config, batch, dataDir, env, store, ...renderers, renders, catalogues, service, prep, release };
 }

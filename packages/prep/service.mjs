@@ -21,6 +21,7 @@ import { renderCatalogue } from '../booklet/catalogue.mjs';
 import { demoModel, checkDemo, demoHtml } from '../booklet/demo.mjs';
 import { analyzeCustomer } from '../orchard/index.mjs';
 import { classifySegment } from './classify.mjs';
+import { createBookletService } from '../booklet/infrastructure/booklet-service.mjs';
 
 const { string, text, integer, number, boolean, array, object, optional, anyOf, oneOf } = types;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -67,7 +68,7 @@ function factValueIssues(fact, kinds, at, now) {
 }
 
 // campaignId and mode limit nextWork to one campaign, like the worker's claimJob.
-export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
+export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, sixPage = createBookletService({ dataDir, env, clock }), orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
   requireValue(['hermes', 'worker'].includes(executor), 'Unknown preparation executor', 'INVALID_INPUT');
   const now = () => new Date(clock());
   let masterLoad = null;
@@ -197,6 +198,25 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
 
   const latestVersion = async (memberId, tx = db) => (await tx.query('SELECT * FROM booklet_versions WHERE member_id=$1 ORDER BY version DESC LIMIT 1', [memberId])).rows[0] ?? null;
   const reviewsOf = async memberId => (await db.query('SELECT * FROM booklet_reviews WHERE member_id=$1 ORDER BY iteration', [memberId])).rows;
+  async function storeVersion(job, member, { ir, checks, profile = null, cardId = null }, input) {
+    const irHash = hash(ir);
+    const output = await checkpoint(job, async tx => {
+      const version = ((await latestVersion(member.id, tx))?.version ?? 0) + 1;
+      await tx.query('INSERT INTO booklet_versions(member_id,version,ir,ir_hash,checks,format,profile,card_id,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)', [member.id, version, ir, irHash, checks, job.config.releases.proposal_format, profile, cardId, iso(now())]);
+      return { booklet_version: version, ir_hash: irHash, ...(cardId ? { card_id: cardId } : {}) };
+    });
+    return { ...output, ...(await finish(job, output, input)) };
+  }
+
+  async function renderReply(job, latest, render, output, input) {
+    return {
+      booklet_version: latest.version,
+      layout: { passed: render.passed, problems: render.problems, instructions: render.instructions },
+      pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path),
+      pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null,
+      ...(await finish(job, output, input)),
+    };
+  }
   function packIdentity(member, config) {
     const packId = 'pack-' + hash([member.id, 'booklet-v1']).slice(0, 24);
     requireValue(config.mode === 'fixture' || env.CAL_LINK_SECRET?.length >= 32, 'Production link secret missing', 'CONFIG_REQUIRED');
@@ -233,7 +253,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       research_final: Boolean(member.research?.final),
       segment: member.segment ?? null,
       booklet_plan: member.booklet_plan ?? null,
-      booklet: latest ? { version: latest.version, ir_hash: latest.ir_hash, ir: latest.ir, render: render ? { passed: render.passed, instructions: render.instructions, pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path), pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null } : null, review_criteria: reviewCriteria(latest.ir, { master: content, mode: config.mode }) } : null,
+      booklet: latest ? { version: latest.version, format: latest.format, ir_hash: latest.ir_hash, ir: latest.ir, profile: latest.profile ?? null, render: render ? { passed: render.passed, instructions: render.instructions, pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path), pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null } : null, review_criteria: latest.format === 'booklet-6p' ? null : reviewCriteria(latest.ir, { master: content, mode: config.mode }) } : null,
       reviews: (await reviewsOf(member.id)).map(review => ({ iteration: review.iteration, booklet_version: review.booklet_version, verdict: review.verdict, instructions: review.instructions })),
       email_draft: member.email_draft ?? null,
     };
@@ -327,6 +347,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
   async function draftIr(input = {}) {
     const job = await resolveJob(input, 'booklet_write');
     const ctx = await context(job);
+    requireValue(ctx.config.releases.proposal_format === 'booklet-v1', 'This campaign saves customer profiles', 'FORMAT_MISMATCH');
     const ir = composeBookletIr(composition(ctx));
     const latest = await latestVersion(ctx.member.id);
     const lastReview = (await reviewsOf(ctx.member.id)).at(-1);
@@ -349,6 +370,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
   async function saveBookletIr(input = {}) {
     const job = await resolveJob(input, 'booklet_write');
     const ctx = await context(job);
+    requireValue(ctx.config.releases.proposal_format === 'booklet-v1', 'This campaign saves customer profiles', 'FORMAT_MISMATCH');
     requireValue((input.ir === undefined) !== (input.changes === undefined), 'Send either ir or changes', 'INVALID_INPUT');
     let ir = input.ir;
     if (input.changes !== undefined) {
@@ -360,13 +382,30 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(ir && typeof ir === 'object' && !Array.isArray(ir), 'ir must be a booklet IR object', 'INVALID_INPUT');
     const checks = checkBookletIr(ir, composition(ctx));
     if (!checks.passed) throw invalid('BOOKLET_IR_INVALID', `The booklet IR failed ${checks.errors.length} checks: ${summary(checks.errors)}`, checks.errors);
-    const irHash = hash(ir);
-    const output = await checkpoint(job, async tx => {
-      const version = ((await latestVersion(ctx.member.id, tx))?.version ?? 0) + 1;
-      await tx.query('INSERT INTO booklet_versions(member_id,version,ir,ir_hash,checks,created_at) VALUES($1,$2,$3,$4,$5,$6)', [ctx.member.id, version, ir, irHash, { passed: true, errors: [] }, iso(now())]);
-      return { booklet_version: version, ir_hash: irHash };
+    return storeVersion(job, ctx.member, { ir, checks: { passed: true, errors: [] } }, input);
+  }
+
+  async function draftCustomerProfile(input = {}) {
+    const job = await resolveJob(input, 'booklet_write');
+    const { member, account, config } = await context(job);
+    requireValue(config.releases.proposal_format === 'booklet-6p', 'This campaign saves booklet IR', 'FORMAT_MISMATCH');
+    requireValue(member.booklet_plan && member.segment, 'The Orchard plan and segment must exist before writing', 'STAGE_ORDER');
+    const draft = await sixPage.draftProfile({ account: { ...account, is_fictional: config.mode === 'fixture' }, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan, approved_card_ids: config.booklet?.approved_cards?.[account.industry_id] });
+    const latest = await latestVersion(member.id);
+    return { ...draft, previous_version: latest?.version ?? null, previous_profile: latest?.profile ?? null, repair: { layout_instructions: latest?.render && !latest.render.passed ? latest.render.instructions : [] } };
+  }
+
+  async function saveBookletProfile(input = {}) {
+    const job = await resolveJob(input, 'booklet_write');
+    const { member, account, config } = await context(job);
+    requireValue(config.releases.proposal_format === 'booklet-6p', 'This campaign saves booklet IR', 'FORMAT_MISMATCH');
+    requireValue(member.booklet_plan && member.segment, 'The Orchard plan and segment must exist before writing', 'STAGE_ORDER');
+    requireValue(input.profile && typeof input.profile === 'object' && !Array.isArray(input.profile), 'Send a customer profile', 'INVALID_INPUT');
+    const { ir, profile, card } = await sixPage.composeRecordedProfile({
+      account, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan,
+      profile: input.profile, sender: config.mode === 'fixture' ? {} : config.booklet?.sender ?? {}, is_fictional: config.mode === 'fixture', approved_card_ids: config.booklet?.approved_cards?.[account.industry_id],
     });
-    return { booklet_version: output.booklet_version, ir_hash: irHash, ...(await finish(job, output, input)) };
+    return storeVersion(job, member, { ir, checks: { pending: true, errors: [] }, profile, cardId: card.id }, input);
   }
 
   // The scene demo of the hero card and the role catalogue travel with every booklet.
@@ -390,6 +429,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const { member, master: content, config } = ctx;
     const latest = await latestVersion(member.id);
     requireValue(latest, 'Save a booklet IR before rendering', 'STAGE_ORDER');
+    if (config.releases.proposal_format === 'booklet-6p') return renderSixPageStage({ input, job, ctx, latest });
     let render = latest.render;
     if (!render) {
       const outputDir = path.join(dataDir, 'booklets', member.id, `v${latest.version}`);
@@ -410,13 +450,41 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       return { booklet_version: latest.version, ...(await hold(job, 'LAYOUT_LIMIT', `The booklet still has layout problems after ${latest.version} versions`)) };
     }
     const output = await checkpoint(job, write);
-    return {
-      booklet_version: latest.version,
-      layout: { passed: render.passed, problems: render.problems, instructions: render.instructions },
-      pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path),
-      pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null,
-      ...(await finish(job, output, input)),
-    };
+    return renderReply(job, latest, render, output, input);
+  }
+
+  async function renderSixPageStage({ input, job, ctx, latest }) {
+    const { member, config } = ctx;
+    let render = latest.render;
+    let check = latest.checks;
+    if (!render) {
+      const outputDir = path.join(dataDir, 'booklets', member.id, `v${latest.version}`);
+      await fs.rm(outputDir, { recursive: true, force: true });
+      await fs.mkdir(outputDir, { recursive: true, mode: 0o700 });
+      let rendered;
+      try {
+        ({ rendered, check } = await limit(() => sixPage.renderAndCheck({ ir: latest.ir, outDir: outputDir })));
+      } catch (error) {
+        if (!String(error.code ?? '').startsWith('RENDER_')) throw error;
+        check = { ok: false, errors: [{ rule: error.code, where: 'render', msg: error.message }], warnings: [], notes: [] };
+      }
+      const filePaths = rendered?.files ? [
+        ...(rendered.files.pages ?? []).map(file => ({ path: file, kind: 'booklet_page', mime: 'image/png' })),
+        ...(rendered.files.pdf ? [{ path: rendered.files.pdf, kind: 'booklet_pdf', mime: 'application/pdf' }] : []),
+      ] : [];
+      const files = await Promise.all(filePaths.map(async file => ({ ...file, name: path.basename(file.path), sha256: hash(await fs.readFile(file.path)) })));
+      const errors = [...(check?.errors ?? [])];
+      if ((rendered?.files?.pages?.length ?? 0) !== 6 || !rendered?.files?.pdf) errors.push({ rule: 'RENDER_FILES', where: 'render', msg: 'Expected six page images and one PDF' });
+      const passed = check?.ok === true && errors.length === 0;
+      render = { passed, problems: errors, instructions: errors.map(error => `${error.where}: ${error.rule} ${error.msg}`), pdf_pages: rendered?.files?.pages?.length ?? 0, font: null, files, rendered_at: iso(now()) };
+      check = { ...check, ok: passed, errors };
+    }
+    const output = await checkpoint(job, async tx => {
+      await tx.query('UPDATE booklet_versions SET render=$3,checks=$4 WHERE member_id=$1 AND version=$2', [member.id, latest.version, render, check]);
+      return { booklet_version: latest.version, layout_passed: render.passed, ...(render.passed ? {} : { next_stage: 'booklet_write', instructions: render.instructions }) };
+    });
+    if (!render.passed && latest.version >= (config.runtime?.max_booklet_versions ?? 4)) return { booklet_version: latest.version, ...(await hold(job, 'LAYOUT_LIMIT', `The booklet still has render or check problems after ${latest.version} versions`)) };
+    return renderReply(job, latest, render, output, input);
   }
 
   async function recordReview(input = {}) {
@@ -501,5 +569,5 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     return { pack_id: packId, booklet_version: latest.version, ...(await finish(job, output, input)) };
   }
 
-  return { executor, master: loadedMaster, nextWork, view, recordFacts, classify, runOrchard, draftIr, saveBookletIr, renderBooklet: renderStage, recordReview, saveEmailDraft, markReady };
+  return { executor, master: loadedMaster, nextWork, view, recordFacts, classify, runOrchard, draftIr, draftProfile: draftCustomerProfile, saveBookletIr, saveBookletProfile, renderBooklet: renderStage, recordReview, saveEmailDraft, markReady };
 }

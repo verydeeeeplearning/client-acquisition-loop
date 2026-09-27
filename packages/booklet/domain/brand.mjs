@@ -40,13 +40,13 @@ export function brandTheme(design) {
   const client = brandHex(primary);
   const client2 = secondary ? brandHex(secondary) : client;
   const contrast = contrastRatio(client, '#ffffff');
-  const mode = contrast >= 3 ? 'text' : 'band';
+  const mode = contrast < 3 ? 'band' : contrastRatio(client, INK) < 2 ? 'tint' : 'text';
   return {
     brand: primary,
     tokens: {
       client,
       mode,
-      ink: mode === 'text' ? client : INK,
+      ink: mode === 'band' ? INK : client,
       bg: rgbToHex(mix(hexToRgb(client), [255, 255, 255], 0.9)),
       contrast: Math.round(contrast * 100) / 100,
       client2,
@@ -54,7 +54,7 @@ export function brandTheme(design) {
     derivation: {
       client: '주 색',
       client2: secondary ? '보조 색' : '주 색(보조 색 없음)',
-      ink: mode === 'text' ? '주 색(흰 바탕 대비 3 이상)' : `기본 글자색 ${INK}(주 색의 흰 바탕 대비가 3 미만이므로 제목 강조는 색 띠로 표시)`,
+      ink: mode === 'tint' ? '주 색(기본 글자색과 대비 2 미만이므로 옅은 배경으로 제목 강조)' : mode === 'text' ? '주 색(흰 바탕 대비 3 이상)' : `기본 글자색 ${INK}(주 색의 흰 바탕 대비가 3 미만이므로 제목 강조는 색 띠로 표시)`,
       bg: '주 색 10%와 흰색 90%를 섞은 파생 색',
     },
   };

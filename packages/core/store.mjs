@@ -59,7 +59,7 @@ export async function configCampaign(db,config) {
 // through the fixture executor.
 export const HERMES_STAGES=Object.freeze(['research','classify','orchard_analysis','booklet_write','render','review','outreach']);
 const BOOKLET_NEXT={enrich:'research',research:'classify',classify:'orchard_analysis',orchard_analysis:'booklet_write',booklet_write:'render',render:'review',review:'outreach',outreach:'publish',publish:'outbox'};
-export const contractFor=config=>config.releases?.proposal_format==='booklet-v1'?'3':config.agents?.enabled?'2':'1';
+export const contractFor=config=>['booklet-v1','booklet-6p'].includes(config.releases?.proposal_format)?'3':config.agents?.enabled?'2':'1';
 export const stageExecutor=(config,stage,contractVersion)=>contractVersion==='3'&&HERMES_STAGES.includes(stage)&&config.agents?.executor==='hermes_mcp'?'hermes':'worker';
 async function addJob(tx,{memberId,batchId,stage,input,now,expiryHours=72,contractVersion='1',executor='worker'}) {
  const key=hash({memberId,batchId,stage,input,version:contractVersion});

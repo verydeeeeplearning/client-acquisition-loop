@@ -21,8 +21,8 @@
   ],
   "image_ratio": [
     0.18,
-    0.52,
-    0.51,
+    0.5,
+    0.48,
     0.32,
     0.01,
     0.1
@@ -65,6 +65,11 @@
       "rule": "예시 화면 숫자",
       "where": "screen",
       "msg": "pages[2].visual.screen.stats[0].value: 47/47 | pages[2].visual.screen.stats[1].value: 44 | pages[2].visual.screen.stats[2].value: 3 | pages[2].visual.screen.list_title: 3곳 | pages[2].visual.screen.progress.due: 2일 | pages[2].visual.screen.action: 3건 | pages[3].steps[0].screen.time: 09 | pages[3].steps[0].screen.time: 00 | pages[3].steps[0].screen.headline: 3곳 | pages[3].steps[1].screen.title: 3건 | pages[3].steps[2].screen.meta: 3"
+    },
+    {
+      "rule": "고객 브랜드 층",
+      "where": "theme.json",
+      "msg": "주 색 #002d56이 기본 글자색과 가까우므로 제목 강조를 옅은 배경으로 표시함(주 색(기본 글자색과 대비 2 미만이므로 옅은 배경으로 제목 강조))"
     }
   ]
 }

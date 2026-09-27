@@ -8,6 +8,10 @@ import { getCard } from '../application/get-card.mjs';
 import { validateCustomerProfile } from '../application/validate-profile.mjs';
 import { previewBooklet } from '../application/preview-booklet.mjs';
 import { getRun } from '../application/get-run.mjs';
+import { draftProfile } from '../application/draft-profile.mjs';
+import { composeRecordedProfile } from '../application/compose-recorded-profile.mjs';
+import { renderBooklet } from '../application/render-booklet.mjs';
+import { checkRenderedBooklet } from '../application/check-booklet.mjs';
 import { AssetResolver } from './asset-resolver.mjs';
 import { FileRunRepository } from './file-run-repository.mjs';
 import { MarkdownFeatureLedger } from './markdown-feature-ledger.mjs';
@@ -52,5 +56,11 @@ export function createBookletService({ root = REPOSITORY_ROOT, dataDir, env = {}
     validateProfile: input => validateCustomerProfile(input, ports),
     previewBooklet: input => previewBooklet(input, ports),
     getRun: input => getRun(input, ports),
+    draftProfile: input => draftProfile(input, ports),
+    composeRecordedProfile: input => composeRecordedProfile(input, ports),
+    renderAndCheck: async ({ ir, outDir }) => {
+      const rendered = await renderBooklet({ ir, outDir }, ports);
+      return { rendered, check: await checkRenderedBooklet({ ir, rendered }, ports) };
+    },
   };
 }

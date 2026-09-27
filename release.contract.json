@@ -2,7 +2,7 @@
   "version": "1",
   "job_contract_versions": ["1", "2", "3"],
   "stage_implementation_versions": ["1", "2", "3"],
-  "database_schema": { "min": 1, "max": 5 },
+  "database_schema": { "min": 1, "max": 6 },
   "api_contract_versions": ["1"],
   "template_versions": ["cal-korean-v1", "category-proposal-v1", "fitness-pt-followup-v1", "followup-v1", "booking-v1", "inquiry-triage-v1", "booklet-v1", "scene-demo-v1"],
   "node_version": "24.21.0",

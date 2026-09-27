@@ -17,20 +17,26 @@ test('colorDistance measures the RGB distance used by the status-color rule', ()
   assert.equal(colorDistance('#1d4ed8', '#1d4ed8'), 0);
 });
 
-test('brandTheme uses a dark primary color for the headline emphasis and records how each token is derived', () => {
+test('brandTheme tints a primary color that is too close to the default ink', () => {
   const primary = { hex: '#002d56', role: 'primary', evidence_ids: ['B1'], where: '로고' };
   const theme = brandTheme({ colors: [primary, { hex: '#b1872e', role: 'secondary', evidence_ids: ['B1'] }] });
   assert.deepEqual(theme, {
     brand: primary,
-    tokens: { client: '#002d56', mode: 'text', ink: '#002d56', bg: '#e6eaee', contrast: 13.91, client2: '#b1872e' },
+    tokens: { client: '#002d56', mode: 'tint', ink: '#002d56', bg: '#e6eaee', contrast: 13.91, client2: '#b1872e' },
     // EB1 concept review observation 4: a reviewer must be able to trace every color that is not an official brand color.
     derivation: {
       client: '주 색',
       client2: '보조 색',
-      ink: '주 색(흰 바탕 대비 3 이상)',
+      ink: '주 색(기본 글자색과 대비 2 미만이므로 옅은 배경으로 제목 강조)',
       bg: '주 색 10%와 흰색 90%를 섞은 파생 색',
     },
   });
+});
+
+test('brandTheme uses plain text when the primary color is distinct from the default ink', () => {
+  const theme = brandTheme({ colors: [{ hex: '#1F4E9C', role: 'primary', evidence_ids: ['B1'] }] });
+  assert.equal(theme.tokens.mode, 'text');
+  assert.equal(theme.tokens.ink, '#1f4e9c');
 });
 
 test('brandTheme shows a light primary as a band and keeps the ink color', () => {

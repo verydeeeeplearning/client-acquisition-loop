@@ -132,6 +132,9 @@ export function checkBooklet({ ir, metrics, theme, documentTitle, ledgerIds }) {
     const size = m.min_font.copy;
     if (size < 20) add(errors, '글자 크기', `page ${m.page}`, `본문 최소 ${size}px`);
     else if (size < 24) add(warnings, '글자 크기', `page ${m.page}`, `본문 최소 ${size}px(기준 24px)`);
+    if (m.labels.some(label => /예시 화면|예시 장면/.test(label)) && !(m.min_font.label >= 26)) add(errors, '글자 크기', `page ${m.page} example label`, `예시 표시 최소 ${m.min_font.label ?? '없음'}px(기준 26px)`);
+    if (m.page === 1 && !(m.min_font.descriptor >= 26)) add(errors, '글자 크기', 'page 1 descriptor', `서비스 설명 ${m.min_font.descriptor ?? '없음'}px(기준 26px)`);
+    if (m.page === 3 && !(m.min_font.guide_name >= 26)) add(errors, '글자 크기', 'page 3 guide name', `이름표 ${m.min_font.guide_name ?? '없음'}px(기준 26px)`);
   }
 
   // 12. Layout issues measured by the renderer.
@@ -179,6 +182,7 @@ export function checkBooklet({ ir, metrics, theme, documentTitle, ledgerIds }) {
     else {
       if (theme.tokens.mode === 'text' && theme.tokens.contrast < 3) add(errors, '고객 브랜드 층', 'theme.json', `흰 바탕 글자 대비 ${theme.tokens.contrast}(큰 글자 기준 3)`);
       if (theme.tokens.mode === 'band') add(notes, '고객 브랜드 층', 'theme.json', `밝은 브랜드 색(대비 ${theme.tokens.contrast})이므로 제목 강조를 색 띠로 표시함`);
+      if (theme.tokens.mode === 'tint') add(notes, '고객 브랜드 층', 'theme.json', `주 색 ${theme.tokens.client}이 기본 글자색과 가까우므로 제목 강조를 옅은 배경으로 표시함(${theme.derivation?.ink ?? ''})`);
       nearStatus('theme.json', theme.tokens.client, '주 색');
     }
     for (const [i, c] of design.colors.entries()) {

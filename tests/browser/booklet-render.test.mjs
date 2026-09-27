@@ -24,7 +24,7 @@ const CASES = [
   ['B3', 'coffeenie', 'B3-coffeenie'],
 ];
 for (const [cardId, profileName, fixture] of CASES) {
-  test(`${cardId} card composed for ${profileName} renders with the prototype layout`, { skip, timeout: 240000 }, async t => {
+  test(`${cardId} card composed for ${profileName} renders with the reference layout`, { skip, timeout: 240000 }, async t => {
     const repository = new YamlPackRepository({ root });
     const { pack, card, assets } = await repository.loadCard(cardId);
     const { ir } = composeBooklet({ pack, card, profile: await readJson(`fixtures/booklet/profiles/${profileName}.json`), assets: { ...assets, shared: shared.shared } });

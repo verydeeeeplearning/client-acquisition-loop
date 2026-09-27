@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AssetResolver } from '../packages/booklet/infrastructure/asset-resolver.mjs';
+import { YamlPackRepository } from '../packages/booklet/infrastructure/yaml-pack-repository.mjs';
+import { draftProfile } from '../packages/booklet/application/draft-profile.mjs';
+import { composeRecordedProfile } from '../packages/booklet/application/compose-recorded-profile.mjs';
+import { researchFacts, seedBooklet } from './helpers/booklet-fixture.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const repository = new YamlPackRepository({ root });
+const packs = { loadCard: async id => {
+  const loaded = await repository.loadCard(id);
+  return { ...loaded, card: { ...loaded.card, status: 'approved' } };
+} };
+const assets = { shared: new AssetResolver({ root }).shared };
+
+function sixPage(renderPasses = () => true) {
+  let renders = 0;
+  return {
+    draftProfile: input => draftProfile(input, { packs }),
+    composeRecordedProfile: input => composeRecordedProfile(input, { packs, assets }),
+    async renderAndCheck({ ir, outDir }) {
+      renders++;
+      await fs.mkdir(outDir, { recursive: true });
+      const pages = [];
+      for (let n = 1; n <= 6; n++) {
+        const file = path.join(outDir, `page-0${n}.png`);
+        await fs.writeFile(file, `page ${n}`);
+        pages.push(file);
+      }
+      const pdf = path.join(outDir, 'booklet.pdf');
+      await fs.writeFile(pdf, '%PDF fake');
+      const ok = renderPasses(renders);
+      return {
+        rendered: { title: '검증 책자', metrics: [], theme: null, files: { pages, pdf } },
+        check: { ok, errors: ok ? [] : [{ rule: '레이아웃', where: 'page 1', msg: 'headline_too_wide' }], warnings: [], notes: [] },
+      };
+    },
+  };
+}
+
+async function readyAtWrite(t, renderPasses) {
+  const service = sixPage(renderPasses);
+  const ctx = await seedBooklet(t, {
+    prepOptions: { sixPage: service },
+    configure: config => { config.releases.proposal_format = 'booklet-6p'; },
+  });
+  await ctx.service.drain({ send: false });
+  const member = (await ctx.db.query('SELECT id FROM members')).rows[0];
+  const facts = [...researchFacts, { id: 'F4', kind: 'brand_color', value: '#1F4E9C', text: '공식 사이트 주 색', source_url: 'https://sodam.example.com/', quote: 'brand color', collected_at: '2026-09-27T09:00:00+09:00' }];
+  const segment = { industry_id: 'cafe_restaurant', subsegment_id: 'coffee_beverage', entity_role: 'franchise_headquarters', size_band: 'S2' };
+  const plan = { hero_card_id: 'B3', slots: [], email_hook: { text: '안내드립니다.', evidence_ids: ['F1'] } };
+  await ctx.db.query("UPDATE members SET research=$2,segment=$3,booklet_plan=$4,stage='booklet_write' WHERE id=$1", [member.id, { facts, final: true }, segment, plan]);
+  await ctx.db.query("UPDATE jobs SET stage='booklet_write' WHERE member_id=$1 AND status='queued'", [member.id]);
+  const { claims: [claim] } = await ctx.prep.nextWork({ stage: 'booklet_write' });
+  assert.ok(claim);
+  const draft = await ctx.prep.draftProfile({ claim_id: claim.claim_id });
+  draft.profile.values.count_basis = { value: '2026년 9월', fact_ids: ['F2'] };
+  draft.profile.values.count_source = { value: '공식 사이트', fact_ids: ['F2'] };
+  return { ctx, claim, draft };
+}
+
+test('6-page profile saves require a valid write claim and recorded evidence', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t);
+  await assert.rejects(ctx.prep.saveBookletProfile({ profile: draft.profile }), { code: 'CLAIM_INVALID' });
+  const forged = structuredClone(draft.profile);
+  forged.values.brand.fact_ids = ['F99'];
+  await assert.rejects(ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: forged }), { code: 'PROFILE_INVALID' });
+  const badColor = structuredClone(draft.profile);
+  badColor.brand_design.colors[0].hex = '#ffffff';
+  await assert.rejects(ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: badColor }), { code: 'PROFILE_COLOR_UNRECORDED' });
+  const saved = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  assert.equal(saved.booklet_version, 1);
+  assert.equal(saved.next_stage, 'render');
+  await assert.rejects(ctx.prep.saveBookletProfile({ claim_id: saved.next_claim.claim_id, profile: draft.profile }), { code: 'CLAIM_STAGE_MISMATCH' });
+  const [version] = (await ctx.db.query('SELECT format,profile,card_id,ir FROM booklet_versions')).rows;
+  assert.equal(version.format, 'booklet-6p');
+  assert.equal(version.card_id, 'B3');
+  assert.equal(version.ir.cards.hero, 'B3');
+  assert.deepEqual(version.profile.facts.map(fact => fact.id), ['F1', 'F2', 'F3', 'F4']);
+});
+
+test('a failed deterministic render returns to writing and the next save creates a new version', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t, count => count > 1);
+  const first = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  const failed = await ctx.prep.renderBooklet({ claim_id: first.next_claim.claim_id });
+  assert.equal(failed.layout.passed, false);
+  assert.equal(failed.next_stage, 'booklet_write');
+  assert.ok(failed.layout.instructions.some(item => item.includes('headline_too_wide')));
+  const second = await ctx.prep.saveBookletProfile({ claim_id: failed.next_claim.claim_id, profile: draft.profile });
+  assert.equal(second.booklet_version, 2);
+  const passed = await ctx.prep.renderBooklet({ claim_id: second.next_claim.claim_id });
+  assert.equal(passed.layout.passed, true);
+  assert.equal(passed.next_stage, 'review');
+  assert.equal(passed.pages.length, 6);
+  assert.equal((await ctx.db.query('SELECT count(*)::integer n FROM booklet_versions')).rows[0].n, 2);
+});
+
+test('an expired six-page write claim cannot save a profile', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t);
+  await ctx.db.query('UPDATE jobs SET lease_until=$2 WHERE owner=$1', [claim.claim_id, '2020-01-01T00:00:00Z']);
+  await assert.rejects(ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile }), { code: 'CLAIM_INVALID' });
+  assert.equal((await ctx.db.query('SELECT count(*)::integer n FROM booklet_versions')).rows[0].n, 0);
+});

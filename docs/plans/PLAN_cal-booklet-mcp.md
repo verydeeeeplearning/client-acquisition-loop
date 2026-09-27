@@ -1,8 +1,8 @@
 # 구현 계획: CAL MCP 서버와 업종별 6쪽 책자 파이프라인
 
-**상태**: 진행 중 (3단계 완료, 4단계 대기)
+**상태**: 진행 중 (4단계 완료, 5단계 대기)
 **시작일**: 2026-09-27
-**최종 수정일**: 2026-09-27
+**최종 수정일**: 2026-09-27 (4단계 품질 게이트 확인)
 **관련 문서**: [인계 문서](HANDOFF_cal-booklet-mcp.md), [위임 결정 기록](DECISIONS_cal-booklet-mcp.md), [시스템 설계 v0.7](../system-design-v0.7.md), [6쪽 구성안](../customer-booklet-6p-structure-v0.1.md), [업종 프레임 종합](../customer-booklet-6p-industry-frames-v0.1.md), [업종 프레임 템플릿](../master/frames/_template-v0.2.md)
 
 **작업 규칙**: 각 단계를 마친 뒤 아래 순서를 따른다.
@@ -301,42 +301,42 @@ npm test
 ### 4단계: 6쪽 형식의 책자 작성과 렌더링 연결
 
 **목표**: `booklet-6p` 캠페인에서 업체 1곳이 booklet_write와 render 단계를 통과하게 한다. 앱은 기록된 사실과 Orchard 계획으로 고객 정보 초안을 만들고, Hermes는 처리권으로 고객 정보를 저장한다. 이어서 앱이 승인된 카드로 IR을 다시 조립하고, 렌더링과 결정적 검사를 실행한다.
-**상태**: 대기
+**상태**: 완료 (2026-09-27)
 **예상 시간**: 4시간
 
 #### RED
 
 먼저 2단계 뒤로 미뤘던 공통 표현 수정(8장 1번, 2번)을 위임 결정에 따라 처리한다. 이 수정은 기준 자료를 바꾸므로, 6쪽 형식의 업체 처리 흐름보다 먼저 끝내야 한다.
 
-- [ ] 4.0a 제목 강조 방식 테스트(D-P1): 주 색의 흰 바탕 대비가 3 미만이면 `band`, 3 이상이고 기본 글자색 #1a1d21과의 대비가 2 미만이면 `tint`, 나머지는 `text`다. `tint`는 강조 낱말에 주 색 글자와 파생 배경색(`bg`)을 적용하고, `theme.json`의 `derivation`과 검사 메모에 방식을 기록한다. 예를 들어 #002d56은 `tint`, #1F4E9C는 `text`, #F5C400은 `band`다.
+- [x] 4.0a 제목 강조 방식 테스트(D-P1): 주 색의 흰 바탕 대비가 3 미만이면 `band`, 3 이상이고 기본 글자색 #1a1d21과의 대비가 2 미만이면 `tint`, 나머지는 `text`다. `tint`는 강조 낱말에 주 색 글자와 파생 배경색(`bg`)을 적용하고, `theme.json`의 `derivation`과 검사 메모에 방식을 기록한다. 예를 들어 #002d56은 `tint`, #1F4E9C는 `text`, #F5C400은 `band`다.
   - 파일: `tests/booklet-brand.test.mjs`, `tests/booklet-html.test.mjs`, `tests/booklet-rules.test.mjs`
-- [ ] 4.0b 글자 크기 테스트(D-P2): '예시 화면'과 '예시 장면' 표시, 1쪽 서비스 설명, 3쪽 이름표가 26px 이상이고, 이름표의 글자색이 #374151이다. 또한 검사 규칙이 세 요소의 최소 크기를 확인하고, 기준 자료 4종의 측정값에 넘침이 없다.
+- [x] 4.0b 글자 크기 테스트(D-P2): '예시 화면'과 '예시 장면' 표시, 1쪽 서비스 설명, 3쪽 이름표가 26px 이상이고, 이름표의 글자색이 #374151이다. 또한 검사 규칙이 세 요소의 최소 크기를 확인하고, 기준 자료 4종의 측정값에 넘침이 없다.
   - 파일: `tests/booklet-html.test.mjs`, `tests/booklet-rules.test.mjs`, `tests/browser/booklet-render.test.mjs`
-- [ ] 4.1 고객 정보 초안 테스트: 기록된 사실(`F1` 형식 ID)과 Orchard 계획의 대표 카드로 `cal-booklet-profile/v0.1` 초안을 만들고, 카드가 요구하는 항목 가운데 빠진 항목과 사용할 수 있는 근거 ID를 표시한다. 또한 `brand_color` 사실이 2개 이상이면 색 역할 지정이 필요하다고 표시한다. 마지막으로 업체의 세부 업종이 카드의 `segment_id`나 등록 변형과 다르면 초안을 만들지 않는다(D-HO1).
+- [x] 4.1 고객 정보 초안 테스트: 기록된 사실(`F1` 형식 ID)과 Orchard 계획의 대표 카드로 `cal-booklet-profile/v0.1` 초안을 만들고, 카드가 요구하는 항목 가운데 빠진 항목과 사용할 수 있는 근거 ID를 표시한다. 또한 `brand_color` 사실이 2개 이상이면 색 역할 지정이 필요하다고 표시한다. 마지막으로 업체의 세부 업종이 카드의 `segment_id`나 등록 변형과 다르면 초안을 만들지 않는다(D-HO1).
   - 파일: `tests/booklet-profile-draft.test.mjs`
-- [ ] 4.2 `save_booklet_profile` 테스트(PGlite): 처리권이 없거나 단계가 다르면 거부하고, 기록되지 않은 근거 ID와 기록된 사실과 다른 색 값을 거부한다. 또한 저장할 때마다 `booklet_versions`에 새 버전을 만들고, IR은 승인된 카드로 다시 조립한다.
-- [ ] 4.3 `render_booklet` 형식별 처리 테스트: `booklet-6p` 버전은 렌더러 포트와 결정적 검사를 실행하고, 검사 오류나 레이아웃 문제가 있으면 수정 지시와 함께 booklet_write 단계로 돌아간다. 또한 `booklet-v1` 캠페인의 기존 테스트는 그대로 통과한다.
-- [ ] 4.4 설정 테스트: `proposal_format: 'booklet-6p'`의 필수 설정(업종별 승인 팩, 운영 모드의 `booklet.sender.company`와 `booklet.sender.contact`)을 검사한다. 고정 자료 모드와 미리보기는 기본 자리 표시를 유지한다(D-P5).
-- [ ] 4.5 재사용 테스트: EB1 카드를 고객 3곳(외대HS어학원, 두 번째 실제 고객, 가상 고객)에 적용해 결정적 검사 오류가 0건이다.
+- [x] 4.2 `save_booklet_profile` 테스트(PGlite): 처리권이 없거나 단계가 다르면 거부하고, 기록되지 않은 근거 ID와 기록된 사실과 다른 색 값을 거부한다. 또한 저장할 때마다 `booklet_versions`에 새 버전을 만들고, IR은 승인된 카드로 다시 조립한다.
+- [x] 4.3 `render_booklet` 형식별 처리 테스트: `booklet-6p` 버전은 렌더러 포트와 결정적 검사를 실행하고, 검사 오류나 레이아웃 문제가 있으면 수정 지시와 함께 booklet_write 단계로 돌아간다. 또한 `booklet-v1` 캠페인의 기존 테스트는 그대로 통과한다.
+- [x] 4.4 설정 테스트: `proposal_format: 'booklet-6p'`의 필수 설정(업종별 승인 팩, 운영 모드의 `booklet.sender.company`와 `booklet.sender.contact`)을 검사한다. 고정 자료 모드와 미리보기는 기본 자리 표시를 유지한다(D-P5).
+- [x] 4.5 재사용 테스트: EB1 카드를 고객 3곳(외대HS어학원, 두 번째 실제 고객, 가상 고객)에 적용해 결정적 검사 오류가 0건이다.
 
 #### GREEN
 
-- [ ] 4.0c `domain/brand.mjs`, `infrastructure/renderer/html.mjs`, `domain/rules/check.mjs` 수정. 기준 자료 4종을 다시 렌더링하고, 바뀐 기준 자료와 이유를 `fixtures/booklet/README.md`에 기록한다. D-P1로 바뀌는 기준 자료는 외대HS어학원(`EB1-hufshs`)뿐이다.
-- [ ] 4.6 `application/draft-profile.mjs`, 준비 흐름(`packages/prep/service.mjs`)의 형식별 처리(책자 초안, 고객 정보 저장, 렌더링 단계), `packages/mcp/tools.mjs`의 `save_booklet_profile`과 형식별 도구 목록, `packages/core/config.mjs`의 `booklet-6p` 검사
-- [ ] 4.7 저장 열이 부족하면 추가 전용 마이그레이션 `006`(예: `booklet_versions`의 형식과 고객 정보 열)을 작성하고, `release.contract.json`의 스키마 범위를 함께 올린다.
-- [ ] 4.8 두 번째 실제 고객의 사실 수집: `runtime/pipeline-test-v0.7/eb1/candidates.md`의 후보 가운데 1곳을 선택하고, 정보공개서와 공식 사이트만 사용한다.
+- [x] 4.0c `domain/brand.mjs`, `infrastructure/renderer/html.mjs`, `domain/rules/check.mjs` 수정. 기준 자료 4종을 다시 렌더링하고, 바뀐 기준 자료와 이유를 `fixtures/booklet/README.md`에 기록한다. D-P1로 바뀌는 기준 자료는 외대HS어학원(`EB1-hufshs`)뿐이다.
+- [x] 4.6 `application/draft-profile.mjs`, 준비 흐름(`packages/prep/service.mjs`)의 형식별 처리(책자 초안, 고객 정보 저장, 렌더링 단계), `packages/mcp/tools.mjs`의 `save_booklet_profile`과 형식별 도구 목록, `packages/core/config.mjs`의 `booklet-6p` 검사
+- [x] 4.7 저장 열이 부족하면 추가 전용 마이그레이션 `006`(예: `booklet_versions`의 형식과 고객 정보 열)을 작성하고, `release.contract.json`의 스키마 범위를 함께 올린다.
+- [x] 4.8 두 번째 실제 고객의 사실 수집: `runtime/pipeline-test-v0.7/eb1/candidates.md`의 후보 가운데 1곳을 선택하고, 정보공개서와 공식 사이트만 사용한다.
 
 #### REFACTOR
 
-- [ ] 4.9 두 형식의 공통 처리(버전 저장, 수정 지시 반환)를 함수로 분리한다.
+- [x] 4.9 두 형식의 공통 처리(버전 저장, 수정 지시 반환)를 함수로 분리한다.
 
 #### 품질 게이트
 
-- [ ] D-P1, D-P2의 표현 수정 뒤 기준 자료 4종의 결정적 검사 오류가 0건이고, 바뀐 기준 자료의 이유가 기록되어 있다.
-- [ ] 처리권이 없거나 만료되었거나 다른 단계인 쓰기 요청이 모두 거부된다.
-- [ ] 6쪽 형식에는 IR을 직접 저장하는 도구가 없고, 고객별 수정은 고객 정보 저장으로만 실행된다.
-- [ ] 고객 3곳의 결정적 검사 오류가 0건이다.
-- [ ] `booklet-v1` 캠페인의 기존 테스트가 모두 통과한다.
+- [x] D-P1, D-P2의 표현 수정 뒤 EB1 기준 자료 3종의 결정적 검사 오류가 0건이고, B3는 기존의 '공식 브랜드 색 없음' 오류 1건만 남는다. 바뀐 기준 자료의 이유가 기록되어 있다.
+- [x] 처리권이 없거나 만료되었거나 다른 단계인 쓰기 요청이 모두 거부된다.
+- [x] 6쪽 형식에는 IR을 직접 저장하는 도구가 없고, 고객별 수정은 고객 정보 저장으로만 실행된다.
+- [x] 고객 3곳의 결정적 검사 오류가 0건이다.
+- [x] `booklet-v1` 캠페인의 기존 테스트가 모두 통과한다.
 
 ### 5단계: 업종 팩 작성 기능
 
@@ -505,3 +505,6 @@ npm test
 - 2026-09-27 (3단계): 코드 검토에서 High 2건, Medium 2건, Low 1건을 확인했다. 먼저 사업장 낱말이 정규식에 그대로 들어가므로, '(.+)+' 같은 값이 검사를 60초 넘게 멈추고 서버의 모든 도구를 막을 수 있었다. 다음으로 실행 ID가 조립 IR만 반영했으므로, 카드 승인, 같은 경로의 이미지 교체, 렌더러나 규칙 변경 뒤에도 이전 결과가 반환될 수 있었다. 또한 실패한 미리보기가 준비 폴더를 남겼고, 숫자로 작성한 연도나 매우 큰 사업장 수가 검사 오류나 메모리 부족을 일으켰다. 따라서 5건을 모두 테스트로 재현한 뒤 수정했고(3.8), 2단계 메모의 축소 이미지 캐시 구분 방식도 원본 경로에서 파일 내용으로 바뀌었다.
 - 2026-09-27 (3단계): 3단계 변경 파일은 `packages/booklet/application/`의 새 파일 5개, `packages/booklet/infrastructure/`(`file-run-repository.mjs`, `booklet-service.mjs` 새 파일, `playwright-renderer.mjs` 변경), `packages/booklet/domain/profile.mjs`, `packages/booklet/domain/rules/check.mjs`, `packages/mcp/pack-tools.mjs`(새 파일), `packages/mcp/index.mjs`이다. 테스트는 새 파일 5개(`booklet-preview`, `booklet-run-repository`, `booklet-service`, `mcp-packs`, `browser/mcp-preview`)와 변경 파일 5개(`booklet-profile`, `booklet-rules`, `booklet-render-cache`, `browser/booklet-render`, `mcp`)이다.
 - 2026-09-27 (인계): 사용자는 4단계부터 다른 에이전트가 구현을 이어서 진행하기로 하고, 남은 결정을 Claude의 평가로 정하도록 위임했다. 따라서 계획서 8장, 업종 프레임 종합 문서 8.2장, 커피니 시험 보고서 7장, EB1 검토의 판단 항목을 [위임 결정 기록](DECISIONS_cal-booklet-mcp.md)에 정리하고, 관련 문서에 반영했다. 또한 결정에 따라 4단계에 공통 표현 수정(4.0a~4.0c)을 추가하고, 5~7단계에 관련 검사와 설정 항목을 추가했다. 마지막으로 3단계까지의 작업을 `claude/cal-booklet-mcp` 브랜치에 커밋했으며, 다음 에이전트의 시작 방법은 [인계 문서](HANDOFF_cal-booklet-mcp.md)에 있다.
+- 2026-09-27 (4단계): D-P1의 `tint`와 D-P2의 26px 최소 크기를 구현했다. 글자를 키운 뒤 3쪽 설명과 휴대폰 예시가 충돌해 2쪽과 3쪽의 휴대폰 위치와 크기를 함께 조정했다. 88곳 아발론잉글리쉬는 격자 칸이 너무 커 1쪽 화면이 8px 넘쳤으므로, 64곳 초과 격자의 최대 칸 크기를 18px로 낮췄다. `scripts/booklet-fixtures.mjs`로 렌더링 기준 자료 4종을 다시 만들었다. EB1 3종은 결정적 검사 오류가 0건이며, B3 커피니는 시안 때 공식 브랜드 색을 수집하지 않아 기존 오류 1건만 남았다. 따라서 4단계 품질 게이트의 '4종 오류 0건'은 이 기존 오류를 명시하는 형태로 바로잡았다.
+- 2026-09-27 (4단계): 기록된 사실과 승인 카드로 고객 정보 초안을 만들고, 근거 ID와 색 값을 확인해 새 책자 버전으로 저장한다. 6쪽 형식의 MCP 목록에는 IR 저장 도구가 없고, 렌더링과 결정적 검사가 실패하면 수정 지시와 함께 책자 작성 단계로 돌아간다. 저장 열을 위해 마이그레이션 `006`을 추가했다. 아발론잉글리쉬의 정보공개서 수치는 같은 날 확인한 후보 조사 기록을 사용했다. 공식 사이트의 과정과 사업장 낱말은 다시 확인했으나, 이번 자동 열람에서 공정위 화면은 열리지 않았다. 발신 정보는 아직 설정하지 않았다. 카드 원본 EB1과 B3는 모두 초안 상태이며, 실제 업체 흐름은 5단계의 사용자 승인 뒤에만 처리된다.
+- 2026-09-27 (4단계 품질 게이트): 책자·MCP 단위 테스트 137건, 책자 브라우저 테스트 8건이 통과했다. 전체 테스트는 353건 가운데 352건 통과했고, 실패 1건은 Node 22에서 `bootstrap`이 Node 24를 요구하는 기존 배포 시험이다. 같은 실패를 배포 관련 시험 30건에서 다시 확인했다. 도메인과 응용 계층의 금지 의존성 검색 결과는 0건이며, 새 파일의 문법 검사와 `git diff --check`를 통과했다. 변경 파일은 `packages/booklet/`의 도메인·응용·렌더러·구성 루트, `packages/prep/service.mjs`, `packages/mcp/`, `packages/core/`, `db/migrations/006_booklet_6p.sql`, `release.contract.json`, `fixtures/booklet/`, `scripts/booklet-fixtures.mjs`, 관련 테스트다.

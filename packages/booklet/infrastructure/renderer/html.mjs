@@ -2,8 +2,8 @@ import { BookletError } from '../../domain/errors.mjs';
 import { brandTheme, HEX_COLOR } from '../../domain/brand.mjs';
 
 // HTML for the 6-page booklet (1080×1440 per page). This is a port of the industry-common prototype renderer
-// (runtime/pipeline-test-v0.7/eb1/scripts/render-6p.mjs); the markup, CSS and in-page scripts must stay identical
-// so that the metrics and checks remain comparable with the reviewed samples.
+// (runtime/pipeline-test-v0.7/eb1/scripts/render-6p.mjs); intentional shared readability changes are
+// recorded in fixtures/booklet/README.md and covered by the render fixtures.
 export const PAGE_WIDTH = 1080;
 export const PAGE_HEIGHT = 1440;
 export const FOOTER_TOP = 1364;
@@ -63,7 +63,7 @@ body{font-family:'Pretendard',sans-serif;color:var(--ink);-webkit-font-smoothing
 .hl .ln{display:block;white-space:nowrap}
 .hl em{font-style:normal;color:var(--brand-dark)}
 .lead{position:absolute;left:72px;width:936px;font-size:28px;line-height:1.45;color:#374151}
-.label{position:absolute;z-index:6;display:inline-flex;align-items:center;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.95);border:1px solid var(--line);font-size:20px;font-weight:600;color:#374151;box-shadow:0 2px 10px rgba(0,0,0,.10);white-space:nowrap}
+.label{position:absolute;z-index:6;display:inline-flex;align-items:center;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.95);border:1px solid var(--line);font-size:26px;font-weight:600;color:#374151;box-shadow:0 2px 10px rgba(0,0,0,.10);white-space:nowrap}
 .scene{position:absolute;left:72px;width:936px;border-radius:28px;overflow:hidden;box-shadow:0 10px 30px rgba(26,29,33,.12)}
 .scene img{display:block;width:100%;height:100%;object-fit:cover}
 .cols{position:absolute;left:72px;width:936px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
@@ -194,7 +194,7 @@ body{font-family:'Pretendard',sans-serif;color:var(--ink);-webkit-font-smoothing
 .cta .t b{max-width:560px;text-wrap:balance}
 /* 4회차: 파이소 배경에 상태 색(시스템 처리 회색)을 쓰지 않는다(설계 브리프 사용 규칙 4). 본문 최소 글자는 24px로 맞춘다. */
 .ava.mascot,.tile-ic.mascot{background:#fff;border:1px solid var(--line)}
-.guide .who{font-size:24px}
+.guide .who{font-size:26px;color:#374151}
 .qr span{font-size:24px}
 /* 6회차(고객 관점 반영): 1쪽 확인 필요 칸 강조, 2쪽 대화방 화면, 2쪽과 3쪽의 같은 배치, 4쪽 기준 배포 문장 */
 .grid62{grid-template-columns:repeat(8,22px);gap:5px}
@@ -205,7 +205,7 @@ body{font-family:'Pretendard',sans-serif;color:var(--ink);-webkit-font-smoothing
 .mock .srow{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;padding:6px 0;border-top:1px solid #f0f1f3}
 .mock .srow:first-child{border-top:0}
 .qa-title{font-size:26px;font-weight:800;color:var(--sub);margin-bottom:-14px}
-.lockup .desc{letter-spacing:0;font-size:22px;color:#374151;font-weight:600;margin-top:6px}
+.lockup .desc{letter-spacing:0;font-size:26px;color:#374151;font-weight:600;margin-top:6px}
 .hint{font-size:30px}
 .chat-top{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;padding:4px 16px 8px;background:#fff;border-bottom:1px solid var(--line)}
 .notice{margin:10px 12px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:#374151;display:flex;gap:6px}
@@ -250,7 +250,7 @@ function brandCss(t) {
 .top .ctx{display:flex;align-items:center;gap:10px;color:var(--client-ink);font-weight:700}
 .client-tag{position:absolute;right:72px;top:116px;display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700;color:var(--client-ink)}
 .client-tag .swatch{width:18px;height:18px;border-radius:5px}
-${t.mode === 'text' ? '.hl em{color:var(--client-ink)}' : '.hl em{color:var(--ink);background:linear-gradient(transparent 66%,var(--client) 66%,var(--client) 90%,transparent 90%)}'}
+${t.mode === 'text' ? '.hl em{color:var(--client-ink)}' : t.mode === 'tint' ? '.hl em{color:var(--client-ink);background:var(--client-bg)}' : '.hl em{color:var(--ink);background:linear-gradient(transparent 66%,var(--client) 66%,var(--client) 90%,transparent 90%)}'}
 .halo{background:var(--client-bg)}
 .col .bubble{background:var(--client-bg)}
 .foot{border-top:2px solid var(--client)}
@@ -277,7 +277,7 @@ function gridStyle(total) {
   if (total <= 64) return '';
   const cols = Math.ceil(total / 9);
   const gap = 4;
-  const cell = Math.min(22, Math.floor((276 - (cols - 1) * gap) / cols));
+  const cell = Math.min(18, Math.floor((276 - (cols - 1) * gap) / cols));
   return ` style="grid-template-columns:repeat(${cols},${cell}px);gap:${gap}px;--cell:${cell}px"`;
 }
 
@@ -373,7 +373,7 @@ function promisePage(ctx, p) {
 
 // Pages 2 and 3 keep the scene, phone and 3 columns at the same position and size (structure principle 6, before/after in one composition).
 const SCENE = { top: 404, height: 600 };
-const PHONE23 = { left: 652, top: 372, scale: 0.92 };
+const PHONE23 = { left: 652, top: 440, scale: 0.83 };
 const COLS23 = 1078;
 
 function painPage(ctx, p) {

@@ -11,8 +11,9 @@
     "min_font": {
       "chrome": 20,
       "copy": 26,
-      "label": 20,
-      "screen": 11
+      "label": 26,
+      "screen": 11,
+      "descriptor": 26
     },
     "image_ratio": 0.18,
     "mascots": [
@@ -132,10 +133,10 @@
     "min_font": {
       "chrome": 20,
       "copy": 26,
-      "label": 20,
-      "scene": 10.1
+      "label": 26,
+      "scene": 9.1
     },
-    "image_ratio": 0.52,
+    "image_ratio": 0.5,
     "mascots": [],
     "labels": [
       "예시 장면 · 가상 상황"
@@ -233,10 +234,11 @@
     "min_font": {
       "chrome": 20,
       "copy": 24,
-      "label": 20,
-      "screen": 10.1
+      "label": 26,
+      "screen": 9.1,
+      "guide_name": 26
     },
-    "image_ratio": 0.51,
+    "image_ratio": 0.48,
     "mascots": [
       {
         "asset": "R6",
@@ -387,7 +389,7 @@
     "min_font": {
       "chrome": 20,
       "copy": 24,
-      "label": 20,
+      "label": 26,
       "screen": 17
     },
     "image_ratio": 0.32,

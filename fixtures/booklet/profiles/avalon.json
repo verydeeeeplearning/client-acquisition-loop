@@ -1,0 +1,27 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "아발론잉글리쉬. 공식 사이트의 과정과 캠퍼스 표기는 2026-09-27에 재확인했다. 정보공개서 수치는 runtime/pipeline-test-v0.7/eb1/candidates.md의 2026-09-27 확인 기록이다. 공정위 화면은 이번 자동 열람에서 열리지 않았다.",
+  "is_fictional": false,
+  "values": {
+    "brand": { "value": "아발론잉글리쉬", "fact_ids": ["A1"] },
+    "legal_name": { "value": "(주)아발론교육", "fact_ids": ["F1"] },
+    "site": { "value": "캠퍼스", "fact_ids": ["A1"] },
+    "site_total": { "value": 88, "fact_ids": ["F1"] },
+    "direct_count": { "value": 13, "fact_ids": ["F1"] },
+    "franchise_count": { "value": 75, "fact_ids": ["F1"] },
+    "count_basis": { "value": "2025년 말", "fact_ids": ["F1"] },
+    "count_source": { "value": "정보공개서", "fact_ids": ["F1"] },
+    "course_name": { "value": "아발론 중등5.0", "fact_ids": ["A2"] }
+  },
+  "brand_design": {
+    "colors": [
+      { "hex": "#1079de", "role": "primary", "fact_ids": ["B1"], "where": "공식 홈페이지의 --main-color" }
+    ]
+  },
+  "facts": [
+    { "id": "F1", "text": "공정위 정보공개서 아발론잉글리쉬(등록번호 20080200244): 가맹본부 (주)아발론교육, 2025년 말 캠퍼스 88곳(가맹 75곳, 직영 13곳). 2026-09-27에 후보 조사에서 확인", "source_url": "https://franchise.ftc.go.kr/mnu/00013/program/userRqst/list.do?column=firRegNo&searchKeyword=20080200244", "checked": "2026-09-27" },
+    { "id": "A1", "text": "아발론교육 공식 사이트는 아발론잉글리쉬 초등과 중등 과정을 소개하고 사업장을 캠퍼스로 표기한다", "source_url": "https://www.avalon.co.kr/main", "checked": "2026-09-27" },
+    { "id": "A2", "text": "아발론교육 공식 사이트는 아발론 중등5.0 과정과 교재를 소개한다", "source_url": "https://www.avalon.co.kr/avalon/middle_middle5-0", "checked": "2026-09-27" },
+    { "id": "B1", "text": "아발론교육 공식 홈페이지의 CSS --main-color는 #1079de이다. runtime/pipeline-test-v0.7/eb1/research/brand/avalon-colors.json의 추출 기록", "source_url": "https://www.avalon.co.kr/main", "checked": "2026-09-27" }
+  ]
+}

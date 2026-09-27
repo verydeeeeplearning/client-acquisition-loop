@@ -33,6 +33,8 @@ export function measurePages({ W, H, FOOTER_TOP }) {
         if (layer !== 'chrome' && box.y + box.h > FOOTER_TOP - 12) issues.push({ kind: 'overlaps_footer', text: node.textContent.trim().slice(0, 30), bottom: Math.round(box.y + box.h) });
       }
     }
+    if (n === 1) minFont.descriptor = Number.parseFloat(getComputedStyle(section.querySelector('.lockup .desc')).fontSize);
+    if (n === 3) minFont.guide_name = Number.parseFloat(getComputedStyle(section.querySelector('.guide .who')).fontSize);
     // A headline line must not wrap into 2 lines.
     for (const ln of section.querySelectorAll('.hl .ln')) if (ln.getClientRects().length > 1 || ln.scrollWidth > ln.parentElement.clientWidth + 1) issues.push({ kind: 'headline_too_wide', text: ln.textContent });
     // Phone screens use overflow:hidden, so overflowing content would be cut silently. Overflow is recorded as an issue.

@@ -8,7 +8,7 @@ import { brandTheme } from '../packages/booklet/domain/brand.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const readJson = async file => JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
-// Image and font bytes depend on the resampling cache; the page structure, text and CSS must match the prototype exactly.
+// Image and font bytes depend on the resampling cache; the page structure, text and CSS must match the approved fixture.
 export const normalizeHtml = html => html.replace(/data:[a-z0-9.+/-]+;base64,[A-Za-z0-9+/=]+/gi, 'data:<omitted>');
 
 function placeholderImages(ir) {
@@ -28,7 +28,7 @@ const CASES = [
   ['B3-coffeenie', '마이파이소 · 커피니 본사 제안'],
 ];
 for (const [name, title] of CASES) {
-  test(`${name} HTML matches the prototype renderer`, async () => {
+  test(`${name} HTML matches the render fixture`, async () => {
     const ir = await readJson(`fixtures/booklet/golden/${name}.ir.json`);
     const built = buildBookletHtml(ir, { font: 'AAAA', images: placeholderImages(ir), theme: brandTheme(ir.company.brand_design) });
     assert.equal(built.title, title);
@@ -63,6 +63,17 @@ test('theme tokens must be hex colors before they are written into the style blo
     const bad = { ...theme, tokens: { ...theme.tokens, [token]: '#000</style><script>alert(1)</script>' } };
     assert.throws(() => buildBookletHtml(ir, { font: 'AAAA', images: placeholderImages(ir), theme: bad }), { code: 'RENDER_THEME_INVALID' }, token);
   }
+});
+
+test('dark close-to-ink emphasis uses a tint and the three reading elements use at least 26px', async () => {
+  const ir = await readJson('fixtures/booklet/golden/EB1-hufshs.ir.json');
+  const theme = brandTheme(ir.company.brand_design);
+  const { html } = buildBookletHtml(ir, { font: 'AAAA', images: placeholderImages(ir), theme });
+  assert.equal(theme.tokens.mode, 'tint');
+  assert.match(html, /\.hl em\{color:var\(--client-ink\);background:var\(--client-bg\)\}/);
+  assert.match(html, /\.label\{[^\n]*font-size:26px/);
+  assert.match(html, /\.lockup \.desc\{[^\n]*font-size:26px/);
+  assert.match(html, /\.guide \.who\{font-size:26px;color:#374151\}/);
 });
 
 test('the font and known icons are required', async () => {

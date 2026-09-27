@@ -131,6 +131,24 @@ test('checks the customer brand layer: evidence, primary color, contrast and sta
   assert.deepEqual(rules, ['company.brand_design', 'theme.json']);
 });
 
+test('checks example labels, the service descriptor and the page-3 nameplate at 26px', async () => {
+  const { expected, ...input } = await inputs('EB1-hufshs');
+  input.metrics[0].min_font.label = 25;
+  input.metrics[0].min_font.descriptor = 25;
+  input.metrics[2].min_font.guide_name = 25;
+  const result = checkBooklet({ ...input, ledgerIds });
+  assert.deepEqual(result.errors.filter(e => e.rule === '글자 크기').map(e => e.where), [
+    'page 1 example label', 'page 1 descriptor', 'page 3 guide name',
+  ]);
+});
+
+test('records the tint emphasis method in the deterministic check', async () => {
+  const { expected, ...input } = await inputs('EB1-hufshs');
+  input.theme.tokens.mode = 'tint';
+  input.theme.derivation.ink = '주 색(기본 글자색과 대비 2 미만이므로 옅은 배경으로 제목 강조)';
+  assert.ok(checkBooklet({ ...input, ledgerIds }).notes.some(n => n.rule === '고객 브랜드 층' && n.msg.includes('옅은 배경')));
+});
+
 test('rule 16 compares every brand color with the status colors (EB1 concept review issue 3)', async () => {
   const { expected, ...input } = await inputs('EB1-hufshs');
   const brandWarnings = result => result.warnings.filter(w => w.rule === '고객 브랜드 층');

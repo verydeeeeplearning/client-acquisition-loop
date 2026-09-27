@@ -8,6 +8,7 @@ import { recordProposal, campaignStatus, PROPOSAL_SOURCES } from '../prep/campai
 
 export const SERVER_NAME = 'cal';
 export const TOOL_NAMES = Object.freeze(['next_work', 'get_account', 'get_master', 'record_facts', 'classify', 'run_orchard', 'save_booklet_ir', 'render_booklet', 'record_review', 'save_email_draft', 'mark_ready', 'propose_improvement', 'status']);
+export const SIX_PAGE_TOOL_NAMES = Object.freeze(TOOL_NAMES.map(name => name === 'save_booklet_ir' ? 'save_booklet_profile' : name));
 export const hermesToolName = name => `mcp_${SERVER_NAME}_${name}`;
 
 const str = (max, extra = {}) => ({ type: 'string', minLength: 1, maxLength: max, ...extra });
@@ -46,6 +47,7 @@ function masterView(master, mode, section) {
 }
 
 export function createCalTools({ db, config, prep, master, clock = () => new Date() }) {
+  const sixPage = config.releases?.proposal_format === 'booklet-6p';
   const kinds = master.segments.fact_kinds.items.map(kind => kind.id);
   const fact = record({
     id: str(4, { pattern: '^F\\d{1,3}$', description: 'F1, F2처럼 F와 숫자. 같은 ID로 다시 보내면 덮어쓴다.' }),
@@ -84,11 +86,12 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     },
     {
       name: 'get_account', title: '업체 상태 읽기', annotations: read,
-      description: '처리권 업체의 사실, 세그먼트, 책자 계획, 최신 책자 버전과 앱 검토 기준의 확인 결과(review_criteria), 검토 기록, 메일 초안을 읽는다. booklet_write 단계면 앱이 조합한 책자 IR 초안과 수정 지시를 함께 준다.',
+      description: '처리권 업체의 사실, 세그먼트, 책자 계획, 최신 책자 버전과 검토 기록, 메일 초안을 읽는다. booklet_write 단계면 책자 형식에 맞는 고객 정보 또는 IR 초안을 함께 준다.',
       inputSchema: record({ claim_id: claimId }),
       handler: async ({ claim_id }) => {
         const view = await prep.view({ claim_id });
         if (view.stage !== 'booklet_write') return view;
+        if (sixPage) return { ...view, booklet: view.booklet && { ...view.booklet, ir: undefined }, draft: await prep.draftProfile({ claim_id }) };
         const { ir, previous_version, repair, allowed_changes, review_criteria } = await prep.draftIr({ claim_id });
         return { ...view, booklet: view.booklet && { ...view.booklet, ir: undefined }, draft: { ir, previous_version, repair, allowed_changes, review_criteria } };
       },
@@ -118,6 +121,7 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
       handler: async args => {
         const result = await prep.runOrchard(args);
         if (result.next_claim?.stage !== 'booklet_write') return result;
+        if (sixPage) return { ...result, draft: await prep.draftProfile({ claim_id: result.next_claim.claim_id }) };
         const { ir, allowed_changes, review_criteria } = await prep.draftIr({ claim_id: result.next_claim.claim_id });
         return { ...result, draft: { ir, allowed_changes, review_criteria } };
       },
@@ -169,5 +173,14 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
       handler: ({ batch_id = null }) => campaignStatus(db, { campaignId: config.campaign_id, mode: config.mode, batchId: batch_id, config }),
     },
   ];
+  if (sixPage) {
+    const profileTool = {
+      name: 'save_booklet_profile', title: '고객 정보 저장', annotations: write,
+      description: 'booklet_write 처리권으로 근거 ID가 있는 고객 정보를 저장한다. 앱이 기록된 사실과 공식 브랜드 색을 확인하고 승인된 업종 카드로 IR을 다시 조립한다. 저장할 때마다 새 책자 버전을 만든다.',
+      inputSchema: record({ claim_id: claimId, profile: { type: 'object', description: 'cal-booklet-profile/v0.1 고객 정보' }, claim_next: claimNext }, ['claim_id', 'profile']),
+      handler: args => prep.saveBookletProfile(args),
+    };
+    return tools.map(tool => tool.name === 'save_booklet_ir' ? profileTool : tool);
+  }
   return tools;
 }

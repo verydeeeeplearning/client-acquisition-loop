@@ -10,7 +10,7 @@ import { createCalTools } from './tools.mjs';
 import { createPackTools } from './pack-tools.mjs';
 
 // Campaign formats whose accounts the account tools prepare. Other campaigns get the pack tools only.
-export const BOOKLET_FORMATS = Object.freeze(['booklet-v1']);
+export const BOOKLET_FORMATS = Object.freeze(['booklet-v1', 'booklet-6p']);
 
 function instructions(accounts) {
   return [
