@@ -9,6 +9,7 @@ import { reconcileJobs } from '../packages/core/store.mjs';
 import { loadMaster } from '../packages/master/index.mjs';
 import { createMcpServer, PROTOCOL_VERSIONS } from '../packages/mcp/protocol.mjs';
 import { TOOL_NAMES, hermesToolName } from '../packages/mcp/tools.mjs';
+import { PACK_TOOL_NAMES } from '../packages/mcp/pack-tools.mjs';
 import { createCalMcpServer } from '../packages/mcp/index.mjs';
 import { HermesSync, BOOKLET_SKILLS, agentSchedules, mcpServerConfig, mcpServerBlock } from '../integrations/hermes/sync.mjs';
 import { now, researchFacts, passLenses, emailDraft, seedBooklet, connectMcp as connect } from './helpers/booklet-fixture.mjs';
@@ -49,19 +50,19 @@ test('initialize negotiates the protocol version and declares tools only', async
   assert.deepEqual(JSON.parse(responses.find(item => item.id === 11).result.content[0].text), { text: '안녕하세요' });
 });
 
-test('the CAL server lists thirteen tools and none that send or change policy', async t => {
+test('the CAL server lists the thirteen account tools and the pack tools, and none that send or change policy', async t => {
   const ctx = await seedBooklet(t);
   const { init, request } = await connect(await calServer(ctx));
   assert.match(init.result.instructions, /처리권/);
   const { tools } = (await request('tools/list')).result;
-  assert.deepEqual(tools.map(tool => tool.name), [...TOOL_NAMES]);
-  assert.equal(tools.length, 13);
+  assert.deepEqual(tools.map(tool => tool.name), [...TOOL_NAMES, ...PACK_TOOL_NAMES]);
+  assert.deepEqual([TOOL_NAMES.length, tools.length], [13, 18]);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, 'object', tool.name);
     assert.equal(tool.inputSchema.additionalProperties, false, tool.name);
     assert.ok(tool.description.length > 20, tool.name);
   }
-  assert.deepEqual(tools.filter(tool => tool.annotations.readOnlyHint).map(tool => tool.name), ['get_account', 'get_master', 'status']);
+  assert.deepEqual(tools.filter(tool => tool.annotations.readOnlyHint).map(tool => tool.name), ['get_account', 'get_master', 'status', 'list_packs', 'get_card', 'validate_profile', 'get_run']);
   assert.ok(!tools.some(tool => /send|dispatch|deliver|limit|unsuppress|suppress|resume|pause|approve|delete|master_(?:write|update|edit)/.test(tool.name)));
   assert.equal(hermesToolName('next_work'), 'mcp_cal_next_work');
   // Outside fixture mode the server needs the production role and an enabled campaign.
