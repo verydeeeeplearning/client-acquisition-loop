@@ -2,7 +2,7 @@ schema: cal.master.feature_ledger/v1
 version: "0.1"
 title: 내 가게 매니저 기능 대장
 written_on: 2026-09-25
-state_note: 사용자 확정 전 초안
+state_note: "사용자 확정 전 초안, 업종별 프레임 공통 결정 5와 6 반영(2026-09-27: N04 확장, N12와 N13 추가, N08과 N09 조건, 3.1장 보류 후보)"
 source:
   repository: https://github.com/verydeeeeplearning/storemanager
   commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
@@ -46,7 +46,63 @@ provided_section:
   intro: 근거 경로는 StoreManager 저장소의 `src/infrastructure/api/` 기준이다.
 planned_section:
   title: 개발 예정 기능
-  intro: 아래 기능은 카페·음식점 해결책 카드 v0.1에 필요한 기능이다. 모두 컨셉 헌장 6장의 5가지 기준을 통과한다고 판단했으며, 사용자 확정이 필요하다. N09, N10, N11은 2026-09-25 고객 관점, 컨셉, 업종 검토 결과로 추가했다. 예를 들어 N09는 사진 판단의 주체를 드러내 달라는 검토 의견에 따라, 이미 있는 Vision 판단 코드를 확인 요청 신호로만 사용하는 기능으로 정의했다.
+  intro:
+    - 아래 기능은 카페·음식점 해결책 카드 v0.1과 [업종별 6장 자료 프레임](frames/_template-v0.2.md)에 필요한 기능이다. 모두 컨셉 헌장 6장의 5가지 기준을 통과한다고 판단했으며, 사용자 확정이 필요하다. N09, N10, N11은 2026-09-25 고객 관점, 컨셉, 업종 검토 결과로 추가했다. 예를 들어 N09는 사진 판단의 주체를 드러내 달라는 검토 의견에 따라, 이미 있는 Vision 판단 코드를 확인 요청 신호로만 사용하는 기능으로 정의했다.
+    - 또한 사용자는 2026-09-27에 [업종별 프레임 종합 문서](../customer-booklet-6p-industry-frames-v0.1.md)의 공통 결정 5와 6을 승인했다. 따라서 N04를 '변경 요청 기록'으로 확장하고 N12, N13을 추가했으며, 우선순위는 N12와 N04가 1순위, N13이 2순위다. 같은 결정에 따라 N08을 가맹본부 파일럿의 선행 개발 항목으로 지정하고, N09의 대조 대상을 제한했다. 반면 업종 프레임이 제안한 나머지 후보는 3.1장에 보류 이유와 재검토 조건을 기록했다.
+  deferred:
+    title: 보류한 기능 후보(2026-09-27)
+    intro: 아래 후보는 업종별 프레임이 제안했지만, 공통 결정 5에 따라 기능 대장에 등록하지 않고 보류한 기능이다. 보류한 후보는 고객 자료, 대표 문제, 대안에 사용하지 않으며, 재검토 조건을 충족하면 개발 예정 기능으로 다시 판단한다. 또한 뷰티·웰니스 프레임의 BW-N1(시간대별 필요 인원 대비 공석 표시)은 F03이 같은 기능을 제공하므로 등록하지 않았다(2026-09-27 저장소 확인).
+    items:
+      - id: RT-1
+        name: 재입고 문의 연결
+        frame: 소매
+        reason: 손님 연락처의 수신 동의 기록 방식과 N02의 파일럿 적용 방식이 정해지지 않음
+        recheck: N02의 파일럿 적용 방식 결정
+      - id: RT-2
+        name: 근무 변경 요청과 대체 근무 후보
+        frame: 소매
+        reason: F03 초안에는 공석과 대체 후보(`suggested_substitutes`)가 있지만, 근무자가 먼저 변경을 요청하는 흐름은 없음
+        recheck: 편의점 가맹점주 파일럿에서 변경 요청의 빈도 확인
+      - id: RT-3
+        name: 채널 재고 차이 표시
+        frame: 소매
+        reason: ERP나 재고 관리 시스템 대체로 보일 수 있음(헌장 7장 인접)
+        recheck: 읽기 전용 연동 범위에 대한 사용자 판단
+      - id: FIT-N2
+        name: 체험 후 상담 할 일
+        frame: 피트니스
+        reason: 회원관리 프로그램과 중복 입력이 없는지 확인하지 못함
+        recheck: 회원관리 프로그램과의 중복 범위 확인
+      - id: FIT-N3
+        name: 출석 기록 가져오기
+        frame: 피트니스
+        reason: 회원권 갱신 영업(헌장 7장)과 인접하고, 생체정보를 제외해야 함
+        recheck: 사용 목적을 운영 신호로 한정하는 설계
+      - id: BW-N3
+        name: 방문 기록 가져오기
+        frame: 뷰티·웰니스
+        reason: 샵 관리 프로그램과의 차별점과 고객 정보 이전(T2) 방식을 확인하지 못함
+        recheck: 차별점과 개인정보 처리 방식 확인
+      - id: ED-N2
+        name: 첫 수업 인계 메모
+        frame: 교육
+        reason: 상담 기록의 전달이 개인정보 외부 이전(T2)에 해당하는지 확인하지 못함
+        recheck: 민감정보 제외 설계와 법률 검토
+      - id: ED-N3
+        name: 수강 종료 예정 표시
+        frame: 교육
+        reason: 수납 정보가 함께 들어올 위험과 재등록 권유가 광고성 안내가 될 위험
+        recheck: 수납 정보 제외와 광고성 여부 확인
+      - id: HS1
+        name: 공장 사실 확인 요청
+        frame: 생활 서비스
+        reason: 공장 담당자의 역할과 개인정보 위탁 관계를 확인하지 못함
+        recheck: 공장의 사업자 관계 확인, 전달 정보를 인수증 번호와 품목으로 제한하는 설계
+      - id: HS2
+        name: 미회수 세탁물 통지 기록
+        frame: 생활 서비스
+        reason: 접수 프로그램의 파일 내보내기 기능과 통지 기록의 입증 효력을 확인하지 못함
+        recheck: 파일 내보내기 확인과 법률 검토
 features:
   - id: F01
     name: 오늘 브리핑
@@ -138,7 +194,7 @@ features:
     screens:
       - /ops/schedule
       - /work/schedule
-    limits: 규칙 기반 초안
+    limits: 규칙 기반 초안. 시간대별 필요 인원보다 배정 인원이 적은 시간대를 '채워지지 않은 자리'와 부족 인원으로 표시(`src/application/use_cases/generate_schedule.py:146-151`, `web/components/ScheduleApprovalBoard.tsx`)
     approval:
       status: draft
   - id: F04
@@ -322,15 +378,17 @@ features:
     approval:
       status: draft
   - id: N04
-    name: 주문 변경 요청 기록
+    name: 변경 요청 기록
     status: planned
-    scene: 단체 주문의 수량, 수령 시간 변경을 요청 1건으로 기록하고 최종 확인을 할 일로 연결
+    scene: 이미 정한 주문, 수업, 예약의 변경 요청을 1건으로 기록하고, 담당자 확인과 최종 확정을 할 일로 연결. 예를 들어 단체 주문의 수량과 수령 시간 변경, 결석에 따른 보강 일정, 전화로 받은 예약 변경을 다룸
     users:
       - owner
       - staff
     extends:
       - F08
-    requirements: 주문 항목, 수령 시각, 최종 확인 담당 필드
+      - TSK
+      - APR
+    requirements: 업종별 항목(주문 항목과 수령 시각, 수업·교실·담당 강사와 시·도 교습시간 안의 후보 시간, 예약 변경 내용)과 최종 확정 담당 필드. 고객과 보호자에게 보내는 안내, 예약표 변경, 자동 확정은 제외. 2026-09-27에 '주문 변경 요청 기록'에서 확장(교육 ED-N1, 뷰티·웰니스 BW-N2 통합)
     approval:
       status: draft
   - id: N05
@@ -382,7 +440,7 @@ features:
     extends:
       - HQ
       - F02
-    requirements: 매장 간 수행 집계 화면, 오늘 할 일 연결
+    requirements: 매장 간 수행 집계 화면, 오늘 할 일 연결. 가맹본부 파일럿의 선행 개발 항목(2026-09-27 결정)
     approval:
       status: draft
   - id: N09
@@ -396,7 +454,7 @@ features:
       - F02
       - HQ
     extends_note: 기존 Vision 판단 코드(`evaluate_manual_check.py`, `judge_against_standard.py`)
-    requirements: 대조 결과는 확인 요청 신호로만 사용, 최종 판단은 사람, 화면 연결
+    requirements: 대조 결과는 확인 요청 신호로만 사용, 최종 판단은 사람, 화면 연결. 대조 대상은 기구, 설비, 진열, 상품 사진으로 한정하고, 사람의 얼굴과 모발 사진은 대조하지 않음(2026-09-27 결정)
     approval:
       status: draft
   - id: N10
@@ -421,6 +479,37 @@ features:
       - F05
       - N07
     requirements: 배달앱 수수료율 입력이나 정산 자료
+    approval:
+      status: draft
+  - id: N12
+    name: 본사 공지 할 일 전환
+    status: planned
+    scene: 점주나 원장이 받은 본사 공지 문장을 입력하면 할 일 초안을 만들고, 점주가 담당 직원과 기한을 정해 배정
+    users:
+      - franchisee_owner
+      - staff
+    extends:
+      - TSK
+      - F02
+      - F01
+    requirements: 공지 문장 입력, 할 일 초안의 항목 분리, 배정 전 점주 확인. 본사 계정과 연결하지 않고, 본사에 적용 결과를 보고하지 않음. 가맹점주 단독 파일럿의 첫 단계(2026-09-27 결정, 카페·음식점 프레임 후보 1)
+    approval:
+      status: draft
+  - id: N13
+    name: 설비 목록과 설비별 이력
+    status: planned
+    scene: 기구와 설비마다 이상 접수, 사용 중지, 점검, 사용 재개의 상태와 이력을 기록하고, 사용 중지 기간을 오늘 브리핑과 본사 현황에 표시
+    users:
+      - owner
+      - staff
+      - hq
+    extends:
+      - F09
+      - F02
+      - TSK
+      - F01
+      - N08
+    requirements: 설비 목록 등록 화면, 접수 화면의 설비 선택, 경과 일수 계산 규칙. 수리 업체 연락과 비용 결정은 사람이 함(2026-09-27 결정, 피트니스 프레임 FIT-N1)
     approval:
       status: draft
 out_of_concept:

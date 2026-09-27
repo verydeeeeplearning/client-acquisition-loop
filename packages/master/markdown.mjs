@@ -65,6 +65,7 @@ function ledgerDoc({ ledger }) {
   const userLabel = id => l.users.find(user => user.id === id).label;
   const provided = l.features.filter(feature => feature.status === 'provided');
   const planned = l.features.filter(feature => feature.status === 'planned');
+  const deferred = l.planned_section.deferred;
   const code = items => items.map(item => `\`${item}\``).join(', ');
   return doc(
     `# ${l.title} v${l.version}`,
@@ -78,6 +79,10 @@ function ledgerDoc({ ledger }) {
     table(['ID', '기능명', '업무 장면', '사용자', '근거', '주요 화면', '연결 조건과 제한'], provided.map(f => [f.id, f.name, f.scene, f.users.map(userLabel).join(', '), code(f.evidence), f.screens.join(', '), f.limits])),
     `## 3. ${l.planned_section.title}`, l.planned_section.intro,
     table(['ID', '기능명', '업무 장면', '사용자', '확장 기반', '구현에 필요한 조건'], planned.map(f => [f.id, f.name, f.scene, f.users.map(userLabel).join(', '), [...f.extends, ...(f.extends_note ? [f.extends_note] : [])].join(', '), f.requirements])),
+    deferred ? [
+      `### 3.1 ${deferred.title}`, deferred.intro,
+      table(['후보', '기능명', '제안 프레임', '보류 이유', '재검토 조건'], deferred.items.map(item => [item.id, item.name, item.frame, item.reason, item.recheck])),
+    ] : null,
     `## 4. ${l.out_of_concept.title}`,
     table(['기능', '판단 근거'], l.out_of_concept.items.map(item => [item.name, item.basis])),
     `## 5. ${l.screen_assets.title}`, l.screen_assets.paragraphs,

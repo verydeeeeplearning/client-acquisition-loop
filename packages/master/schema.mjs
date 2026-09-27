@@ -116,7 +116,20 @@ export const ledgerSchema = object({
     notes: paragraphs(0),
   }),
   provided_section: section({ intro: text() }),
-  planned_section: section({ intro: text() }),
+  planned_section: section({
+    intro: anyOf(text(), paragraphs()),
+    // Candidates proposed by the industry frames but not registered (2026-09-27 common decision 5). They are not features.
+    deferred: optional(section({
+      intro: text(),
+      items: array(object({
+        id: string({ pattern: /^[A-Z]{2,3}(?:-N?\d+|\d+)$/ }),
+        name: text(60),
+        frame: text(40),
+        reason: text(300),
+        recheck: text(300),
+      }), { min: 1 }),
+    })),
+  }),
   features: array(feature, { min: 1 }),
   out_of_concept: section({ items: array(object({ name: text(120), basis: text(300) }), { min: 1 }) }),
   screen_assets: section({ paragraphs: paragraphs() }),

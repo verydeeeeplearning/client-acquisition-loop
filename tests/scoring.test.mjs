@@ -58,6 +58,11 @@ test('source classification uses exact mapping, rejects conflicting labels and u
  const t=structuredClone(taxonomy);t.categories.push(t.categories[0]);assert.throws(()=>validateTaxonomy(t));
  const a=make();a.classification.industry_id='invented';assert.throws(()=>score(a),/taxonomy/);
 });
+test('laundry source labels map to home services; self-laundry stays unmapped until its segment decision',()=>{
+ const laundry={...account,industry_id:undefined};
+ for(const name of ['세탁','세탁소','세탁편의점'])assert.equal(classifyFromSource({...laundry,source_category_name:name},taxonomy).industry_id,'home_services');
+ assert.equal(classifyFromSource({...laundry,source_category_name:'빨래방'},taxonomy).industry_id,'unclassified');
+});
 test('numeric bands require explicit reported field provenance; absence cannot imply a low score',()=>{
  const p=structuredClone(policy);p.numeric_bands.business_scale={field:'store_count',bands:[{min:0,value:0},{min:2,value:2},{min:5,value:4}]};
  assert.equal(score(make(),{policy:p}).criteria.business_scale.value,null);

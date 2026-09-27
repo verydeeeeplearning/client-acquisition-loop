@@ -20,9 +20,25 @@ test('repository master content passes schema and cross-reference checks', async
   assert.deepEqual(result.errors, []);
   const master = await loadMaster();
   assert.equal(master.cards.length, 9);
-  assert.equal(master.ledger.features.length, 27);
+  // 27 features of 2026-09-25 plus N12 and N13 from the industry frame common decisions 5 and 6 (2026-09-27).
+  assert.equal(master.ledger.features.length, 29);
   assert.match(master.content_hash, /^[a-f0-9]{64}$/);
   assert.equal(master.ledger.source.commit, master.charter.source.commit);
+});
+
+test('deferred feature candidates stay outside the feature list and render as ledger section 3.1', async () => {
+  const master = await loadMaster();
+  const deferred = master.ledger.planned_section.deferred;
+  assert.deepEqual(deferred.items.map(item => item.id), ['RT-1', 'RT-2', 'RT-3', 'FIT-N2', 'FIT-N3', 'BW-N3', 'ED-N2', 'ED-N3', 'HS1', 'HS2']);
+  assert.ok(!master.ledger.features.some(feature => deferred.items.some(item => item.id === feature.id)));
+  const doc = renderMasterDocs(master)['feature-ledger-v0.1.md'];
+  assert.match(doc, /\n### 3\.1 보류한 기능 후보\(2026-09-27\)\n\n아래 후보는 /);
+  assert.match(doc, /\n\| RT-1 \| 재입고 문의 연결 \| 소매 \| /);
+  // The planned section intro may have more than 1 paragraph.
+  assert.match(doc, /사용자 확정이 필요하다\. [^\n]*\n\n또한 사용자는 2026-09-27에 /);
+  const input = await files();
+  input.ledger.planned_section.deferred.items[0].id = 'rt 1';
+  assert.ok(codes(inspectMaster(input)).includes('SCHEMA'));
 });
 
 test('card features exist in the ledger and none is out of concept', async () => {
