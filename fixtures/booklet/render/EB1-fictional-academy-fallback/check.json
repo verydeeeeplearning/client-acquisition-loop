@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "copy_chars": {
+    "total": 734,
+    "by_page": [
+      42,
+      83,
+      137,
+      122,
+      189,
+      161
+    ]
+  },
+  "screen_chars": [
+    86,
+    0,
+    116,
+    185,
+    0,
+    0
+  ],
+  "image_ratio": [
+    0.18,
+    0.52,
+    0.51,
+    0.32,
+    0.01,
+    0.1
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "rule": "발송 전 채울 자리",
+      "where": "placeholders",
+      "msg": "[QR 코드 자리], [기능 설명 링크], [발신 회사명], [담당자 이름], [연락처]"
+    },
+    {
+      "rule": "생성 이미지 사람 검토",
+      "where": "before",
+      "msg": "교재 표지가 무지인지 확인(교육 프레임 8.1장)(현재 claude_checked)"
+    },
+    {
+      "rule": "생성 이미지 사람 검토",
+      "where": "after",
+      "msg": "교재 표지가 무지인지 확인하고, 도입 전 그림과 달라진 부분 대조(구성안 9.4장)(현재 claude_checked)"
+    },
+    {
+      "rule": "생성 이미지 사람 검토",
+      "where": "photos",
+      "msg": "교재 표지가 무지인지 확인(교육 프레임 8.1장)(현재 claude_checked)"
+    }
+  ],
+  "notes": [
+    {
+      "rule": "예시 화면 숫자",
+      "where": "screen",
+      "msg": "pages[2].visual.screen.stats[0].value: 40/40 | pages[2].visual.screen.stats[1].value: 37 | pages[2].visual.screen.stats[2].value: 3 | pages[2].visual.screen.list_title: 3곳 | pages[2].visual.screen.progress.due: 2일 | pages[2].visual.screen.action: 3건 | pages[3].steps[0].screen.time: 09 | pages[3].steps[0].screen.time: 00 | pages[3].steps[0].screen.headline: 3곳 | pages[3].steps[1].screen.title: 3건 | pages[3].steps[2].screen.meta: 3"
+    }
+  ]
+}

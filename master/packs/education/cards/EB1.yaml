@@ -1,0 +1,272 @@
+schema: cal-booklet-card/v0.1
+id: EB1
+industry_id: education
+segment_id: foreign_language_academy
+perspective: franchise_headquarters
+status: draft
+version: 1
+approval_note: 교육 프레임 8.2장의 업종별 결정 전이므로 초안으로 둔다. 문구는 EB1 시안 1회차(build-ir.mjs)와 같다.
+source:
+  frame: docs/master/frames/education-v0.2.md
+  prototype: runtime/pipeline-test-v0.7/eb1/scripts/build-ir.mjs
+features_used: [F01, HQ, F02, N08, APR, ONB]
+scenes:
+  before: scenes/EB1/before.png
+  after: scenes/EB1/after.png
+  photos: scenes/EB1/photos.png
+
+# 고객 정보에서 읽는 값. 근거 사실 ID가 없는 값은 사용하지 않고, 값이 없으면 아래 대체 문구를 쓴다(교육 프레임 9장).
+slots:
+  brand: {label: 브랜드명, required: true}
+  legal_name: {label: 법인명}
+  site: {label: 사업장 낱말}
+  site_total: {label: 사업장 수, type: integer, requires: [count_basis, count_source]}
+  direct_count: {label: 직영 사업장 수, type: integer}
+  franchise_count: {label: 가맹 사업장 수, type: integer}
+  count_basis: {label: 기준 시점}
+  count_source: {label: 수치 출처}
+  observed_notice: {label: 최근 공지, needs_text: true}
+  course_name: {label: 개정 교재나 과정 이름}
+  direct_manager: {label: 직영 사업장 책임자}
+
+derive:
+  SITE: {fn: coalesce, args: [$site, $pack.site_default]}
+  total: {fn: coalesce, args: [$site_total, 40]}
+  has_split: {fn: and, args: [$site_total, $direct_count, $franchise_count]}
+  # 직영이 3곳 미만이면 예시 화면에 '(직영)'을 쓰지 않는다. 예시 행이 실제 직영 사업장을 가리키지 않게 하기 위해서다(헌장 9장 7).
+  has_direct: {fn: gte, args: [$direct_count, 3]}
+  has_direct_manager: {fn: and, args: [$has_direct, $direct_manager]}
+  pending_cells: {fn: grid_positions, args: [$total, [0.113, 0.371, 0.774]]}
+  done_count: {fn: minus, args: [$total, 3]}
+  row_b: {$if: $has_direct, $then: 'B{SITE}(직영)', $else: 'B{SITE}'}
+  rows:
+    - {store: 'A{SITE}', reason: 체크리스트 미완료, action: 원장에게 완료 요청}
+    - {store: '{row_b}', reason: 교재 입고 지연 보고, action: '물류 확인 후 {SITE} 안내'}
+    - {store: 'C{SITE}', reason: 첫 수업 자료 미확인, action: 원장에게 자료 확인 요청}
+  rows_brief: {fn: pick, args: [$rows, [store, reason]]}
+  rows_items: {fn: pick, args: [$rows, {store: store, item: reason}]}
+  standard: {$if: $course_name, $then: '{course_name} 기준', $else: 새 학기 수업 기준}
+  count_split: {$if: $has_split, $then: '(직영 {direct_count|count}, 가맹 {franchise_count|count})', $else: ''}
+  support_assign:
+    $if: $has_direct_manager
+    $then: '가맹 {SITE|은/는} 원장이, 직영 {SITE|은/는} {direct_manager|이/가} 강사에게 할 일을 배정합니다.'
+    $else: '가맹 {SITE|은/는} 원장이 강사에게 할 일을 배정합니다.'
+  footer: {$if: $is_fictional, $then: '가상 고객사 예시 · {sender.company}', $else: '{sender.company}'}
+  avoid: {fn: without, args: [[매장, 분원], $SITE]}
+
+ir:
+  schema: booklet-6p-ir/v0.1-draft
+  status: {$if: $is_fictional, $then: renderer_test_fictional, $else: sample_real_company}
+  structure: docs/customer-booklet-6p-structure-v0.1.md
+  master:
+    concept_charter: docs/master/concept-charter-v0.1.md
+    feature_ledger: docs/master/feature-ledger-v0.1.md
+    frame: docs/master/frames/education-v0.2.md
+  terms:
+    site: '{SITE}'
+    tabs: [오늘, 운영, '{SITE}', 설정]
+    descriptor_noun: '{pack.descriptor_noun}'
+    avoid: '{=avoid}'
+  company:
+    name: '{brand}'
+    legal_name: {$if: $legal_name, $then: '{legal_name}', $else: null}
+    is_fictional: '{=is_fictional}'
+    entity_role: '{=card.perspective}'
+    industry_id: '{=card.industry_id}'
+    segment_id: '{=card.segment_id}'
+    store_count: {$if: $site_total, $then: '{=site_total}', $else: null}
+    facts: '{=facts}'
+    brand_design:
+      $if: $brand_colors
+      $then:
+        colors: '{=brand_colors}'
+        logo: null
+        note: 고객 브랜드 색은 제품 화면 밖 자료 층에만 사용한다. 로고 이미지는 사용자 승인 전에는 사용하지 않는다.
+      $else: null
+  personalization:
+    - {$slot: brand, label: 브랜드명}
+    - {$slot: site, label: 사업장 낱말}
+    - {$slot: site_total, label: '{SITE} 수', value: '{site_total|count}'}
+    - {$if: $site_total, $then: {$slot: count_basis, label: 기준 시점}}
+    - {$if: $has_split, $then: {$slot: direct_count, label: '직영 {SITE} 수', value: '{direct_count|count}'}}
+    - {$if: $has_split, $then: {$slot: franchise_count, label: '가맹 {SITE} 수', value: '{franchise_count|count}'}}
+    - {$slot: observed_notice, label: 최근 공지}
+    - {$slot: course_name, label: 개정 교재나 과정 이름}
+    - {$slot: direct_manager, label: '직영 {SITE} 책임자'}
+  approved_values:
+    - {phrase: '{SITE} 3곳', source: 'system-design-v0.7 파일럿 규칙. 사업장 낱말은 공통 결정 3과 2026-09-27 사용자 결정(대상 업체의 낱말)'}
+    - {phrase: 8주, source: 'system-design-v0.7 파일럿 규칙(준비 2주, 운영 6주)'}
+    - {phrase: 2주, source: 'system-design-v0.7 파일럿 규칙(준비 2주)'}
+    - {phrase: 6주, source: 'system-design-v0.7 파일럿 규칙(운영 6주)'}
+    - {phrase: '무상 · 가맹점주 부담 없음', source: '사용자 승인 2026-09-25'}
+    - {phrase: 1건당, source: '교육 프레임 3.2장 EB1 확인할 결과(배포 1건당 분원 연락 건수)'}
+    - {phrase: 1회 배포, source: '교육 프레임 3.2장 EB1 도입 후 흐름(본사 기준 1회 배포)'}
+  sender: '{=sender}'
+  cards: {hero: '{=card.id}'}
+  features_used: '{=card.features_used}'
+  assets:
+    mascot:
+      id: R6
+      file: '{=assets.shared.R6}'
+      status: 브랜드 가이드 확정 전 시안
+    scenes:
+      before: '{=assets.scenes.before}'
+      after: '{=assets.scenes.after}'
+      photos: '{=assets.scenes.photos}'
+      photos_crops:
+        size: [1536, 1024]
+        left: [48, 136, 747, 885]
+        right: [788, 138, 1489, 887]
+        meaning: {left: 교재 더미와 체크 표시만 있는 인쇄물, right: 빈 화이트보드와 책상마다 놓인 교재}
+      generator: 'OpenAI 이미지 생성(Codex CLI, ChatGPT OAuth)'
+      review: 'Claude 1차 검토, 사용자 검토 필요'
+    review:
+      - {asset: before, depicts_customer_product: false, status: claude_checked, human_check: '교재 표지가 무지인지 확인(교육 프레임 8.1장)'}
+      - {asset: after, depicts_customer_product: false, status: claude_checked, human_check: '교재 표지가 무지인지 확인하고, 도입 전 그림과 달라진 부분 대조(구성안 9.4장)'}
+      - {asset: photos, depicts_customer_product: false, status: claude_checked, human_check: '교재 표지가 무지인지 확인(교육 프레임 8.1장)'}
+  chrome: {wordmark: 마이파이소, context: '{brand} 본사 제안', footer: '{footer}'}
+  pages:
+    - number: 1
+      role: promise
+      mascot: {slot: brand_lockup, asset: R6}
+      headline:
+        $if: $site_total
+        $then: ['{brand} 본사는 {SITE} {site_total|count} 가운데', '확인이 필요한 {SITE}에만 연락합니다.']
+        $else: ['{brand} 본사는', '확인이 필요한 {SITE}에만 연락합니다.']
+      emphasis: '확인이 필요한 {SITE}에만'
+      support: {$if: $site_total, $then: '{count_source} 기준 {count_basis} {SITE} {site_total|count}{count_split}'}
+      cta: 회신 메일로 화면 시연 일정을 알려 주세요.
+      visual:
+        kind: phone
+        example_label: '예시 화면 · 가상 데이터'
+        screen:
+          kind: overview
+          app_title: 오늘
+          org: '{brand} 본사'
+          card_title: 새 학기 기준 적용 현황
+          standard: '{standard}'
+          total: '{=total}'
+          pending_cells: '{=pending_cells}'
+          done_label: 적용 확인
+          pending_label: 확인 필요
+          rows: '{=rows_brief}'
+      descriptor: '프랜차이즈와 {pack.descriptor_noun|을/를} 위한 AI 운영 담당자'
+
+    - number: 2
+      role: pain
+      mascot: null
+      headline: ['새 학기마다 모든 {SITE}의', 수업 기준 적용을 확인해야 합니다.]
+      emphasis: ''
+      observed:
+        $if: $observed_notice
+        $then: {text: '{=slots.observed_notice.text}', evidence_ids: '{=slots.observed_notice.fact_ids}'}
+      visual:
+        kind: scene
+        scene: before
+        example_label: '예시 장면 · 가상 상황'
+        screen:
+          kind: group_chat
+          title: '{SITE} 운영 공지'
+          notice: '[공지] 새 학기 교재와 개강 준비 기준입니다. 준비 후 확인 답글을 남겨 주세요.'
+          messages:
+            - {from: 'D{SITE}', photo: left}
+            - {from: 'A{SITE}', text: 체크리스트는 저녁에 올리겠습니다.}
+            - {from: 'B{SITE}', text: 교재가 아직 도착하지 않았습니다.}
+            - {from: 'F{SITE}', photo: right}
+      captions_title: 개강 준비 기간에 반복될 수 있는 일
+      captions:
+        - {icon: photo_call, text: '{SITE} 면담 대신 답글 확인과 확인 전화'}
+        - {icon: customer, text: '보호자 문의로 먼저 알게 되는 미적용 {SITE}'}
+        - {icon: calendar, text: '{SITE}마다 달라지는 적용 시점'}
+
+    - number: 3
+      role: after
+      mascot: {slot: guide, asset: R6}
+      headline: ['확인이 필요한 {SITE}만', 먼저 표시됩니다.]
+      emphasis: '확인이 필요한 {SITE}만'
+      guide:
+        name: '파이소 · 마이파이소의 오늘 브리핑 기능'
+        text: '파이소가 체크리스트 미완료 {SITE|과/와} {SITE|이/가} 보낸 사유를 먼저 표시하고, 표시된 {SITE}의 적용 여부는 본사 담당자가 판단합니다.'
+      visual:
+        kind: scene_with_phone
+        scene: after
+        scene_label: 예시 장면
+        example_label: '예시 화면 · 가상 데이터'
+        screen:
+          kind: status
+          title: 새 학기 기준 적용 현황
+          standard: '{standard}'
+          stats:
+            - {label: 수신 확인, value: '{total}/{total}'}
+            - {label: 적용 확인, value: '{done_count}', tone: done}
+            - {label: 확인 필요, value: '3', tone: wait}
+          list_title: 확인 필요 3곳
+          rows: '{=rows_brief}'
+          progress: {label: 적용 진행, done: '{=done_count}', total: '{=total}', due: 개강일까지 2일}
+          action: 확인 요청 3건 검토
+      callouts:
+        - {n: 1, target: stats, text: '{SITE|이/가} 체크리스트와 사진으로 기록한 적용 현황'}
+        - {n: 2, target: list, text: '미완료 항목과 {SITE|이/가} 보낸 사유'}
+        - {n: 3, target: progress, text: '개강일 전 {SITE}별 진행 확인'}
+
+    - number: 4
+      role: method
+      mascot: {slot: step_actor, asset: R6}
+      headline: ['파이소가 알리고, 본사가 승인하고,', '{SITE|이/가} 처리합니다.']
+      emphasis: ''
+      context: '먼저 본사가 기준을 1회 배포하면, 원장이 강사에게 오늘 할 일로 배정합니다.'
+      example_label: '예시 화면 · 가상 데이터'
+      steps:
+        - n: 1
+          actor: 파이소
+          actor_sub: 오늘 브리핑
+          actor_kind: mascot
+          caption: '미완료 {SITE} 표시'
+          screen: {kind: brief, title: 오늘 브리핑, time: '오늘 09:00', headline: 새 학기 기준 확인 필요 3곳, rows: '{=rows_items}'}
+        - n: 2
+          actor: 본사
+          actor_kind: hq
+          caption: 담당자 검토 후 원장에게 요청
+          screen: {kind: approval, title: '{SITE} 연락 3건', badge: 승인 대기, sub: '파이소 제안 · 본사 담당자 검토', stores: '{=rows}', buttons: [보류, 승인]}
+        - n: 3
+          actor: '{SITE}'
+          actor_kind: store
+          caption: '원장 배정, 강사 완료'
+          screen: {kind: checklist, title: 확인 요청, badge: 완료, task: 첫 수업 자료 확인, meta: '원장 배정 · 체크 3항목', items: [새 교재 비치, 첫 수업 자료 준비, 반별 진도표 확인]}
+      support: '{support_assign}'
+
+    - number: 5
+      role: reassure
+      mascot: {slot: app_tile, asset: R6}
+      headline: [그룹 메신저 같은 기존 공지 방식은, 그대로 유지하고 시작합니다.]
+      emphasis: 그대로 유지하고
+      coexist:
+        - {kind: chat, title: 기존 공지 방식, text: '모든 {SITE}에 그대로 사용'}
+        - {kind: app, title: 마이파이소, text: '파일럿 {SITE} 3곳에 기준 배포, 적용 체크는 마이파이소에만 기록'}
+      qa_title: 도입 전에 확인할 질문
+      qa:
+        - {q: '강사가 앱을 설치해야 합니까?', a: '설치하지 않습니다. 원장이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.'}
+        - {q: '학생과 보호자 정보는 어디까지 입력합니까?', a: '기준 확인에는 학생 정보를 입력하지 않고, 본사에는 {SITE}별 적용 여부만 표시됩니다.'}
+      answer_mark: A
+
+    - number: 6
+      role: start
+      mascot: {slot: signoff, asset: R6}
+      headline: ['{SITE} 3곳에서 8주 동안', 효과를 먼저 확인합니다.]
+      emphasis: ''
+      timeline:
+        - {name: 준비, duration: 2주, weeks: 2}
+        - {name: 운영, duration: 6주, weeks: 6}
+      conditions:
+        - '무상 · 가맹점주 부담 없음'
+        - '본사가 원장과 협의해 파일럿 {SITE} 3곳 선정'
+        - '파일럿 {SITE}에 새 학기 수업 기준과 주간 운영 공지 배포'
+      metrics_title: 직전 학기와 비교할 기록 3가지
+      metrics:
+        - {icon: calendar_check, text: 개강일 전 체크리스트 완료율}
+        - {icon: phone, text: '배포 1건당 {SITE} 연락 건수'}
+        - {icon: clock, text: '확인 요청부터 {SITE} 완료까지의 소요 시간'}
+      cta: 회신 메일로 화면 시연 일정을 알려 주세요.
+      qr: {label: 가상 체험, placeholder: '[QR 코드 자리]'}
+      link: {label: 기능 설명 자료, placeholder: '[기능 설명 링크]'}
+      footer: '{footer} · {sender.contact}'

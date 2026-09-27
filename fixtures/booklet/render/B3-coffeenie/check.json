@@ -1,0 +1,56 @@
+{
+  "ok": false,
+  "copy_chars": {
+    "total": 809,
+    "by_page": [
+      79,
+      101,
+      139,
+      145,
+      195,
+      150
+    ]
+  },
+  "screen_chars": [
+    83,
+    0,
+    115,
+    146,
+    0,
+    0
+  ],
+  "image_ratio": [
+    0.18,
+    0.52,
+    0.51,
+    0.32,
+    0.01,
+    0.1
+  ],
+  "errors": [
+    {
+      "rule": "고객 브랜드 층",
+      "where": "company.brand_design",
+      "msg": "실제 업체 시안에 고객 브랜드 색이 없음"
+    }
+  ],
+  "warnings": [
+    {
+      "rule": "발송 전 채울 자리",
+      "where": "placeholders",
+      "msg": "[QR 코드 자리], [기능 설명 링크], [발신 회사명], [담당자 이름], [연락처]"
+    },
+    {
+      "rule": "생성 이미지 사람 검토",
+      "where": "b3_compare",
+      "msg": "고객 상품 외형을 그린 이미지. research/sources/S2-newproduct.png와 대조 필요(현재 pending)"
+    }
+  ],
+  "notes": [
+    {
+      "rule": "예시 화면 숫자",
+      "where": "screen",
+      "msg": "pages[2].visual.screen.stats[0].value: 62/62 | pages[2].visual.screen.stats[1].value: 59 | pages[2].visual.screen.stats[2].value: 3 | pages[2].visual.screen.list_title: 3곳 | pages[2].visual.screen.progress.due: 2일 | pages[2].visual.screen.action: 3건 | pages[3].steps[0].screen.time: 14 | pages[3].steps[0].screen.time: 00 | pages[3].steps[0].screen.headline: 3곳 | pages[3].steps[1].screen.title: 3건 | pages[3].steps[2].screen.meta: 1장"
+    }
+  ]
+}

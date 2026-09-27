@@ -1,0 +1,69 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "커피니 6장 시안(렌더링 10회차) IR의 company와 personalization에서 옮긴 고객 정보다. 브랜드 색은 시안 당시 수집하지 않았다.",
+  "is_fictional": false,
+  "values": {
+    "brand": {
+      "value": "커피니",
+      "fact_ids": [
+        "F2"
+      ]
+    },
+    "site_total": {
+      "value": 62,
+      "fact_ids": [
+        "F2"
+      ]
+    },
+    "direct_count": {
+      "value": 24,
+      "fact_ids": [
+        "F2"
+      ]
+    },
+    "franchise_count": {
+      "value": 38,
+      "fact_ids": [
+        "F2"
+      ]
+    },
+    "count_basis": {
+      "value": "2025년 말",
+      "fact_ids": [
+        "F2"
+      ]
+    },
+    "count_source": {
+      "value": "정보공개서",
+      "fact_ids": [
+        "F2"
+      ]
+    },
+    "new_product_posts": {
+      "value": 5,
+      "fact_ids": [
+        "D3"
+      ]
+    },
+    "recent_menu": {
+      "value": "공주 바밤 라떼",
+      "fact_ids": [
+        "F8"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "F2",
+      "text": "정보공개서 2025년 말 기준 매장 62곳(가맹 38곳, 직영 24곳)"
+    },
+    {
+      "id": "F8",
+      "text": "공식 사이트 신메뉴: 공주 바밤 라떼"
+    },
+    {
+      "id": "D3",
+      "text": "2026년 신제품 게시 5건"
+    }
+  ]
+}

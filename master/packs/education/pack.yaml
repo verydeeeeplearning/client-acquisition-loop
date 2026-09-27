@@ -1,0 +1,13 @@
+schema: cal-booklet-pack/v0.1
+industry_id: education
+label: 교육
+frame: docs/master/frames/education-v0.2.md
+count_unit: 곳
+# 공통 결정 3: 교육 가맹본부와 가맹점주는 '분원', 독립 학원은 '학원'. 고객사가 공식으로 쓰는 낱말이 있으면 고객 정보의 site 값이 우선한다.
+site_nouns:
+  franchise_headquarters: 분원
+  franchisee: 분원
+  independent_business: 학원
+# 1쪽 서비스 설명 '프랜차이즈와 {사업장}을 위한 AI 운영 담당자'에 쓰는 낱말. 고객사 낱말로 바꾸지 않는다.
+descriptor_noun: 학원
+cards: [EB1]

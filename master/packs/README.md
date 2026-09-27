@@ -1,0 +1,51 @@
+# 업종 팩 원본
+
+이 디렉터리는 6쪽 고객 책자의 업종 팩 원본을 보관한다. 업종 팩은 업종별 카드 문구, 제품 화면 데이터, 장면 이미지, 사업장 낱말, 승인 값을 담고, 고객 책자는 승인된 카드에 고객 정보를 적용해 조립한다. 반면 `industry-packs/`는 v0.6 흐름의 합성 시험 자료이며, 이 디렉터리와 관계가 없다. 구현 계획은 [PLAN_cal-booklet-mcp.md](../../docs/plans/PLAN_cal-booklet-mcp.md)를 따른다.
+
+## 1. 구성
+
+| 경로 | 내용 |
+|---|---|
+| `<industry_id>/pack.yaml` | 업종 정보: 사업장 낱말 기본값, 수량 단위, 서비스 설명 낱말, 카드 목록 |
+| `<industry_id>/cards/<card_id>.yaml` | 카드 원본: 고객 정보 항목, 파생 값, IR 템플릿 |
+| `<industry_id>/scenes/<card_id>/` | 카드의 장면 이미지. 고객마다 새로 만들지 않고 모든 고객에게 재사용한다. |
+
+마스코트와 글꼴 같은 공통 자산은 이 디렉터리에 두지 않는다. 마스코트는 브랜드 가이드 확정 전 시안이며 StoreManager 저장소 소유이므로, 조립할 때 설정된 공통 자산 경로(`assets.shared`)에서 읽는다.
+
+## 2. 카드 형식 (`cal-booklet-card/v0.1`)
+
+| 필드 | 내용 |
+|---|---|
+| `id`, `industry_id`, `segment_id`, `perspective` | 카드 식별 정보. `perspective`는 `franchise_headquarters`, `franchisee`, `independent_business` 가운데 하나다. |
+| `status`, `version` | `draft` 또는 `approved`. `approved`는 사용자의 명령줄 승인으로만 설정한다. |
+| `features_used` | 기능 대장 ID 목록 |
+| `scenes` | 장면 이름과 팩 안의 이미지 경로 |
+| `slots` | 고객 정보에서 읽는 값. `label`, `required`, `type: integer`, `requires`(함께 있어야 하는 값), `needs_text`(책자에 인용할 문장 필요)를 지정한다. |
+| `derive` | 허용 함수나 템플릿으로 계산하는 값. 선언 순서대로 계산한다. |
+| `ir` | 책자 IR 템플릿 |
+
+고객 정보(`cal-booklet-profile/v0.1`)의 값은 모두 사실 ID를 근거로 가져야 한다. 따라서 조립 전에 근거가 없는 값, 없는 사실 ID, 형식이 틀린 브랜드 색을 거부한다. 또한 카드가 선언한 값이 고객 정보에 없으면, 카드의 대체 문구를 사용하고 결과의 `fallbacks`에 기록한다.
+
+## 3. 템플릿 문법
+
+| 표기 | 의미 | 예 |
+|---|---|---|
+| `{이름}` | 값을 글자로 넣는다. 값이 없으면 오류로 처리한다. | `'{brand} 본사 제안'` |
+| `{이름\|count}` | 수량 단위를 붙인다. | `'{site_total\|count}'` → '47곳' |
+| `{이름\|이/가}` | 받침에 맞는 조사를 붙인다. `이/가`, `은/는`, `을/를`, `과/와`, `으로/로`를 지원한다. | `'{SITE\|이/가} 처리합니다.'` |
+| `{=이름}` | 값을 원래 형태(숫자, 목록, 객체)로 넣는다. | `'{=pending_cells}'` |
+| `$if`, `$then`, `$else` | 값이 있으면 `$then`, 없으면 `$else`를 쓴다. `$else`가 없으면 해당 필드나 항목을 생략한다. | `{$if: $site_total, $then: ..., $else: ...}` |
+| `$slot` | 개인화 기록 `{slot, value, evidence_ids}`를 만든다. 값이 없으면 생략한다. | `{$slot: course_name, label: 과정 이름}` |
+
+템플릿에서 쓸 수 있는 값은 카드가 선언한 고객 정보 값, `derive`의 파생 값, `pack.*`(`site_default`, `count_unit`, `descriptor_noun`), `card.*`, `sender.*`, `assets.*`, `slots.<이름>`(값, 문장, 사실 ID), `facts`, `brand_colors`, `is_fictional`이다. 또한 `derive`에서 쓸 수 있는 함수는 `coalesce`, `and`, `not`, `gte`, `minus`, `grid_positions`, `pick`, `without`로 제한한다. 새 계산이 필요하면 카드가 아니라 도메인 함수(`packages/booklet/domain/derive.mjs`)에 추가한다.
+
+## 4. 작성 규칙
+
+카드 문구는 업종 프레임(`docs/master/frames/`)과 컨셉 헌장 9장을 따른다. 먼저 고객사 사실은 사실 ID가 있는 값만 사용하고, 새 숫자, 성과, 가격은 카드에 쓰지 않는다. 다음으로 사업장 낱말은 `{SITE}`로 쓰며, 고객사가 공식으로 쓰는 낱말이 있으면 1쪽 서비스 설명을 제외한 모든 자리에 적용한다. 마지막으로 다른 업종 카드의 문장에서 낱말만 바꾸지 않고, 해당 업종의 실제 업무로 문장을 작성한다.
+
+## 5. 현재 카드
+
+| 업종 | 카드 | 관점 | 상태 | 비고 |
+|---|---|---|---|---|
+| 교육 | EB1 | 가맹본부 | 초안 | 교육 프레임 8.2장 결정 전. 문구는 EB1 시안 1회차와 같다. |
+| 카페·음식점 | B3 | 가맹본부 | 초안 | 커피니 시안 10회차에서 옮겼다. compare 장면은 커피니 신메뉴를 참고한 그림이므로, 다른 고객에게 쓰기 전에 교체해야 한다. |

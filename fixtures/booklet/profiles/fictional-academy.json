@@ -1,0 +1,85 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "렌더러 시험용 가상 업체. 고객 자료가 아니며, 모든 사실은 시험용 가상 값이다.",
+  "is_fictional": true,
+  "values": {
+    "brand": {
+      "value": "가상어학원",
+      "fact_ids": [
+        "T1"
+      ]
+    },
+    "site_total": {
+      "value": 45,
+      "fact_ids": [
+        "T1"
+      ]
+    },
+    "direct_count": {
+      "value": 5,
+      "fact_ids": [
+        "T1"
+      ]
+    },
+    "franchise_count": {
+      "value": 40,
+      "fact_ids": [
+        "T1"
+      ]
+    },
+    "count_basis": {
+      "value": "2025년 말",
+      "fact_ids": [
+        "T1"
+      ]
+    },
+    "count_source": {
+      "value": "정보공개서",
+      "fact_ids": [
+        "T1"
+      ]
+    },
+    "observed_notice": {
+      "value": "2026년 여름방학 특강",
+      "text": "가상어학원은 2026년 여름방학 특강을 안내했습니다.",
+      "fact_ids": [
+        "T2"
+      ]
+    },
+    "direct_manager": {
+      "value": "분원장",
+      "fact_ids": [
+        "T1"
+      ]
+    }
+  },
+  "brand_design": {
+    "colors": [
+      {
+        "hex": "#1F4E9C",
+        "role": "primary",
+        "fact_ids": [
+          "T3"
+        ],
+        "where": "시험용 가상 값"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "T1",
+      "text": "시험용 가상 사실: 2025년 말 분원 45곳(직영 5곳, 가맹 40곳), 직영 분원 책임자 명칭 분원장",
+      "source_url": "https://example.org/fictional"
+    },
+    {
+      "id": "T2",
+      "text": "시험용 가상 사실: 2026년 여름방학 특강 안내",
+      "source_url": "https://example.org/fictional"
+    },
+    {
+      "id": "T3",
+      "text": "시험용 가상 사실: 브랜드 주 색상 #1F4E9C",
+      "source_url": "https://example.org/fictional"
+    }
+  ]
+}

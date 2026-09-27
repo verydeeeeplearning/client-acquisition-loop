@@ -1,0 +1,11 @@
+schema: cal-booklet-pack/v0.1
+industry_id: cafe_restaurant
+label: 카페·음식점
+frame: docs/master/frames/cafe_restaurant-v0.2.md
+count_unit: 곳
+site_nouns:
+  franchise_headquarters: 매장
+  franchisee: 매장
+  independent_business: 매장
+descriptor_noun: 매장
+cards: [B3]

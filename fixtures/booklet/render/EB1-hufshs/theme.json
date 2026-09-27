@@ -1,0 +1,24 @@
+{
+  "brand": {
+    "hex": "#002d56",
+    "role": "primary",
+    "evidence_ids": [
+      "B1"
+    ],
+    "where": "로고(logo.svg), '브랜치 바로가기' 버튼, 과정 소개 영역 배경"
+  },
+  "tokens": {
+    "client": "#002d56",
+    "mode": "text",
+    "ink": "#002d56",
+    "bg": "#e6eaee",
+    "contrast": 13.91,
+    "client2": "#b1872e"
+  },
+  "derivation": {
+    "client": "주 색",
+    "client2": "보조 색",
+    "ink": "주 색(흰 바탕 대비 3 이상)",
+    "bg": "주 색 10%와 흰색 90%를 섞은 파생 색"
+  }
+}

@@ -1,0 +1,273 @@
+schema: cal-booklet-card/v0.1
+id: B3
+industry_id: cafe_restaurant
+segment_id: coffee_beverage
+perspective: franchise_headquarters
+status: draft
+version: 1
+approval_note: >-
+  커피니 6장 시안(렌더링 10회차)에서 옮긴 카드다. 해결책 카드 확정(v0.7 설계 14장 3번) 전이므로 초안으로 둔다.
+  compare 장면은 커피니 신메뉴를 참고해 만든 그림이므로, 다른 고객에게 쓰기 전에 일반 음료 그림으로 바꿔야 한다.
+source:
+  solution_cards: docs/master/solution-cards-cafe-restaurant-v0.1.md
+  frame: docs/master/frames/cafe_restaurant-v0.2.md
+  prototype: runtime/pipeline-test-v0.7/coffeenie/booklet-6p/content_ir.json
+features_used: [F01, HQ, F02, N08, N09, APR, ONB, SUP]
+scenes:
+  before: scenes/B3/before.png
+  after: scenes/B3/after.png
+  compare: scenes/B3/compare.png
+
+# 고객 정보에서 읽는 값. 값이 없으면 카페·음식점 프레임 9장의 대체 문구를 쓴다.
+slots:
+  brand: {label: 브랜드명, required: true}
+  site: {label: 사업장 낱말}
+  site_total: {label: 매장 수, type: integer, requires: [count_basis, count_source]}
+  direct_count: {label: 직영점 수, type: integer}
+  franchise_count: {label: 가맹점 수, type: integer}
+  count_basis: {label: 기준 시점}
+  count_source: {label: 수치 출처}
+  new_product_posts: {label: 올해 신제품 게시 수, type: integer}
+  recent_menu: {label: 최근 신메뉴}
+
+derive:
+  SITE: {fn: coalesce, args: [$site, $pack.site_default]}
+  total: {fn: coalesce, args: [$site_total, 40]}
+  has_split: {fn: and, args: [$site_total, $direct_count, $franchise_count]}
+  # 예시 화면의 '(직영)' 표시는 직영이 3곳 이상일 때만 쓴다(헌장 9장 7). 배정 문장은 직영점이 1곳 이상일 때만 점장을 언급한다(프레임 9장).
+  has_direct: {fn: gte, args: [$direct_count, 3]}
+  has_any_direct: {fn: gte, args: [$direct_count, 1]}
+  pending_cells: {fn: grid_positions, args: [$total, [0.113, 0.371, 0.774]]}
+  done_count: {fn: minus, args: [$total, 3]}
+  row_b: {$if: $has_direct, $then: 'B{SITE}(직영)', $else: 'B{SITE}'}
+  row_b_action: {$if: $has_direct, $then: 물류 확인 후 점장 안내, $else: 물류 확인 후 점주 안내}
+  rows:
+    - {store: 'A{SITE}', reason: 사진 미등록, action: 사진 등록 요청}
+    - {store: '{row_b}', reason: 원재료 미입고 보고, action: '{row_b_action}'}
+    - {store: 'C{SITE}', reason: 기준과 다른 사진, action: 사진 다시 등록 요청}
+  rows_brief: {fn: pick, args: [$rows, [store, reason]]}
+  menu: {fn: coalesce, args: [$recent_menu, 신제품]}
+  count_split: {$if: $has_split, $then: '(직영 {direct_count|count}, 가맹 {franchise_count|count})', $else: ''}
+  footer: {$if: $is_fictional, $then: '가상 고객사 예시 · {sender.company}', $else: '{sender.company}'}
+
+ir:
+  schema: booklet-6p-ir/v0.1-draft
+  status: {$if: $is_fictional, $then: renderer_test_fictional, $else: sample_real_company}
+  structure: docs/customer-booklet-6p-structure-v0.1.md
+  master:
+    concept_charter: docs/master/concept-charter-v0.1.md
+    feature_ledger: docs/master/feature-ledger-v0.1.md
+    solution_cards: docs/master/solution-cards-cafe-restaurant-v0.1.md
+  company:
+    name: '{brand}'
+    is_fictional: '{=is_fictional}'
+    entity_role: '{=card.perspective}'
+    store_count: {$if: $site_total, $then: '{=site_total}', $else: null}
+    recent_menu: {$if: $recent_menu, $then: '{recent_menu}'}
+    facts: '{=facts}'
+    brand_design:
+      $if: $brand_colors
+      $then:
+        colors: '{=brand_colors}'
+        logo: null
+        note: 고객 브랜드 색은 제품 화면 밖 자료 층에만 사용한다. 로고 이미지는 사용자 승인 전에는 사용하지 않는다.
+  personalization:
+    - {$slot: brand, label: 브랜드명}
+    - {$slot: site_total, label: '{SITE} 수', value: '{site_total|count}'}
+    - {$if: $has_split, $then: {$slot: direct_count, label: 직영점 수, value: '{direct_count|count}'}}
+    - {$if: $has_split, $then: {$slot: franchise_count, label: 가맹점 수, value: '{franchise_count|count}'}}
+    - {$if: $site_total, $then: {$slot: count_basis, label: 기준 시점}}
+    - {$slot: new_product_posts, label: 올해 신제품 게시 수, value: '{new_product_posts}차례'}
+    - {$slot: recent_menu, label: 최근 신메뉴}
+  approved_values:
+    - {phrase: '{SITE} 3곳', source: system-design-v0.7 파일럿 규칙}
+    - {phrase: 8주, source: 'system-design-v0.7 파일럿 규칙(준비 2주, 운영 6주)'}
+    - {phrase: 2주, source: 'system-design-v0.7 파일럿 규칙(준비 2주)'}
+    - {phrase: 6주, source: 'system-design-v0.7 파일럿 규칙(운영 6주)'}
+    - {phrase: '무상 · 가맹점주 부담 없음', source: '사용자 승인 2026-09-25'}
+    - {phrase: 1건당, source: '해결책 카드 B3 확인할 결과(배포 1건당 SV 확인 연락 횟수)'}
+    - {phrase: 1회 배포, source: 'B3 카드 도입 후 흐름(기준 1회 배포), 기존 책자 6쪽 답변'}
+  sender: '{=sender}'
+  cards: {hero: '{=card.id}'}
+  features_used: '{=card.features_used}'
+  assets:
+    mascot:
+      id: R6
+      file: '{=assets.shared.R6}'
+      status: 브랜드 가이드 확정 전 시안
+    scenes:
+      b3_before: '{=assets.scenes.before}'
+      b3_after: '{=assets.scenes.after}'
+      generator: 'OpenAI 이미지 생성(Codex CLI, ChatGPT OAuth)'
+      review: 'Claude 1차 검토, 사용자 검토 필요'
+      b3_compare: '{=assets.scenes.compare}'
+      b3_compare_crops:
+        size: [1536, 1024]
+        left: [57, 141, 741, 857]
+        right: [796, 141, 1481, 857]
+        meaning: {left: 기준과 같은 외형(흰 크림층 있음), right: 크림층이 빠진 음료}
+    review:
+      - asset: b3_compare
+        depicts_customer_product: true
+        official_reference: research/sources/S2-newproduct.png
+        status: pending
+        note: 공식 사진은 옆면이 곧은 원통형 컵이고 손잡이가 보이지 않으며, 윗부분 흰 크림층 아래로 베이지색 층이 보인다. 생성 사진은 위가 넓은 흰 머그이고 손잡이가 있으며, 윗면만 흰 거품으로 보인다. 토핑은 두 사진 모두 없다
+        used_in: [2쪽 대화방 사진 3곳, 4쪽 1단계 기준 사진과 C매장 사진, 4쪽 3단계 썸네일]
+      - asset: b3_before
+        depicts_customer_product: false
+        status: claude_checked
+        note: 사람, 얼굴, 로고, 읽을 수 있는 글자 없음. 책상 위 인쇄 사진은 크림 위 크럼블을 올린 아이스 음료와 말차 음료이므로, 2쪽 공지에서 상품명을 삭제해 커피니 상품과 연결하지 않음
+      - asset: b3_after
+        depicts_customer_product: false
+        status: claude_checked
+        note: 노트북 화면의 그래프를 확인 표시 목록으로 다시 편집. 벽의 상승 그래프 게시물도 빈 종이로 바뀜. 1차 그림과 다른 영역은 노트북 화면과 오른쪽 게시판 2곳
+  chrome: {wordmark: 마이파이소, context: '{brand} 본사 제안', footer: '{footer}'}
+  pages:
+    - number: 1
+      role: promise
+      mascot: {slot: brand_lockup, asset: R6}
+      headline:
+        $if: $site_total
+        $then: ['{brand} 본사는 {SITE} {site_total|count} 가운데', '확인이 필요한 {SITE}에만 연락합니다.']
+        $else: ['{brand} 본사는', '확인이 필요한 {SITE}에만 연락합니다.']
+      emphasis: '확인이 필요한 {SITE}에만'
+      support: {$if: $site_total, $then: '{count_source} 기준 {count_basis} {SITE} {site_total|count}{count_split}'}
+      cta: 회신 메일로 화면 시연 일정을 알려 주세요.
+      visual:
+        kind: phone
+        example_label: '예시 화면 · 가상 데이터'
+        screen:
+          kind: overview
+          app_title: 오늘
+          org: '{brand} 본사'
+          card_title: 신제품 적용 현황
+          standard: '{menu} 기준'
+          total: '{=total}'
+          pending_cells: '{=pending_cells}'
+          done_label: 적용 확인
+          pending_label: 확인 필요
+          tabs: [오늘, 운영, '{SITE}', 설정]
+          rows: '{=rows_brief}'
+      descriptor: '프랜차이즈와 {pack.descriptor_noun|을/를} 위한 AI 운영 담당자'
+
+    - number: 2
+      role: pain
+      mascot: null
+      headline: [신제품을 출시할 때마다, '모든 {SITE}의 적용을 확인해야 합니다.']
+      emphasis: ''
+      observed:
+        $if: $new_product_posts
+        $then: {text: '{brand|은/는} 올해 신제품을 {new_product_posts}차례 소개했습니다.', evidence_ids: '{=slots.new_product_posts.fact_ids}'}
+        $else:
+          $if: $recent_menu
+          $then: {text: '{brand|은/는} 최근 {recent_menu|을/를} 소개했습니다.', evidence_ids: '{=slots.recent_menu.fact_ids}'}
+      visual:
+        kind: scene
+        scene: b3_before
+        example_label: '예시 장면 · 가상 상황'
+        screen:
+          kind: group_chat
+          title: '{SITE} 운영 공지'
+          notice: '[공지] 신제품 레시피와 POP 기준입니다. 적용 후 사진을 올려 주세요.'
+          messages:
+            - {from: 'D{SITE}', photo: left}
+            - {from: 'A{SITE}', text: 사진은 오후에 올리겠습니다.}
+            - {from: 'C{SITE}', photo: right}
+            - {from: 'F{SITE}', photo: left}
+      captions_title: 출시 주간에 반복될 수 있는 일
+      captions:
+        - {icon: photo_call, text: '{SITE} 방문 대신 사진 대조와 확인 전화'}
+        - {icon: customer, text: '손님 문의로 먼저 알게 되는 미적용 {SITE}'}
+        - {icon: calendar, text: '{SITE}마다 달라지는 적용 시점'}
+
+    - number: 3
+      role: after
+      mascot: {slot: guide, asset: R6}
+      headline: ['확인이 필요한 {SITE}만', 먼저 표시됩니다.]
+      emphasis: '확인이 필요한 {SITE}만'
+      guide:
+        name: '파이소 · 마이파이소의 오늘 브리핑 기능'
+        text: '파이소가 사진 미등록 {SITE|과/와} 기준과 다른 사진을 먼저 표시하고, 표시된 {SITE}의 적용 여부는 SV가 판단합니다.'
+      visual:
+        kind: scene_with_phone
+        scene: b3_after
+        scene_label: 예시 장면
+        example_label: '예시 화면 · 가상 데이터'
+        screen:
+          kind: status
+          title: 신제품 적용 현황
+          standard: '{menu} 기준'
+          stats:
+            - {label: 수신 확인, value: '{total}/{total}'}
+            - {label: 적용 확인, value: '{done_count}'}
+            - {label: 확인 필요, value: '3', tone: wait}
+          list_title: 확인 필요 3곳
+          rows: '{=rows_brief}'
+          progress: {label: 적용 진행, done: '{=done_count}', total: '{=total}', due: 적용일까지 2일}
+          action: 확인 요청 3건 검토
+      callouts:
+        - {n: 1, target: stats, text: '{SITE|이/가} 사진이나 체크리스트로 기록한 적용 현황'}
+        - {n: 2, target: list, text: '사진 미등록, 기준과 다른 사진, {SITE|이/가} 보낸 사유'}
+        - {n: 3, target: progress, text: '적용일 전 {SITE}별 진행 확인'}
+
+    - number: 4
+      role: method
+      mascot: {slot: step_actor, asset: R6}
+      headline: ['파이소가 알리고, 본사가 승인하고,', '{SITE|이/가} 처리합니다.']
+      emphasis: ''
+      example_label: '예시 화면 · 가상 데이터'
+      steps:
+        - n: 1
+          actor: 파이소
+          actor_kind: mascot
+          caption: '사진 미등록, 기준과 다른 사진 표시'
+          screen: {kind: compare, title: 오늘 브리핑, time: '오늘 14:00', headline: 신제품 적용 확인 필요 3곳, left_label: 기준 사진, right_label: 'C{SITE} 사진', badge: 기준과 다름}
+          actor_sub: 오늘 브리핑
+        - n: 2
+          actor: 본사
+          actor_kind: hq
+          caption: {$if: $has_any_direct, $then: SV가 검토하고 점주·점장에게 요청, $else: SV가 검토하고 점주에게 요청}
+          screen: {kind: approval, title: '{SITE} 연락 3건', badge: 승인 대기, sub: '파이소 제안 · SV 검토', stores: '{=rows}', buttons: [보류, 승인]}
+        - n: 3
+          actor: '{SITE}'
+          actor_kind: store
+          caption: '요청받은 {SITE|이/가} 사진 등록이나 사유 보고'
+          screen: {kind: staff_task, title: 확인 요청, task: '{menu} 적용 사진 다시 등록', meta: '점주 배정 · 사진 1장', badge: 완료}
+      support: {$if: $has_any_direct, $then: '가맹점은 점주가, 직영점은 점장이 직원에게 배정합니다.', $else: 가맹점 직원에게는 점주가 배정합니다.}
+      context: '먼저 본사가 기준을 1회 배포하면, {SITE|은/는} 오늘 할 일로 사진을 등록합니다.'
+
+    - number: 5
+      role: reassure
+      mascot: {slot: app_tile, asset: R6}
+      headline: [단체 대화방 같은 기존 공지 방식은, 그대로 유지하고 시작합니다.]
+      emphasis: 그대로 유지하고
+      coexist:
+        - {kind: chat, title: 기존 공지 방식, text: '모든 {SITE}에 그대로 사용'}
+        - {kind: app, title: 마이파이소, text: '파일럿 {SITE} 3곳에 기준 배포, 적용 사진은 마이파이소에만 등록'}
+      qa:
+        - {q: '{SITE} 직원이 앱을 설치합니까?', a: {$if: $has_any_direct, $then: '설치하지 않습니다. 점주나 점장이 보낸 초대 링크로 브라우저에서 시작합니다.', $else: '설치하지 않습니다. 점주가 보낸 초대 링크로 브라우저에서 시작합니다.'}}
+        - {q: '레시피 자료는 어떻게 보관합니까?', a: '보관 위치와 삭제 절차는 파일럿 합의서에 적고, 파일럿을 중단하거나 종료하면 기록을 파일로 돌려 드립니다.'}
+      qa_title: 도입 전에 확인할 질문
+      answer_mark: A
+
+    - number: 6
+      role: start
+      mascot: {slot: signoff, asset: R6}
+      headline: ['{SITE} 3곳에서 8주 동안', 효과를 먼저 확인합니다.]
+      emphasis: ''
+      timeline:
+        - {name: 준비, duration: 2주, weeks: 2}
+        - {name: 운영, duration: 6주, weeks: 6}
+      conditions:
+        - '무상 · 가맹점주 부담 없음'
+        - '본사와 협의해 파일럿 {SITE} 3곳 선정'
+        - '파일럿 {SITE}에 신제품과 주간 공지 배포'
+      metrics_title: 직전 출시와 비교할 기록 3가지
+      metrics:
+        - {icon: calendar_check, text: 적용일 전 적용 완료율}
+        - {icon: phone, text: 배포 1건당 SV 확인 연락 횟수}
+        - {icon: search, text: 손님 문의보다 먼저 발견한 미적용 비율}
+      cta: 회신 메일로 화면 시연 일정을 알려 주세요.
+      qr: {label: 가상 체험, placeholder: '[QR 코드 자리]'}
+      link: {label: 기능 설명 자료, placeholder: '[기능 설명 링크]'}
+      footer: '{footer} · {sender.contact}'

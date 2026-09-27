@@ -1,0 +1,115 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "note": "교육 EB1 시안 대상 업체. 사실은 모두 공개 자료이며, 확인일은 2026-09-27이다. 조사 원본은 candidates.md 3.3장, Claude 재확인 기록은 run-log.md 6장.",
+  "is_fictional": false,
+  "values": {
+    "brand": {
+      "value": "외대HS어학원",
+      "fact_ids": [
+        "F1",
+        "H4"
+      ]
+    },
+    "legal_name": {
+      "value": "(주)외대어학연구소",
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "site": {
+      "value": "브랜치",
+      "fact_ids": [
+        "H4"
+      ]
+    },
+    "site_total": {
+      "value": 47,
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "direct_count": {
+      "value": 1,
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "franchise_count": {
+      "value": 46,
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "count_basis": {
+      "value": "2025년 말",
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "count_source": {
+      "value": "정보공개서",
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "observed_notice": {
+      "value": "2026년 4월 4.0 커리큘럼",
+      "text": "외대HS어학원은 2026년 4월 4.0 커리큘럼 출시와 교재를 안내했습니다.",
+      "fact_ids": [
+        "H5"
+      ]
+    },
+    "course_name": {
+      "value": "4.0 커리큘럼",
+      "fact_ids": [
+        "H5"
+      ]
+    }
+  },
+  "brand_design": {
+    "colors": [
+      {
+        "hex": "#002d56",
+        "role": "primary",
+        "fact_ids": [
+          "B1"
+        ],
+        "where": "로고(logo.svg), '브랜치 바로가기' 버튼, 과정 소개 영역 배경"
+      },
+      {
+        "hex": "#b1872e",
+        "role": "secondary",
+        "fact_ids": [
+          "B1"
+        ],
+        "where": "첫 화면 강조 글자"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "F1",
+      "text": "공정위 가맹사업거래 정보공개서(등록번호 20211833, 가맹본부 (주)외대어학연구소, 영업표지 외대HS어학원)의 가맹점 및 직영점 현황: 2025년 말 전체 47곳(가맹 46곳, 직영 1곳), 2024년 말 37곳, 2023년 말 24곳. 최종등록일 2026.09.22(조사 에이전트 기록), 2025년 말 수치는 Claude가 상세 화면에서 재확인",
+      "source_url": "https://franchise.ftc.go.kr/mnu/00013/program/userRqst/list.do?column=firRegNo&searchKeyword=20211833",
+      "checked": "2026-09-27"
+    },
+    {
+      "id": "H4",
+      "text": "외대HS어학원 공식 홈페이지는 분원을 '브랜치'로 부른다(첫 화면 '브랜치 바로가기' 버튼, '브랜치 찾아보기' 메뉴)",
+      "source_url": "https://hafstory.com/",
+      "checked": "2026-09-27"
+    },
+    {
+      "id": "H5",
+      "text": "외대HS어학원 공식 블로그 '외대HS어학원 신규 커리큘럼 변경 안내_교재안내'(2026. 4. 29.): '외대HS어학원 4.0 커리큘럼 출시 안내', '2026년 - 외대HS어학원 4.0 런칭'",
+      "source_url": "https://blog.naver.com/hufs_ac/224269272506",
+      "checked": "2026-09-27"
+    },
+    {
+      "id": "B1",
+      "text": "외대HS어학원 공식 홈페이지의 로고(logo.svg)와 '브랜치 바로가기' 버튼에 쓰인 남색 #002d56, 첫 화면 강조 글자에 쓰인 금색 #b1872e(계산된 스타일과 로고 파일에서 추출, scripts/brand-colors.mjs, research/brand/hufshs-colors.json)",
+      "source_url": "https://hafstory.com/",
+      "checked": "2026-09-27"
+    }
+  ]
+}

@@ -1,0 +1,569 @@
+{
+  "schema": "booklet-6p-ir/v0.1-draft",
+  "status": "sample_real_company",
+  "structure": "docs/customer-booklet-6p-structure-v0.1.md",
+  "master": {
+    "concept_charter": "docs/master/concept-charter-v0.1.md",
+    "feature_ledger": "docs/master/feature-ledger-v0.1.md",
+    "solution_cards": "docs/master/solution-cards-cafe-restaurant-v0.1.md"
+  },
+  "company": {
+    "name": "커피니",
+    "is_fictional": false,
+    "entity_role": "franchise_headquarters",
+    "store_count": 62,
+    "recent_menu": "공주 바밤 라떼",
+    "facts": [
+      {
+        "id": "F2",
+        "text": "정보공개서 2025년 말 기준 매장 62곳(가맹 38곳, 직영 24곳)"
+      },
+      {
+        "id": "F8",
+        "text": "공식 사이트 신메뉴: 공주 바밤 라떼"
+      },
+      {
+        "id": "D3",
+        "text": "2026년 신제품 게시 5건"
+      }
+    ]
+  },
+  "personalization": [
+    {
+      "slot": "브랜드명",
+      "value": "커피니",
+      "evidence_ids": [
+        "F2"
+      ]
+    },
+    {
+      "slot": "매장 수",
+      "value": "62곳",
+      "evidence_ids": [
+        "F2"
+      ]
+    },
+    {
+      "slot": "직영점 수",
+      "value": "24곳",
+      "evidence_ids": [
+        "F2"
+      ]
+    },
+    {
+      "slot": "가맹점 수",
+      "value": "38곳",
+      "evidence_ids": [
+        "F2"
+      ]
+    },
+    {
+      "slot": "기준 시점",
+      "value": "2025년 말",
+      "evidence_ids": [
+        "F2"
+      ]
+    },
+    {
+      "slot": "올해 신제품 게시 수",
+      "value": "5차례",
+      "evidence_ids": [
+        "D3"
+      ]
+    },
+    {
+      "slot": "최근 신메뉴",
+      "value": "공주 바밤 라떼",
+      "evidence_ids": [
+        "F8"
+      ]
+    }
+  ],
+  "approved_values": [
+    {
+      "phrase": "매장 3곳",
+      "source": "system-design-v0.7 파일럿 규칙"
+    },
+    {
+      "phrase": "8주",
+      "source": "system-design-v0.7 파일럿 규칙(준비 2주, 운영 6주)"
+    },
+    {
+      "phrase": "2주",
+      "source": "system-design-v0.7 파일럿 규칙(준비 2주)"
+    },
+    {
+      "phrase": "6주",
+      "source": "system-design-v0.7 파일럿 규칙(운영 6주)"
+    },
+    {
+      "phrase": "무상 · 가맹점주 부담 없음",
+      "source": "사용자 승인 2026-09-25"
+    },
+    {
+      "phrase": "1건당",
+      "source": "해결책 카드 B3 확인할 결과(배포 1건당 SV 확인 연락 횟수)"
+    },
+    {
+      "phrase": "1회 배포",
+      "source": "B3 카드 도입 후 흐름(기준 1회 배포), 기존 책자 6쪽 답변"
+    }
+  ],
+  "sender": {
+    "company": "[발신 회사명]",
+    "product": "마이파이소",
+    "product_en": "MyPAISO",
+    "tagline": "MY PIE, MY BUSINESS",
+    "contact": "[담당자 이름] · [연락처]"
+  },
+  "cards": {
+    "hero": "B3"
+  },
+  "features_used": [
+    "F01",
+    "HQ",
+    "F02",
+    "N08",
+    "N09",
+    "APR",
+    "ONB",
+    "SUP"
+  ],
+  "assets": {
+    "mascot": {
+      "id": "R6",
+      "file": "runtime/content-ideation-storemanager/archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png",
+      "status": "브랜드 가이드 확정 전 시안"
+    },
+    "scenes": {
+      "b3_before": "runtime/pipeline-test-v0.7/coffeenie/booklet-6p/scenes/b3-before.png",
+      "b3_after": "runtime/pipeline-test-v0.7/coffeenie/booklet-6p/scenes/b3-after.png",
+      "generator": "OpenAI 이미지 생성(Codex CLI, ChatGPT OAuth)",
+      "review": "Claude 1차 검토, 사용자 검토 필요",
+      "b3_compare": "runtime/pipeline-test-v0.7/coffeenie/booklet-6p/scenes/b3-compare.png",
+      "b3_compare_crops": {
+        "size": [
+          1536,
+          1024
+        ],
+        "left": [
+          57,
+          141,
+          741,
+          857
+        ],
+        "right": [
+          796,
+          141,
+          1481,
+          857
+        ],
+        "meaning": {
+          "left": "기준과 같은 외형(흰 크림층 있음)",
+          "right": "크림층이 빠진 음료"
+        }
+      }
+    },
+    "review": [
+      {
+        "asset": "b3_compare",
+        "depicts_customer_product": true,
+        "official_reference": "research/sources/S2-newproduct.png",
+        "status": "pending",
+        "note": "공식 사진은 옆면이 곧은 원통형 컵이고 손잡이가 보이지 않으며, 윗부분 흰 크림층 아래로 베이지색 층이 보인다. 생성 사진은 위가 넓은 흰 머그이고 손잡이가 있으며, 윗면만 흰 거품으로 보인다. 토핑은 두 사진 모두 없다",
+        "used_in": [
+          "2쪽 대화방 사진 3곳",
+          "4쪽 1단계 기준 사진과 C매장 사진",
+          "4쪽 3단계 썸네일"
+        ]
+      },
+      {
+        "asset": "b3_before",
+        "depicts_customer_product": false,
+        "status": "claude_checked",
+        "note": "사람, 얼굴, 로고, 읽을 수 있는 글자 없음. 책상 위 인쇄 사진은 크림 위 크럼블을 올린 아이스 음료와 말차 음료이므로, 2쪽 공지에서 상품명을 삭제해 커피니 상품과 연결하지 않음"
+      },
+      {
+        "asset": "b3_after",
+        "depicts_customer_product": false,
+        "status": "claude_checked",
+        "note": "노트북 화면의 그래프를 확인 표시 목록으로 다시 편집. 벽의 상승 그래프 게시물도 빈 종이로 바뀜. 1차 그림과 다른 영역은 노트북 화면과 오른쪽 게시판 2곳"
+      }
+    ]
+  },
+  "chrome": {
+    "wordmark": "마이파이소",
+    "context": "커피니 본사 제안",
+    "footer": "[발신 회사명]"
+  },
+  "pages": [
+    {
+      "number": 1,
+      "role": "promise",
+      "mascot": {
+        "slot": "brand_lockup",
+        "asset": "R6"
+      },
+      "headline": [
+        "커피니 본사는 매장 62곳 가운데",
+        "확인이 필요한 매장에만 연락합니다."
+      ],
+      "emphasis": "확인이 필요한 매장에만",
+      "support": "정보공개서 기준 2025년 말 매장 62곳(직영 24곳, 가맹 38곳)",
+      "cta": "회신 메일로 화면 시연 일정을 알려 주세요.",
+      "visual": {
+        "kind": "phone",
+        "example_label": "예시 화면 · 가상 데이터",
+        "screen": {
+          "kind": "overview",
+          "app_title": "오늘",
+          "org": "커피니 본사",
+          "card_title": "신제품 적용 현황",
+          "standard": "공주 바밤 라떼 기준",
+          "total": 62,
+          "pending_cells": [
+            7,
+            23,
+            48
+          ],
+          "done_label": "적용 확인",
+          "pending_label": "확인 필요",
+          "tabs": [
+            "오늘",
+            "운영",
+            "매장",
+            "설정"
+          ],
+          "rows": [
+            {
+              "store": "A매장",
+              "reason": "사진 미등록"
+            },
+            {
+              "store": "B매장(직영)",
+              "reason": "원재료 미입고 보고"
+            },
+            {
+              "store": "C매장",
+              "reason": "기준과 다른 사진"
+            }
+          ]
+        }
+      },
+      "descriptor": "프랜차이즈와 매장을 위한 AI 운영 담당자"
+    },
+    {
+      "number": 2,
+      "role": "pain",
+      "mascot": null,
+      "headline": [
+        "신제품을 출시할 때마다",
+        "모든 매장의 적용을 확인해야 합니다."
+      ],
+      "emphasis": "",
+      "observed": {
+        "text": "커피니는 올해 신제품을 5차례 소개했습니다.",
+        "evidence_ids": [
+          "D3"
+        ]
+      },
+      "visual": {
+        "kind": "scene",
+        "scene": "b3_before",
+        "example_label": "예시 장면 · 가상 상황",
+        "screen": {
+          "kind": "group_chat",
+          "title": "매장 운영 공지",
+          "notice": "[공지] 신제품 레시피와 POP 기준입니다. 적용 후 사진을 올려 주세요.",
+          "messages": [
+            {
+              "from": "D매장",
+              "photo": "left"
+            },
+            {
+              "from": "A매장",
+              "text": "사진은 오후에 올리겠습니다."
+            },
+            {
+              "from": "C매장",
+              "photo": "right"
+            },
+            {
+              "from": "F매장",
+              "photo": "left"
+            }
+          ]
+        }
+      },
+      "captions_title": "출시 주간에 반복될 수 있는 일",
+      "captions": [
+        {
+          "icon": "photo_call",
+          "text": "매장 방문 대신 사진 대조와 확인 전화"
+        },
+        {
+          "icon": "customer",
+          "text": "손님 문의로 먼저 알게 되는 미적용 매장"
+        },
+        {
+          "icon": "calendar",
+          "text": "매장마다 달라지는 적용 시점"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "role": "after",
+      "mascot": {
+        "slot": "guide",
+        "asset": "R6"
+      },
+      "headline": [
+        "확인이 필요한 매장만",
+        "먼저 표시됩니다."
+      ],
+      "emphasis": "확인이 필요한 매장만",
+      "guide": {
+        "name": "파이소 · 마이파이소의 오늘 브리핑 기능",
+        "text": "파이소가 사진 미등록 매장과 기준과 다른 사진을 먼저 표시하고, 표시된 매장의 적용 여부는 SV가 판단합니다."
+      },
+      "visual": {
+        "kind": "scene_with_phone",
+        "scene": "b3_after",
+        "scene_label": "예시 장면",
+        "example_label": "예시 화면 · 가상 데이터",
+        "screen": {
+          "kind": "status",
+          "title": "신제품 적용 현황",
+          "standard": "공주 바밤 라떼 기준",
+          "stats": [
+            {
+              "label": "수신 확인",
+              "value": "62/62"
+            },
+            {
+              "label": "적용 확인",
+              "value": "59"
+            },
+            {
+              "label": "확인 필요",
+              "value": "3",
+              "tone": "wait"
+            }
+          ],
+          "list_title": "확인 필요 3곳",
+          "rows": [
+            {
+              "store": "A매장",
+              "reason": "사진 미등록"
+            },
+            {
+              "store": "B매장(직영)",
+              "reason": "원재료 미입고 보고"
+            },
+            {
+              "store": "C매장",
+              "reason": "기준과 다른 사진"
+            }
+          ],
+          "progress": {
+            "label": "적용 진행",
+            "done": 59,
+            "total": 62,
+            "due": "적용일까지 2일"
+          },
+          "action": "확인 요청 3건 검토"
+        }
+      },
+      "callouts": [
+        {
+          "n": 1,
+          "target": "stats",
+          "text": "매장이 사진이나 체크리스트로 기록한 적용 현황"
+        },
+        {
+          "n": 2,
+          "target": "list",
+          "text": "사진 미등록, 기준과 다른 사진, 매장이 보낸 사유"
+        },
+        {
+          "n": 3,
+          "target": "progress",
+          "text": "적용일 전 매장별 진행 확인"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "role": "method",
+      "mascot": {
+        "slot": "step_actor",
+        "asset": "R6"
+      },
+      "headline": [
+        "파이소가 알리고, 본사가 승인하고,",
+        "매장이 처리합니다."
+      ],
+      "emphasis": "",
+      "example_label": "예시 화면 · 가상 데이터",
+      "steps": [
+        {
+          "n": 1,
+          "actor": "파이소",
+          "actor_kind": "mascot",
+          "caption": "사진 미등록, 기준과 다른 사진 표시",
+          "screen": {
+            "kind": "compare",
+            "title": "오늘 브리핑",
+            "time": "오늘 14:00",
+            "headline": "신제품 적용 확인 필요 3곳",
+            "left_label": "기준 사진",
+            "right_label": "C매장 사진",
+            "badge": "기준과 다름"
+          },
+          "actor_sub": "오늘 브리핑"
+        },
+        {
+          "n": 2,
+          "actor": "본사",
+          "actor_kind": "hq",
+          "caption": "SV가 검토하고 점주·점장에게 요청",
+          "screen": {
+            "kind": "approval",
+            "title": "매장 연락 3건",
+            "badge": "승인 대기",
+            "sub": "파이소 제안 · SV 검토",
+            "stores": [
+              {
+                "store": "A매장",
+                "reason": "사진 미등록",
+                "action": "사진 등록 요청"
+              },
+              {
+                "store": "B매장(직영)",
+                "reason": "원재료 미입고 보고",
+                "action": "물류 확인 후 점장 안내"
+              },
+              {
+                "store": "C매장",
+                "reason": "기준과 다른 사진",
+                "action": "사진 다시 등록 요청"
+              }
+            ],
+            "buttons": [
+              "보류",
+              "승인"
+            ]
+          }
+        },
+        {
+          "n": 3,
+          "actor": "매장",
+          "actor_kind": "store",
+          "caption": "요청받은 매장이 사진 등록이나 사유 보고",
+          "screen": {
+            "kind": "staff_task",
+            "title": "확인 요청",
+            "task": "공주 바밤 라떼 적용 사진 다시 등록",
+            "meta": "점주 배정 · 사진 1장",
+            "badge": "완료"
+          }
+        }
+      ],
+      "support": "가맹점은 점주가, 직영점은 점장이 직원에게 배정합니다.",
+      "context": "먼저 본사가 기준을 1회 배포하면, 매장은 오늘 할 일로 사진을 등록합니다."
+    },
+    {
+      "number": 5,
+      "role": "reassure",
+      "mascot": {
+        "slot": "app_tile",
+        "asset": "R6"
+      },
+      "headline": [
+        "단체 대화방 같은 기존 공지 방식은",
+        "그대로 유지하고 시작합니다."
+      ],
+      "emphasis": "그대로 유지하고",
+      "coexist": [
+        {
+          "kind": "chat",
+          "title": "기존 공지 방식",
+          "text": "모든 매장에 그대로 사용"
+        },
+        {
+          "kind": "app",
+          "title": "마이파이소",
+          "text": "파일럿 매장 3곳에 기준 배포, 적용 사진은 마이파이소에만 등록"
+        }
+      ],
+      "qa": [
+        {
+          "q": "매장 직원이 앱을 설치합니까?",
+          "a": "설치하지 않습니다. 점주나 점장이 보낸 초대 링크로 브라우저에서 시작합니다."
+        },
+        {
+          "q": "레시피 자료는 어떻게 보관합니까?",
+          "a": "보관 위치와 삭제 절차는 파일럿 합의서에 적고, 파일럿을 중단하거나 종료하면 기록을 파일로 돌려 드립니다."
+        }
+      ],
+      "qa_title": "도입 전에 확인할 질문",
+      "answer_mark": "A"
+    },
+    {
+      "number": 6,
+      "role": "start",
+      "mascot": {
+        "slot": "signoff",
+        "asset": "R6"
+      },
+      "headline": [
+        "매장 3곳에서 8주 동안",
+        "효과를 먼저 확인합니다."
+      ],
+      "emphasis": "",
+      "timeline": [
+        {
+          "name": "준비",
+          "duration": "2주",
+          "weeks": 2
+        },
+        {
+          "name": "운영",
+          "duration": "6주",
+          "weeks": 6
+        }
+      ],
+      "conditions": [
+        "무상 · 가맹점주 부담 없음",
+        "본사와 협의해 파일럿 매장 3곳 선정",
+        "파일럿 매장에 신제품과 주간 공지 배포"
+      ],
+      "metrics_title": "직전 출시와 비교할 기록 3가지",
+      "metrics": [
+        {
+          "icon": "calendar_check",
+          "text": "적용일 전 적용 완료율"
+        },
+        {
+          "icon": "phone",
+          "text": "배포 1건당 SV 확인 연락 횟수"
+        },
+        {
+          "icon": "search",
+          "text": "손님 문의보다 먼저 발견한 미적용 비율"
+        }
+      ],
+      "cta": "회신 메일로 화면 시연 일정을 알려 주세요.",
+      "qr": {
+        "label": "가상 체험",
+        "placeholder": "[QR 코드 자리]"
+      },
+      "link": {
+        "label": "기능 설명 자료",
+        "placeholder": "[기능 설명 링크]"
+      },
+      "footer": "[발신 회사명] · [담당자 이름] · [연락처]"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "brand": {
+    "hex": "#F5C400",
+    "role": "primary",
+    "evidence_ids": [
+      "T3"
+    ],
+    "where": "시험용 가상 값"
+  },
+  "tokens": {
+    "client": "#f5c400",
+    "mode": "band",
+    "ink": "#1a1d21",
+    "bg": "#fef9e6",
+    "contrast": 1.64,
+    "client2": "#f5c400"
+  },
+  "derivation": {
+    "client": "주 색",
+    "client2": "주 색(보조 색 없음)",
+    "ink": "기본 글자색 #1a1d21(주 색의 흰 바탕 대비가 3 미만이므로 제목 강조는 색 띠로 표시)",
+    "bg": "주 색 10%와 흰색 90%를 섞은 파생 색"
+  }
+}
