@@ -29,7 +29,7 @@ async function setup(t) {
   });
   const runId = 'run-0123456789abcdef01234567';
   await fs.mkdir(path.join(dataDir, 'booklet-runs', runId), { recursive: true });
-  await fs.writeFile(path.join(dataDir, 'booklet-runs', runId, 'run.json'), '{"check":{"ok":true}}');
+  await fs.writeFile(path.join(dataDir, 'booklet-runs', runId, 'run.json'), JSON.stringify({ draft_id: draft.draft_id, draft_version: draft.version, card: { id: 'EB1', industry_id: 'education', status: 'draft' }, check: { ok: true } }));
   return { root, dataDir, drafts, draft, warning, runId, packDir };
 }
 
@@ -60,4 +60,16 @@ test('operator approval writes an approved version and retains the preview basis
 test('a changed draft version cannot be approved', async t => {
   const ctx = await setup(t);
   await assert.rejects(approvePackDraft({ root: ctx.root, dataDir: ctx.dataDir, draftId: ctx.draft.draft_id, expectedVersion: 2, approvalNote: '검토', confirmScenes: true }), { code: 'DRAFT_VERSION_CONFLICT' });
+});
+
+test('a passing preview from another draft or version cannot authorize approval', async t => {
+  const ctx = await setup(t);
+  const runFile = path.join(ctx.dataDir, 'booklet-runs', ctx.runId, 'run.json');
+  const valid = JSON.parse(await fs.readFile(runFile, 'utf8'));
+  const args = { root: ctx.root, dataDir: ctx.dataDir, draftId: ctx.draft.draft_id, expectedVersion: 1, approvalNote: '교육 카드 검토', reviewedWarnings: [{ path: ctx.warning.path, text: ctx.warning.text, other_card: ctx.warning.other_card, reason: '검토함' }], confirmScenes: true, previewRunIds: [ctx.runId] };
+  for (const change of [{ draft_id: 'draft-other' }, { draft_version: 2 }, { card: { ...valid.card, id: 'CR1' } }]) {
+    await fs.writeFile(runFile, JSON.stringify({ ...valid, ...change }));
+    await assert.rejects(approvePackDraft(args), { code: 'PACK_PREVIEW_REQUIRED' });
+    await assert.rejects(fs.stat(path.join(ctx.packDir, 'approvals', 'EB1-v2.json')), { code: 'ENOENT' });
+  }
 });

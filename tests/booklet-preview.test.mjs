@@ -138,6 +138,17 @@ test('previewBooklet composes, renders and checks a profile, and a second call w
   await assert.rejects(getRun({ run_id: 'run-000000000000000000000000' }, { runs }), { code: 'RUN_NOT_FOUND' });
 });
 
+test('draft previews bind the run ID and record to the exact draft version', async () => {
+  const runs = memoryRuns();
+  const renderer = referenceRenderer('EB1-hufshs');
+  const profile = await readJson('fixtures/booklet/profiles/hufshs.json');
+  const first = await previewBooklet({ card_id: 'EB1', profile, draft_id: 'draft-example', draft_version: 4 }, ports({ runs, renderer }));
+  const second = await previewBooklet({ card_id: 'EB1', profile, draft_id: 'draft-example', draft_version: 5 }, ports({ runs, renderer }));
+  assert.deepEqual([first.draft_id, first.draft_version], ['draft-example', 4]);
+  assert.notEqual(first.run_id, second.run_id);
+  assert.equal(second.draft_version, 5);
+});
+
 test('previewBooklet needs the shared mascot path and stamps the run with the current time by default', async () => {
   const renderer = referenceRenderer('EB1-hufshs');
   const profile = await readJson('fixtures/booklet/profiles/hufshs.json');

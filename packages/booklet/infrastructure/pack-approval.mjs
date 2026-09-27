@@ -57,7 +57,7 @@ export async function approvePackDraft({ root, dataDir, draftId, expectedVersion
   const unresolved = (draft.validation.warnings ?? []).filter(warning => !reviewedWarnings.some(item => item.path === warning.path && item.text === warning.text && item.other_card === warning.other_card && typeof item.reason === 'string' && item.reason.trim()));
   if (unresolved.length) fail('PACK_REVIEW_REQUIRED', `${unresolved.length} cross-industry warnings need an operator reason`);
   if (!confirmScenes) fail('PACK_SCENE_REVIEW_REQUIRED', 'The operator must confirm the scene images');
-  if (!Array.isArray(previewRunIds) || !previewRunIds.length || !previewRunIds.every(id => RUN_ID.test(id))) fail('PACK_PREVIEW_REQUIRED', 'At least one passing preview run is required');
+  if (!Array.isArray(previewRunIds) || !previewRunIds.length || !previewRunIds.every(id => RUN_ID.test(id)) || new Set(previewRunIds).size !== previewRunIds.length) fail('PACK_PREVIEW_REQUIRED', 'Distinct passing preview runs are required');
 
   const industry = draft.pack?.industry_id, cardId = draft.card?.id;
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(industry ?? '') || !/^[A-Z][A-Z0-9]{1,15}$/.test(cardId ?? '') || draft.card.industry_id !== industry) fail('PACK_ID_INVALID', 'Draft pack and card IDs are invalid');
@@ -70,6 +70,15 @@ export async function approvePackDraft({ root, dataDir, draftId, expectedVersion
   if (await exists(approvalFile)) fail('PACK_VERSION_CONFLICT', 'This approval version already exists');
   const sceneKeys = Object.keys(draft.card.scenes ?? {});
   if (sceneKeys.length !== 3) fail('PACK_SCENE_MISSING', 'A six-page card needs three scene images');
+  const previews = [];
+  for (const runId of previewRunIds) {
+    const run = path.join(data, 'booklet-runs', runId);
+    const real = await fs.realpath(run).catch(() => null);
+    if (!real || !inside(path.join(data, 'booklet-runs'), real)) fail('PACK_PREVIEW_REQUIRED', `Preview ${runId} is unavailable`);
+    const record = JSON.parse(await fs.readFile(path.join(real, 'run.json'), 'utf8'));
+    if (record.check?.ok !== true || record.draft_id !== draftId || record.draft_version !== expectedVersion || record.card?.id !== cardId || record.card?.industry_id !== industry || record.card?.status !== 'draft') fail('PACK_PREVIEW_REQUIRED', `Preview ${runId} does not certify this draft version`);
+    previews.push({ runId, real });
+  }
   const draftFolder = await fs.realpath(drafts.folder(draftId));
   const card = { ...draft.card, status: 'approved', version, approval_note: approvalNote, reviewed_phrases: reviewedWarnings.map(({ path: where, text, other_card, reason }) => ({ where, text, other_card, reason, reviewed_by: 'operator' })), scenes: { ...draft.card.scenes } };
   const sceneRecords = [];
@@ -90,12 +99,7 @@ export async function approvePackDraft({ root, dataDir, draftId, expectedVersion
 
   const archive = path.join(data, 'pack-approvals', industry, cardId, `v${version}`);
   await fs.mkdir(archive, { recursive: true });
-  for (const runId of previewRunIds) {
-    const run = path.join(data, 'booklet-runs', runId);
-    const real = await fs.realpath(run).catch(() => null);
-    if (!real || !inside(path.join(data, 'booklet-runs'), real)) fail('PACK_PREVIEW_REQUIRED', `Preview ${runId} is unavailable`);
-    const record = JSON.parse(await fs.readFile(path.join(real, 'run.json'), 'utf8'));
-    if (record.check?.ok !== true) fail('PACK_PREVIEW_REQUIRED', `Preview ${runId} has deterministic check errors`);
+  for (const { runId, real } of previews) {
     await fs.cp(real, path.join(archive, runId), { recursive: true, errorOnExist: true, force: false });
   }
 

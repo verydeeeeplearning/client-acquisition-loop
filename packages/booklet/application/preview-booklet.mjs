@@ -9,13 +9,14 @@ export const RUN_SCHEMA = 'cal-booklet-run/v0.1';
 // clock() -> Date. assets.shared names the shared files (the mascot) and sender the configured sender.
 // The run ID covers everything that decides the stored result, so the same input returns the stored run without rendering
 // again, while a changed card state, profile, image file, code or feature ledger gives a new run.
-export async function previewBooklet({ card_id, profile }, { packs, renderer, featureLedger, runs, hash, codeVersion, clock = () => new Date(), assets = {}, sender = {} }) {
+export async function previewBooklet({ card_id, profile, draft_id, draft_version }, { packs, renderer, featureLedger, runs, hash, codeVersion, clock = () => new Date(), assets = {}, sender = {} }) {
   const { pack, card, assets: cardAssets } = await packs.loadCard(card_id);
   const { ir, fallbacks, unused } = composeBooklet({ pack, card, profile, assets: { ...cardAssets, shared: assets.shared ?? {} }, sender });
   const input = {
     schema: RUN_SCHEMA,
     code: await codeVersion(),
     card: { id: card.id, version: card.version, status: card.status },
+    ...(draft_id ? { draft: { id: draft_id, version: draft_version } } : {}),
     ledger: await featureLedger.ids(ir.master.feature_ledger),
     files: await renderer.fingerprint(ir),
     profile,
@@ -33,6 +34,7 @@ export async function previewBooklet({ card_id, profile }, { packs, renderer, fe
     record = {
       schema: RUN_SCHEMA,
       run_id: runId,
+      ...(draft_id ? { draft_id, draft_version } : {}),
       created_at: new Date(clock()).toISOString(),
       card: { id: card.id, industry_id: card.industry_id, version: card.version, status: card.status },
       customer: { name: ir.company?.name ?? null, is_fictional: profile.is_fictional },

@@ -84,7 +84,7 @@ export function createBookletService({ root = REPOSITORY_ROOT, dataDir, env = {}
       if (draft.validation?.errors?.some(error => error.code === 'CARD_SCENE_PATH')) throw new BookletError('CARD_SCENE_PATH', 'Draft scene paths are unsafe');
       if (draft.card.id !== input.card_id) throw new BookletError('DRAFT_CARD_MISMATCH', 'The draft and card ID differ');
       const scenes = { ...(draft.assets?.scenes ?? {}), ...Object.fromEntries(Object.entries(draft.scenes ?? {}).map(([key, scene]) => [key, scene.path])) };
-      return previewBooklet(input, { ...ports, packs: { loadCard: async () => ({ pack: draft.pack, card: draft.card, assets: { scenes } }) } });
+      return previewBooklet({ ...input, draft_version: draft.version }, { ...ports, packs: { loadCard: async () => ({ pack: draft.pack, card: draft.card, assets: { scenes } }) } });
     },
     getRun: input => getRun(input, ports),
     approvedCards: async ({ segment, approvedCardIds }) => {

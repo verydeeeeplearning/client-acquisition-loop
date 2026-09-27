@@ -6,7 +6,7 @@
 
 `profile-maru.json`, `profile-starlight.json`, `profile-sunrise.json`의 업체, 영업시간, 색은 모두 시험용 가상 사실이다. 세 프로필의 6쪽 렌더링은 결정적 오류 0건이다. 발신 정보와 QR 자리는 실제 값이 아니므로 발송할 수 없다. 일부 시험용 브랜드 색과 상태 색의 유사성은 경고로 남았다. `reviewed-warnings-proposed.json`은 업종 간 유사 문장 4건에 대한 제안 사유이며, 운영자 검토 기록이 아니다.
 
-`node scripts/booklet-retail-proof.mjs --data-dir runtime/booklet-stage7`로 초안을 저장하고 장면을 등록한 뒤 세 PDF를 재현한다. 실행마다 새 초안 ID가 생긴다. 사용자 확인 뒤에만 운영자가 `pack-approve`에 해당 초안 ID, 현재 버전, 통과한 실행 ID, 검토한 경고 파일과 장면 확인을 전달한다. 승인 명령은 이 재현 스크립트가 실행하지 않는다.
+`node scripts/booklet-retail-proof.mjs --data-dir runtime/booklet-stage7`로 초안을 저장하고 장면을 등록한 뒤 세 PDF를 재현한다. 실행마다 새 초안 ID가 생기고, 각 미리보기 실행 기록은 그 초안 ID와 현재 버전에 묶인다. 사용자 확인 뒤에만 운영자가 `pack-approve`에 해당 초안 ID, 현재 버전, 같은 초안에서 통과한 실행 ID, 검토한 경고 파일과 장면 확인을 전달한다. 승인 명령은 이 재현 스크립트가 실행하지 않는다.
 
 승인된 카드를 실제 고객 2곳에 적용하려면 각 매장의 공식 점포 페이지에서 지점명과 영업시간, 공식 브랜드 색을 확인해 사실 ID와 수집일을 기록해야 한다. 고객 연락처나 점주 이름은 이 초안에 수집하지 않는다. 현재 두 실제 매장의 근거는 준비되지 않았다.
 

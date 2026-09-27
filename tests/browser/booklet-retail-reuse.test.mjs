@@ -34,6 +34,7 @@ test('CR1 draft registers three reviewed-size scenes and renders three customer 
   const runs = [];
   for (const profile of profiles) {
     const run = await booklet.previewBooklet({ draft_id: draft.draft_id, card_id: 'CR1', profile });
+    assert.deepEqual([run.draft_id, run.draft_version], [draft.draft_id, version]);
     assert.deepEqual(run.check.errors, [], `${profile.values.brand.value}: ${JSON.stringify(run.check.errors)}`);
     assert.equal(run.files.pages.length, 6);
     assert.ok((await fs.stat(run.files.pdf)).size > 1000);
