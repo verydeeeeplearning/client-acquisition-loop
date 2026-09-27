@@ -1,0 +1,74 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>소담커피 · 가상 체험</title><style>:root{--canvas:#F3F3F3;--panel:#FFFFFF;--inverse:#202426;--text:#1E2124;--text2:#636363;--line:rgba(30,33,36,.14);--line2:rgba(30,33,36,.28);--action:#2B5945;--action-tint:#E4ECE8;--warning:#B7642E;--warning-tint:#F6EAE1;--inv-text:#F3F3F3;--inv-text2:#A7ADB0;--inv-line:rgba(243,243,243,.16);--inv-panel:#2A2F32;--action-dark:#8CC3A6;--warning-dark:#E39A6B}
+  *{box-sizing:border-box}html,body{margin:0;padding:0}
+  body{background:var(--canvas);color:var(--text);font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  h1,h2,p{margin:0}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;background:var(--inverse);color:var(--inv-text);font-size:15px}
+  .mark{display:inline-flex;align-items:center;gap:8px;font-weight:700}.mark i{width:10px;height:10px;background:var(--action-dark);display:inline-block}
+  .demo-tag{padding:3px 10px;border-radius:999px;background:var(--warning-tint);color:var(--warning);font-weight:700;font-size:14px}
+  .who{margin-left:auto;color:var(--inv-text2)}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 20px 40px}
+  .intro{font-size:18px;line-height:1.6;color:var(--text2)}
+  .step-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .progress{font-weight:700;color:var(--action);font-size:15px}
+  .scene{font-size:22px;font-weight:650;letter-spacing:-.02em}
+  .role{font-size:14px;padding:3px 8px;border:1px solid var(--line2);border-radius:2px;color:var(--text2)}
+  .explain{margin-top:10px;font-size:18px;line-height:1.55}
+  .screen{margin-top:18px;background:var(--panel);border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+  .app-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--inverse);color:var(--inv-text);font-size:14px}
+  .ctx{color:var(--inv-text2)}.tag{margin-left:auto;padding:2px 8px;border:1px solid var(--inv-line);border-radius:2px;color:var(--inv-text2);font-size:13px}
+  .app-body{padding:18px 20px}
+  .app-head strong{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em}.app-head span{display:block;margin-top:4px;color:var(--text2);font-size:15px}
+  .rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .stat{padding:10px 14px 10px 0}.stat span{display:block;font-size:14px;color:var(--text2)}.stat strong{display:block;font-size:28px;font-weight:650}
+  .stat.warning strong{color:var(--warning)}.stat.action strong{color:var(--action)}
+  .list{width:100%;border-collapse:collapse;margin-top:10px;font-size:16px}
+  .list th{text-align:left;font-size:13px;font-weight:600;color:var(--text2);padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
+  .list td{padding:12px 8px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}.list td:first-child{font-weight:650}
+  .list tr.warning td:nth-child(2){color:var(--warning);font-weight:620}.list tr.action td:nth-child(2){color:var(--action);font-weight:620}
+  .screen-note{margin-top:12px;font-size:15px;color:var(--text)}
+  .shot{display:block;width:100%;height:auto}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  button{font:inherit;font-size:16px;font-weight:650;height:46px;padding:0 18px;border-radius:4px;cursor:pointer}
+  .primary{margin-left:auto;background:var(--action);border:1px solid var(--action);color:#fff}
+  .ghost{background:transparent;border:1px solid var(--line2);color:var(--text)}
+  button:disabled{opacity:.4;cursor:default}
+  .closing{margin-top:28px;padding:24px;background:var(--panel);border:1px solid var(--line2);border-radius:4px}
+  .closing h2{font-size:24px}.closing p{margin-top:10px;font-size:18px;line-height:1.6}.closing .primary{margin:18px 0 0}
+  .foot{max-width:960px;margin:0 auto;padding:0 20px 32px;font-size:14px;color:var(--text2)}
+  [hidden]{display:none!important}</style></head><body>
+<header class="bar"><span class="mark"><i></i>내 가게 매니저</span><span class="demo-tag">가상 체험</span><span class="who">소담커피 · 가상 고객사 예시</span></header>
+<main class="wrap"><p class="intro">소담커피 본사가 매출이 줄어든 매장의 원인을 회원 재방문율로 먼저 확인하는 흐름을 가상 데이터로 따라가 봅니다.</p>
+<section data-demo="stage"><div class="step-head"><span class="progress" data-demo="progress">1 / 3</span><span class="scene" data-demo="scene">매장별 재방문율 비교</span><span class="role" data-demo="role">본사 운영팀</span></div>
+<p class="explain" data-demo="explain">매장별 회원 재방문율을 같은 기준으로 비교합니다.</p><div class="screen" data-demo="screen"><div class="app-bar"><span class="mark"><i></i>내 가게 매니저</span><span class="ctx">본사 · 소담커피</span><span class="tag">예시 화면 · 가상 데이터</span></div><div class="app-body"><div class="app-head"><strong>매장별 회원 재방문율</strong><span>회원 결제 기준 · 최근 6주</span></div><div class="rail"><div class="stat "><span>비교한 매장</span><strong>24</strong></div><div class="stat "><span>평균 재방문율</span><strong>41%</strong></div><div class="stat warning"><span>하락 매장</span><strong>3</strong></div></div><table class="list"><thead><tr><th>매장</th><th>재방문율</th><th>변화</th></tr></thead><tbody><tr class="warning"><td>03번 매장</td><td>32%</td><td>6주 연속 하락</td></tr><tr class="warning"><td>11번 매장</td><td>35%</td><td>3주째 하락</td></tr><tr class=""><td>24번 매장</td><td>38%</td><td>신규 회원 감소</td></tr></tbody></table><p class="screen-note">회원 결제만 비교하므로 매장 간 기준이 같습니다.</p></div></div>
+<div class="controls"><button type="button" class="ghost" data-demo="previous" disabled>이전</button><button type="button" class="ghost" data-demo="reset">처음으로</button><button type="button" class="primary" data-demo="action">하락 매장 보기</button></div></section>
+<section class="closing" data-demo="closing" hidden><h2>체험을 마쳤습니다</h2><p>실제 매장 기록으로 같은 흐름을 확인하려면 받으신 메일에 회신해 주세요. 20분 화면 시연으로 보여 드립니다.</p><button type="button" class="primary" data-demo="restart">처음으로</button></section></main>
+<footer class="foot">예시 화면 · 가상 데이터</footer>
+<script>
+(() => {
+  const demo = {"steps":[{"scene":"매장별 재방문율 비교","role":"본사 운영팀","explain":"매장별 회원 재방문율을 같은 기준으로 비교합니다.","action":"하락 매장 보기","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">본사 · 소담커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>매장별 회원 재방문율\u003c/strong>\u003cspan>회원 결제 기준 · 최근 6주\u003c/span>\u003c/div>\u003cdiv class=\"rail\">\u003cdiv class=\"stat \">\u003cspan>비교한 매장\u003c/span>\u003cstrong>24\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>평균 재방문율\u003c/span>\u003cstrong>41%\u003c/strong>\u003c/div>\u003cdiv class=\"stat warning\">\u003cspan>하락 매장\u003c/span>\u003cstrong>3\u003c/strong>\u003c/div>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>매장\u003c/th>\u003cth>재방문율\u003c/th>\u003cth>변화\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"warning\">\u003ctd>03번 매장\u003c/td>\u003ctd>32%\u003c/td>\u003ctd>6주 연속 하락\u003c/td>\u003c/tr>\u003ctr class=\"warning\">\u003ctd>11번 매장\u003c/td>\u003ctd>35%\u003c/td>\u003ctd>3주째 하락\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>24번 매장\u003c/td>\u003ctd>38%\u003c/td>\u003ctd>신규 회원 감소\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">회원 결제만 비교하므로 매장 간 기준이 같습니다.\u003c/p>\u003c/div>"},{"scene":"하락 매장 표시","role":"본사 운영팀","explain":"기준보다 떨어진 매장이 예외로 표시되고, 원인 후보가 함께 보입니다.","action":"할 일 배정하기","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">본사 · 소담커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>재방문율 하락 매장\u003c/strong>\u003cspan>평균보다 5%p 이상 낮은 매장\u003c/span>\u003c/div>\u003cdiv class=\"rail\">\u003cdiv class=\"stat warning\">\u003cspan>예외 매장\u003c/span>\u003cstrong>3\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>단골 회원 감소\u003c/span>\u003cstrong>2\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>신규 회원 감소\u003c/span>\u003cstrong>1\u003c/strong>\u003c/div>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>매장\u003c/th>\u003cth>원인 후보\u003c/th>\u003cth>다음 행동\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"warning\">\u003ctd>03번 매장\u003c/td>\u003ctd>단골 회원 방문 감소\u003c/td>\u003ctd>SV 확인\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>11번 매장\u003c/td>\u003ctd>회원 결제 비중 감소\u003c/td>\u003ctd>점주와 기록 확인\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>24번 매장\u003c/td>\u003ctd>신규 회원 감소\u003c/td>\u003ctd>상권 변화 확인\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">원인 후보는 기록으로 좁힌 것이고, 판단은 SV와 점주가 합니다.\u003c/p>\u003c/div>"},{"scene":"SV 할 일 배정","role":"본사 운영팀","explain":"확인할 일을 담당 SV에게 배정하고, 4주 뒤 같은 기준으로 다시 비교합니다.","action":"체험 마치기","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">본사 · 소담커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>SV 할 일\u003c/strong>\u003cspan>이번 주 배정 3건\u003c/span>\u003c/div>\u003cdiv class=\"rail\">\u003cdiv class=\"stat \">\u003cspan>배정\u003c/span>\u003cstrong>3\u003c/strong>\u003c/div>\u003cdiv class=\"stat warning\">\u003cspan>점주 합의 대기\u003c/span>\u003cstrong>3\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>다시 비교\u003c/span>\u003cstrong>4주 뒤\u003c/strong>\u003c/div>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>매장\u003c/th>\u003cth>할 일\u003c/th>\u003cth>담당\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"\">\u003ctd>03번 매장\u003c/td>\u003ctd>단골 회원 방문 원인 확인\u003c/td>\u003ctd>SV 1\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>11번 매장\u003c/td>\u003ctd>회원 결제 안내 점검\u003c/td>\u003ctd>SV 1\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>24번 매장\u003c/td>\u003ctd>상권 변화 기록\u003c/td>\u003ctd>SV 2\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">조치안은 점주와 합의한 뒤 기록합니다.\u003c/p>\u003c/div>"}],"finish":"체험 마치기"};
+  const pick = name => document.querySelector('[data-demo="' + name + '"]');
+  const onDemoPage = /\/demo\/?$/.test(location.pathname);
+  const eventId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'evt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+  const send = event => { if (!onDemoPage) return; try { fetch(location.pathname.replace(/\/demo\/?$/, '/events'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event, event_id: eventId() }) }).catch(() => {}); } catch (error) {} };
+  let index = 0, started = false;
+  const show = next => {
+    index = next;
+    const step = demo.steps[index];
+    pick('stage').hidden = false; pick('closing').hidden = true;
+    pick('progress').textContent = (index + 1) + ' / ' + demo.steps.length;
+    pick('scene').textContent = step.scene; pick('role').textContent = step.role; pick('explain').textContent = step.explain;
+    pick('screen').innerHTML = step.html;
+    pick('action').textContent = step.action;
+    pick('previous').disabled = index === 0;
+  };
+  const finish = () => { pick('stage').hidden = true; pick('closing').hidden = false; send('demo_completed'); };
+  const restart = () => { started = false; send('demo_reset'); show(0); };
+  pick('action').addEventListener('click', () => {
+    if (!started) { started = true; send('demo_started'); }
+    if (index + 1 < demo.steps.length) show(index + 1); else finish();
+  });
+  pick('previous').addEventListener('click', () => { if (index > 0) show(index - 1); });
+  pick('reset').addEventListener('click', restart);
+  pick('restart').addEventListener('click', restart);
+})();
+</script></body></html>

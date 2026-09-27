@@ -1,0 +1,52 @@
+schema: cal.master.pilot_offer/v1
+version: "0.1"
+title: 파일럿 제안 조건
+written_on: 2026-09-25
+state_note: 사용자 확정 전 초안. 범위, 기간, 비용은 시스템 설계 v0.7 1.1의 사용자 결정을 옮겼다
+approval:
+  status: draft
+preamble:
+  - 책자 6쪽은 파일럿을 제안하며 끝난다. 이 문서는 파일럿의 범위, 기간, 비용, 합의 절차, 결과 보고 방식을 정한다. 카드별로 배포할 기준과 확인할 결과는 해결책 카드가 정한다.
+  - 각 항목의 '결정 근거'는 사용자가 결정한 내용인지, 이 문서에서 정한 기본값인지를 나타낸다. 사용자가 이 문서를 승인하면 기본값도 확정한다.
+scope:
+  title: 범위
+  items:
+    - role: franchise_headquarters
+      stores: 3
+      note: 3개 관점 검토 후에도 매장 3곳을 유지한다. 신메뉴 기준과 주간 운영 공지를 함께 배포해 측정 건수를 확보하고, 기준선은 직전 신메뉴 출시 기록으로 정리한다.
+      basis: 사용자 결정(시스템 설계 v0.7 1.1 가맹본부 파일럿 범위)
+    - role: independent_business
+      stores: 1
+      note: 독립 점주는 매장 1곳에서 시작한다.
+      basis: 사용자 결정(시스템 설계 v0.7 1.1 책자 마무리)
+    - role: franchisee
+      stores: 1
+      note: 가맹점주는 보통 매장 1~2개를 운영하므로 매장 3곳 범위를 적용할 수 없다.
+      basis: 기본값(사용자 결정 전)
+duration:
+  title: 기간
+  prepare_weeks: 2
+  run_weeks: 6
+  note: 준비 2주 동안 기준선과 담당자를 정하고, 운영 6주 동안 기록을 모은다.
+  basis: 사용자 결정(시스템 설계 v0.7 1.1 책자 마무리)
+cost:
+  title: 비용
+  value: 무상
+  franchisee_burden: 가맹점주 부담 없음
+  franchisee_burden_roles:
+    - franchise_headquarters
+  note: 파일럿은 무상으로 제안한다. 가맹본부용 자료에는 가맹점주에게 비용 부담이 없다고 표기한다.
+  basis: 사용자 결정(시스템 설계 v0.7 1.1 파일럿 비용)
+agreement:
+  title: 합의 절차
+  items:
+    - 확인할 결과 3가지와 측정 방법을 파일럿 전에 합의한다.
+    - 기준선은 파일럿 전 기록으로 정리하고, 목표값은 고객사와 함께 정한다.
+    - 자료 보관 위치와 삭제 절차는 파일럿 합의서에 적는다.
+  basis: 첫 항목은 사용자 결정(시스템 설계 v0.7 1.1 책자 마무리). 나머지는 시각 시안 5쪽, 6쪽의 검토 반영 문구에서 옮긴 기본값
+report:
+  title: 결과 보고
+  items:
+    - 운영 6주 뒤 확인할 결과 3가지를 기준선과 비교한 결과표를 드린다.
+    - 결과표를 보고 확대 여부를 함께 정한다.
+  basis: 시각 시안 5쪽, 6쪽의 검토 반영 문구에서 옮긴 기본값

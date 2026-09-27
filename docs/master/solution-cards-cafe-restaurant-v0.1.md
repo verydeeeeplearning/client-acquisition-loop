@@ -2,6 +2,8 @@
 
 작성일: 2026-09-25 · 상태: 사용자 확정 전 초안, 업종, 컨셉, 고객 관점 검토 반영 · 사용처: 고객별 책자, 메일, 장면 데모
 
+> 이 문서는 `master/solution-cards/cafe_restaurant.yaml`에서 생성했다. 내용을 바꾸려면 YAML을 고친 뒤 `node scripts/master.mjs docs`를 실행한다.
+
 해결책 카드는 고객확보 자료의 설득 문장을 보관하는 마스터 단위다. 고객별 단계는 카드의 문장을 새로 만들지 않고, 업체 공식 자료로 개인화 칸만 채운다. 따라서 설득력은 이 문서의 장면, 변화, 결과 문장에서 결정된다. 모든 기능은 [기능 대장](feature-ledger-v0.1.md)의 ID로 연결하고, [제품 컨셉 헌장](concept-charter-v0.1.md)의 판단 기준을 통과해야 한다.
 
 ## 1. 대상 구분
@@ -254,3 +256,26 @@ v0.1 카드는 카페(커피·음료, 제과·디저트)를 기준 장면으로 
 | C1 | 본사 계정 발송, 회원 정보 관리 주체 명시 | 업종 검토 4번 |
 | C2 | 점주 직접 게시, 본사에는 유형과 처리 시간만 집계 | 컨셉 검토 6번, 고객 검토 7장 |
 | C3 | 실제 인건비 지표를 근무 시간 차이로 변경, 인건비 자료는 점주만 확인 | 컨셉 검토 6번, 업종 검토 3번 |
+
+## 부록. 앱이 쓰는 카드 속성
+
+앱은 아래 역할, 영역, 규모 구간으로 고객별 허용 카드를 정한다. 운영 모드는 승인된 카드만 사용한다.
+
+| 카드 | 역할 | 영역 | 규모 구간 | 승인 상태 |
+|---|---|---|---|---|
+| A1 | independent_business | revenue_repeat | L1, U | 초안 |
+| A2 | independent_business | customer_care | L1, U | 초안 |
+| A3 | independent_business | operations_economics | L1, U | 초안 |
+| B1 | franchise_headquarters | revenue_repeat | S1, S2, S3 | 초안 |
+| B2 | franchise_headquarters | customer_care | S1, S2, S3 | 초안 |
+| B3 | franchise_headquarters | operations_economics | S1, S2, S3 | 초안 |
+| C1 | franchisee | revenue_repeat | L1, U | 초안 |
+| C2 | franchisee | customer_care | L1, U | 초안 |
+| C3 | franchisee | operations_economics | L1, U | 초안 |
+
+후보 카드는 카드 목록에 넣지 않고 아래에만 기록한다(검토 요청 사항 4번).
+
+| 후보 | 역할 | 기능 |
+|---|---|---|
+| 결근 대체와 주간 인건비 | independent_business | F03, F04 |
+| 유통기한·위생 점검 | franchise_headquarters | F02, HQ |

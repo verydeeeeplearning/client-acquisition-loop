@@ -1,4 +1,4 @@
-# Mac mini 배치 Agentic Workflow v0.6
+# Mac mini 배치 Agentic Workflow v0.7
 
 이 저장소의 실행 대상은 Hermes가 있는 Mac mini입니다. 개발 PC의 웹 화면은 필수 구성 요소가 아닙니다. 운영 DB와 산출물 저장소는 실행 프로세스와 분리하며, 코드 업데이트 때도 처리 이력을 보존합니다.
 
@@ -41,6 +41,72 @@ Hermes 예약은 실행 명령을 DB에 적재하고 launchd 워커가 이를 �
 
 빈 역할 설정은 Mac의 지정 Hermes 프로필과 `models.primary_generation_model`을 상속합니다. 코드에서 임의 유료 모델을 선택하지 않습니다. [공식 CLI](https://hermes-agent.nousresearch.com/docs/reference/cli-commands)의 stdin·one-shot·JSONL 응답을 사용하며 역할에는 임의 시스템 명령 도구를 주지 않습니다. 수집·렌더·발송은 검증된 도구 코드가 담당합니다. [Hermes 스킬](../../integrations/hermes/skills/client-acquisition-loop/SKILL.md)은 운영 명령을 연결하고, 예약은 [공식 script-only cron](https://hermes-agent.nousresearch.com/docs/guides/cron-script-only)으로 안정적으로 시작합니다.
 
+## v0.7 책자 흐름 (`booklet-v1`)
+
+캠페인 설정의 `releases.proposal_format`을 `booklet-v1`로, `summary_total_pages`를 6으로 바꾸면 그 뒤에 만든 배치부터 업체마다 6쪽 인포그래픽 책자, 장면 데모, 역할별 카탈로그를 보냅니다. 이미 만든 `category-v1`, `legacy-v1` 배치는 원래 형식으로 끝까지 진행합니다. 설계는 [시스템 설계 v0.7](../system-design-v0.7.md), 구현 순서와 결정 기록은 [구현 계획](../plans/PLAN_v0.7_booklet_hermes.md), 검증 결과는 [구현 검증](../implementation-verification-v0.7.md)에 있습니다.
+
+### 필요한 설정
+
+| 설정 | 값 |
+|---|---|
+| `agents.executor` | 운영은 `hermes_mcp`입니다. `fixture`는 fixture 모드에서만 씁니다. |
+| `budgets.hermes_stage_reservation` | Hermes 단계 처리권 1개마다 예약하는 금액(USD) |
+| `budgets.max_harness_customer_reservation` | 고객별 Orchard 분석 예약 |
+| `orchard.repository_analysis` | `per_commit`(기본, 커밋별 재사용) 또는 `per_customer` |
+| `booklet.sender` | 책자에 넣을 발신 회사와 연락처 |
+| `delivery.initial_user_check_sends` | 사용자가 먼저 확인할 첫 메일 수. 첫 캠페인은 10, 확인 없이 보내려면 0을 넣습니다. |
+| `agents.companies_per_run`, `schedules.booklet_preparation_interval_minutes` | 예약 실행 한 번에 처리할 업체 수(기본 3)와 실행 간격(기본 60분) |
+| `runtime.max_booklet_reviews`, `runtime.max_booklet_versions`, `runtime.hermes_claim_lease_seconds` | 검토 반복(기본 2), 책자 버전(기본 4), 처리권 임대(기본 1800초) |
+| `master.directory` | 마스터 콘텐츠 폴더. 비우면 설치된 릴리스의 `master/`를 씁니다. |
+
+준비도 검사는 OpenAI 키와 모델, 제품 릴리스의 저장소 URL과 40자리 커밋, 발신자, 초기 확인 건수를 확인합니다. 단계 예약 7회와 Orchard 예약의 합이 업체 예산(`budgets.max_account_ai_spend`)을 넘으면 준비 상태가 아닙니다.
+
+### 마스터 콘텐츠 승인
+
+책자 문장은 저장소 `master/`의 YAML에서 옵니다. 헌장, 기능 대장, 세그먼트, 파일럿 조건, 책자 틀, 카드, 카드별 책자 문구, 장면 데모가 사용자 승인 대상입니다. 지금은 모든 항목이 `draft`라서 dry_run과 live 모드에서 쓸 카드가 없습니다. `npm run master:check`가 모드별로 쓸 수 있는 카드와 막힌 이유를 보여 줍니다. 승인한 항목의 `approval.status`를 `approved`로 바꾼 뒤 `npm run master:docs`로 검토 문서(`docs/master/`)를 다시 만듭니다. 배치는 만들 때의 마스터 콘텐츠 해시를 고정하므로 바뀐 내용은 다음 배치부터 적용됩니다.
+
+### 단계와 실행 주체
+
+enrich, publish, outbox는 워커가 실행합니다. research부터 outreach까지 7단계는 Hermes가 CAL MCP 도구로 처리하고, 워커는 이 작업을 가져가지 않습니다. Hermes 예약 실행은 `next_work`로 처리권을 받아 한 단계씩 결과를 기록합니다. 처리권마다 단계 예산을 예약하고, 임대가 끝난 처리권은 대조 작업이 대기열로 돌립니다.
+
+| Hermes 예약 | Skills | 맡는 단계 |
+|---|---|---|
+| `booklet-research` | prospect-research, brand-kit, opportunity-match | research, classify |
+| `booklet-build` | booklet-build | orchard_analysis, booklet_write, render |
+| `booklet-review` | booklet-review | review |
+| `booklet-outreach` | outreach-plan | outreach |
+| `reply-triage` | reply-triage | 회신 정리(메일을 보내지 않음) |
+| `campaign-learn` | campaign-learn | 주간 개선 제안 |
+
+설치와 업데이트 때 실행되는 Hermes sync가 Skills 8개를 설치하고 위 예약을 일시 정지 상태로 만듭니다. 프로필에 `mcp_servers.cal` 설정 블록이 없거나 다르면 붙여 넣을 블록을 보여 주고 멈춥니다. 블록은 운영자가 프로필 설정에 붙여 넣은 뒤 sync를 다시 실행합니다. sync는 Hermes 설정 파일을 직접 고치지 않습니다.
+
+### 검토와 보류
+
+앱은 책자 IR을 저장할 때 스키마, 기능 ID, 금지 표현, 숫자 출처, 잠금 필드를 검사합니다. Hermes가 바꿀 수 있는 것은 제목 줄바꿈과 사실 근거가 있는 장면 조정뿐입니다. 검토를 통과하려면 네 관점(업종, 컨셉, 고객, 이미지)이 모두 통과하고 앱 기준 두 가지를 맞춰야 합니다. 2쪽에 고객사 사실이 1개 이상 보여야 하고, 6쪽이 자주 받는 질문 4개 주제에 답해야 합니다. 두 번 검토해도 통과하지 못하거나 분류, 계획, 레이아웃이 한도를 넘으면 업체는 사용자 검토 대기(`held`)로 갑니다. 보류 사유는 `status` 명령과 MCP `status` 도구의 `waiting_for_review`에서 봅니다.
+
+### 초기 사용자 확인
+
+캠페인의 첫 메일 `delivery.initial_user_check_sends`건은 발송 대기열에 들어가지 않고 `awaiting_user_check` 상태로 기다립니다. 사용자는 책자 링크와 메일 본문을 보고 한 건씩 결정합니다. 명령은 설치된 릴리스 폴더(런타임 루트의 `current`)에서 실행합니다.
+
+```sh
+node --env-file=/absolute/runtime.env scripts/cli.mjs calibration-list --config /absolute/campaign.production.json
+node --env-file=/absolute/runtime.env scripts/cli.mjs calibration-approve --message-id <ID> --note "확인 내용" --config /absolute/campaign.production.json
+node --env-file=/absolute/runtime.env scripts/cli.mjs calibration-reject --message-id <ID> --reason "거절 사유" --config /absolute/campaign.production.json
+```
+
+승인한 메일은 기존 발송 검사(발송 시간대, 연락 자격, 일일 한도)를 모두 거쳐 나갑니다. 거절한 메일과 업체는 취소되고, 사유는 campaign-learn이 읽는 `user_rejections`에 남습니다. 거절한 건과 확인을 기다리는 동안 회신, 수신 거부, 결과 기록으로 취소된 건은 확인 건수에서 빠지므로 다음 메일이 그 자리를 채웁니다.
+
+### 결과 기록과 성과 집계
+
+회신은 기존 경로가 분류하고 후속 메일을 멈춥니다. 상담 예약, 파일럿 합의 같은 결과는 운영자가 기록합니다.
+
+```sh
+node --env-file=/absolute/runtime.env scripts/cli.mjs outcome --account-id <ID> --status pilot_agreed --note "3개 매장 8주 합의" --config /absolute/campaign.production.json
+node --env-file=/absolute/runtime.env scripts/cli.mjs metrics --config /absolute/campaign.production.json
+```
+
+결과 상태는 `interested`, `consultation_booked`, `consultation_completed`, `pilot_agreed`, `won`, `lost`, `nurture`입니다. 앞의 다섯 가지는 후속 메일을 멈춥니다. `metrics`는 대표 카드, 세그먼트, 제안한 개발 예정 기능별로 준비, 발송, 데모 방문, 회신, 시연 요청, 파일럿 합의, 관심 업체 수를 셉니다. 모든 값은 업체 수이고, 데모 방문은 첫 메일을 보낸 뒤의 기록만 셉니다.
+
 ## 업종 추가
 
 실행 엔진에는 특정 업종을 고정하지 않습니다. [업종 팩 계약](../../industry-packs/README.md)에 맞춰 다음 데이터를 준비합니다.
@@ -82,4 +148,4 @@ Feedback Agent는 최신 이벤트와 제공된 승인 변형만 선택합니다
 
 `runtime.max_content_repairs`는 제안과 메일 각각의 최대 수정 횟수입니다. 예산도 재시도를 포함합니다. 연구 보류, 반복 검토 실패, 미지원 팩은 해당 업체만 보류하며 다른 업체는 계속 진행합니다. 현재는 프로세스 로그와 명령 결과/보고서를 통해 예외를 확인합니다. 외부 알림 채널의 실제 연결은 별도 설정·구현 대상입니다.
 
-코드 업데이트, DB migration, worker 교체는 배포 소유 중지·작업 대기·호환성 확인을 거칩니다. 설치/업데이트는 현재 코드의 체크섬을 검증하며, 업무 DB를 코드와 함께 되돌리지 않습니다. schema 3에 맞지 않는 이전 릴리스는 rollback 시 거부합니다.
+코드 업데이트, DB migration, worker 교체는 배포 소유 중지·작업 대기·호환성 확인을 거칩니다. 설치/업데이트는 현재 코드의 체크섬을 검증하며, 업무 DB를 코드와 함께 되돌리지 않습니다. v0.7은 DB schema 5(`004_booklet_pipeline.sql`, `005_calibration.sql`)를 씁니다. schema 5에 맞지 않는 이전 릴리스는 rollback 시 거부합니다.

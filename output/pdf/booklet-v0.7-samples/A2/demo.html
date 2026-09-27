@@ -1,0 +1,74 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>골목커피 · 가상 체험</title><style>:root{--canvas:#F3F3F3;--panel:#FFFFFF;--inverse:#202426;--text:#1E2124;--text2:#636363;--line:rgba(30,33,36,.14);--line2:rgba(30,33,36,.28);--action:#2B5945;--action-tint:#E4ECE8;--warning:#B7642E;--warning-tint:#F6EAE1;--inv-text:#F3F3F3;--inv-text2:#A7ADB0;--inv-line:rgba(243,243,243,.16);--inv-panel:#2A2F32;--action-dark:#8CC3A6;--warning-dark:#E39A6B}
+  *{box-sizing:border-box}html,body{margin:0;padding:0}
+  body{background:var(--canvas);color:var(--text);font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  h1,h2,p{margin:0}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;background:var(--inverse);color:var(--inv-text);font-size:15px}
+  .mark{display:inline-flex;align-items:center;gap:8px;font-weight:700}.mark i{width:10px;height:10px;background:var(--action-dark);display:inline-block}
+  .demo-tag{padding:3px 10px;border-radius:999px;background:var(--warning-tint);color:var(--warning);font-weight:700;font-size:14px}
+  .who{margin-left:auto;color:var(--inv-text2)}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 20px 40px}
+  .intro{font-size:18px;line-height:1.6;color:var(--text2)}
+  .step-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .progress{font-weight:700;color:var(--action);font-size:15px}
+  .scene{font-size:22px;font-weight:650;letter-spacing:-.02em}
+  .role{font-size:14px;padding:3px 8px;border:1px solid var(--line2);border-radius:2px;color:var(--text2)}
+  .explain{margin-top:10px;font-size:18px;line-height:1.55}
+  .screen{margin-top:18px;background:var(--panel);border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+  .app-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--inverse);color:var(--inv-text);font-size:14px}
+  .ctx{color:var(--inv-text2)}.tag{margin-left:auto;padding:2px 8px;border:1px solid var(--inv-line);border-radius:2px;color:var(--inv-text2);font-size:13px}
+  .app-body{padding:18px 20px}
+  .app-head strong{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em}.app-head span{display:block;margin-top:4px;color:var(--text2);font-size:15px}
+  .rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .stat{padding:10px 14px 10px 0}.stat span{display:block;font-size:14px;color:var(--text2)}.stat strong{display:block;font-size:28px;font-weight:650}
+  .stat.warning strong{color:var(--warning)}.stat.action strong{color:var(--action)}
+  .list{width:100%;border-collapse:collapse;margin-top:10px;font-size:16px}
+  .list th{text-align:left;font-size:13px;font-weight:600;color:var(--text2);padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
+  .list td{padding:12px 8px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}.list td:first-child{font-weight:650}
+  .list tr.warning td:nth-child(2){color:var(--warning);font-weight:620}.list tr.action td:nth-child(2){color:var(--action);font-weight:620}
+  .screen-note{margin-top:12px;font-size:15px;color:var(--text)}
+  .shot{display:block;width:100%;height:auto}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  button{font:inherit;font-size:16px;font-weight:650;height:46px;padding:0 18px;border-radius:4px;cursor:pointer}
+  .primary{margin-left:auto;background:var(--action);border:1px solid var(--action);color:#fff}
+  .ghost{background:transparent;border:1px solid var(--line2);color:var(--text)}
+  button:disabled{opacity:.4;cursor:default}
+  .closing{margin-top:28px;padding:24px;background:var(--panel);border:1px solid var(--line2);border-radius:4px}
+  .closing h2{font-size:24px}.closing p{margin-top:10px;font-size:18px;line-height:1.6}.closing .primary{margin:18px 0 0}
+  .foot{max-width:960px;margin:0 auto;padding:0 20px 32px;font-size:14px;color:var(--text2)}
+  [hidden]{display:none!important}</style></head><body>
+<header class="bar"><span class="mark"><i></i>내 가게 매니저</span><span class="demo-tag">가상 체험</span><span class="who">골목커피 · 가상 고객사 예시</span></header>
+<main class="wrap"><p class="intro">골목커피에 들어온 리뷰 불만을 고객 요청으로 모으고, 사실을 확인한 뒤 답글을 준비하는 흐름을 가상 데이터로 따라가 봅니다.</p>
+<section data-demo="stage"><div class="step-head"><span class="progress" data-demo="progress">1 / 4</span><span class="scene" data-demo="scene">리뷰 등록</span><span class="role" data-demo="role">사장님</span></div>
+<p class="explain" data-demo="explain">배달앱과 지도 리뷰의 불만이 고객 요청으로 모입니다.</p><div class="screen" data-demo="screen"><div class="app-bar"><span class="mark"><i></i>내 가게 매니저</span><span class="ctx">사장님 · 골목커피</span><span class="tag">예시 화면 · 가상 데이터</span></div><div class="app-body"><div class="app-head"><strong>고객 요청 · 리뷰</strong><span>배달앱과 지도 리뷰 · 이번 주</span></div><div class="rail"><div class="stat warning"><span>새 리뷰 불만</span><strong>3</strong></div><div class="stat "><span>사실 확인 필요</span><strong>1</strong></div><div class="stat "><span>답글 초안</span><strong>0</strong></div></div><table class="list"><thead><tr><th>리뷰</th><th>내용</th><th>다음 행동</th></tr></thead><tbody><tr class="warning"><td>리뷰 01</td><td>음료가 새서 봉투가 젖음</td><td>사실 확인</td></tr><tr class=""><td>리뷰 02</td><td>배달이 늦음</td><td>답글 준비</td></tr><tr class=""><td>리뷰 03</td><td>얼음이 많음</td><td>답글 준비</td></tr></tbody></table><p class="screen-note">리뷰 원문과 주문 시간이 함께 기록됩니다.</p></div></div>
+<div class="controls"><button type="button" class="ghost" data-demo="previous" disabled>이전</button><button type="button" class="ghost" data-demo="reset">처음으로</button><button type="button" class="primary" data-demo="action">사실 확인 요청하기</button></div></section>
+<section class="closing" data-demo="closing" hidden><h2>체험을 마쳤습니다</h2><p>실제 매장 기록으로 같은 흐름을 확인하려면 받으신 메일에 회신해 주세요. 20분 화면 시연으로 보여 드립니다.</p><button type="button" class="primary" data-demo="restart">처음으로</button></section></main>
+<footer class="foot">예시 화면 · 가상 데이터</footer>
+<script>
+(() => {
+  const demo = {"steps":[{"scene":"리뷰 등록","role":"사장님","explain":"배달앱과 지도 리뷰의 불만이 고객 요청으로 모입니다.","action":"사실 확인 요청하기","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">사장님 · 골목커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>고객 요청 · 리뷰\u003c/strong>\u003cspan>배달앱과 지도 리뷰 · 이번 주\u003c/span>\u003c/div>\u003cdiv class=\"rail\">\u003cdiv class=\"stat warning\">\u003cspan>새 리뷰 불만\u003c/span>\u003cstrong>3\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>사실 확인 필요\u003c/span>\u003cstrong>1\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>답글 초안\u003c/span>\u003cstrong>0\u003c/strong>\u003c/div>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>리뷰\u003c/th>\u003cth>내용\u003c/th>\u003cth>다음 행동\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"warning\">\u003ctd>리뷰 01\u003c/td>\u003ctd>음료가 새서 봉투가 젖음\u003c/td>\u003ctd>사실 확인\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>리뷰 02\u003c/td>\u003ctd>배달이 늦음\u003c/td>\u003ctd>답글 준비\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>리뷰 03\u003c/td>\u003ctd>얼음이 많음\u003c/td>\u003ctd>답글 준비\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">리뷰 원문과 주문 시간이 함께 기록됩니다.\u003c/p>\u003c/div>"},{"scene":"직원 사실 확인","role":"직원","explain":"포장한 직원에게 사실 확인 할 일이 갑니다.","action":"확인 결과 보기","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">직원 · 골목커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>오늘 할 일\u003c/strong>\u003cspan>사장님이 보낸 확인 요청\u003c/span>\u003c/div>\u003cdiv class=\"rail\">\u003cdiv class=\"stat \">\u003cspan>오늘 할 일\u003c/span>\u003cstrong>3\u003c/strong>\u003c/div>\u003cdiv class=\"stat warning\">\u003cspan>사실 확인\u003c/span>\u003cstrong>1\u003c/strong>\u003c/div>\u003cdiv class=\"stat \">\u003cspan>완료\u003c/span>\u003cstrong>2\u003c/strong>\u003c/div>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>할 일\u003c/th>\u003cth>내용\u003c/th>\u003cth>상태\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"warning\">\u003ctd>리뷰 01 확인\u003c/td>\u003ctd>토요일 저녁 포장 컵 뚜껑\u003c/td>\u003ctd>답변 대기\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>마감 청소\u003c/td>\u003ctd>체크리스트 5개\u003c/td>\u003ctd>완료\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>재고 확인\u003c/td>\u003ctd>우유 수량\u003c/td>\u003ctd>완료\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">직원은 확인한 내용을 한 줄로 남깁니다.\u003c/p>\u003c/div>"},{"scene":"답글 초안","role":"사장님","explain":"확인 결과를 바탕으로 답글 초안이 준비됩니다. 게시는 사장님이 직접 합니다.","action":"체크리스트에 추가","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">사장님 · 골목커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>답글 초안\u003c/strong>\u003cspan>리뷰 01 · 컵 뚜껑 미교체 확인\u003c/span>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>항목\u003c/th>\u003cth>내용\u003c/th>\u003cth>상태\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"\">\u003ctd>원인\u003c/td>\u003ctd>컵 뚜껑 미교체\u003c/td>\u003ctd>직원 확인 완료\u003c/td>\u003c/tr>\u003ctr class=\"warning\">\u003ctd>답글 초안\u003c/td>\u003ctd>사과와 포장 점검 안내\u003c/td>\u003ctd>사장님 확인\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>게시\u003c/td>\u003ctd>배달앱에서 사장님이 직접\u003c/td>\u003ctd>대기\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">초안은 고칠 수 있고, 게시하기 전에는 손님에게 보이지 않습니다.\u003c/p>\u003c/div>"},{"scene":"포장 체크리스트 추가","role":"사장님","explain":"같은 원인이 반복되지 않게 포장 체크리스트에 항목을 더합니다.","action":"체험 마치기","html":"\u003cdiv class=\"app-bar\">\u003cspan class=\"mark\">\u003ci>\u003c/i>내 가게 매니저\u003c/span>\u003cspan class=\"ctx\">사장님 · 골목커피\u003c/span>\u003cspan class=\"tag\">예시 화면 · 가상 데이터\u003c/span>\u003c/div>\u003cdiv class=\"app-body\">\u003cdiv class=\"app-head\">\u003cstrong>포장 체크리스트\u003c/strong>\u003cspan>주말 저녁 근무 · 항목 6개\u003c/span>\u003c/div>\u003ctable class=\"list\">\u003cthead>\u003ctr>\u003cth>항목\u003c/th>\u003cth>담당\u003c/th>\u003cth>상태\u003c/th>\u003c/tr>\u003c/thead>\u003ctbody>\u003ctr class=\"action\">\u003ctd>컵 뚜껑 교체 확인\u003c/td>\u003ctd>포장 담당\u003c/td>\u003ctd>새 항목\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>빨대 동봉\u003c/td>\u003ctd>포장 담당\u003c/td>\u003ctd>기존 항목\u003c/td>\u003c/tr>\u003ctr class=\"\">\u003ctd>영수증 동봉\u003c/td>\u003ctd>포장 담당\u003c/td>\u003ctd>기존 항목\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\u003cp class=\"screen-note\">다음 근무부터 오늘 할 일에 들어갑니다.\u003c/p>\u003c/div>"}],"finish":"체험 마치기"};
+  const pick = name => document.querySelector('[data-demo="' + name + '"]');
+  const onDemoPage = /\/demo\/?$/.test(location.pathname);
+  const eventId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'evt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+  const send = event => { if (!onDemoPage) return; try { fetch(location.pathname.replace(/\/demo\/?$/, '/events'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event, event_id: eventId() }) }).catch(() => {}); } catch (error) {} };
+  let index = 0, started = false;
+  const show = next => {
+    index = next;
+    const step = demo.steps[index];
+    pick('stage').hidden = false; pick('closing').hidden = true;
+    pick('progress').textContent = (index + 1) + ' / ' + demo.steps.length;
+    pick('scene').textContent = step.scene; pick('role').textContent = step.role; pick('explain').textContent = step.explain;
+    pick('screen').innerHTML = step.html;
+    pick('action').textContent = step.action;
+    pick('previous').disabled = index === 0;
+  };
+  const finish = () => { pick('stage').hidden = true; pick('closing').hidden = false; send('demo_completed'); };
+  const restart = () => { started = false; send('demo_reset'); show(0); };
+  pick('action').addEventListener('click', () => {
+    if (!started) { started = true; send('demo_started'); }
+    if (index + 1 < demo.steps.length) show(index + 1); else finish();
+  });
+  pick('previous').addEventListener('click', () => { if (index > 0) show(index - 1); });
+  pick('reset').addEventListener('click', restart);
+  pick('restart').addEventListener('click', restart);
+})();
+</script></body></html>

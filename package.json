@@ -1,6 +1,6 @@
 {
   "name": "client-acquisition-loop",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Headless Hermes agentic acquisition workflow for multi-category SMB outreach",
@@ -21,6 +21,11 @@
     "run-once": "node scripts/cli.mjs run-once",
     "status": "node scripts/cli.mjs status",
     "trace": "node scripts/cli.mjs trace",
+    "metrics": "node scripts/cli.mjs metrics",
+    "calibration:list": "node scripts/cli.mjs calibration-list",
+    "calibration:approve": "node scripts/cli.mjs calibration-approve",
+    "calibration:reject": "node scripts/cli.mjs calibration-reject",
+    "outcome": "node scripts/cli.mjs outcome",
     "pause": "node scripts/cli.mjs pause",
     "resume": "node scripts/cli.mjs resume",
     "worker": "node scripts/cli.mjs worker",
@@ -31,6 +36,9 @@
     "report": "node scripts/cli.mjs report",
     "readiness": "node scripts/cli.mjs readiness",
     "check": "node scripts/check.mjs",
+    "master:check": "node scripts/master.mjs check",
+    "master:docs": "node scripts/master.mjs docs",
+    "booklet:samples": "node scripts/booklet.mjs samples",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
     "setup:browser": "node scripts/setup-browser.mjs",
@@ -60,6 +68,7 @@
     "@fontsource/noto-sans-kr": "5.3.0",
     "express": "5.2.1",
     "pg": "8.23.0",
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "yaml": "2.9.1"
   }
 }
