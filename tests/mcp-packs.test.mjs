@@ -23,7 +23,7 @@ test('the pack tools need no claim and mark only the preview as a write', async 
   const { request, tool } = await connectMcp(createMcpServer({ name: 'test', version: '1', tools: createPackTools({ booklet }) }));
   const { tools } = (await request('tools/list')).result;
   assert.deepEqual(tools.map(item => item.name), [...PACK_TOOL_NAMES]);
-  assert.deepEqual(PACK_TOOL_NAMES, ['list_packs', 'get_card', 'validate_profile', 'preview_booklet', 'get_run']);
+  assert.deepEqual(PACK_TOOL_NAMES, ['list_packs', 'get_card', 'validate_profile', 'preview_booklet', 'get_run', 'save_card_draft', 'generate_scene_image', 'register_scene_image', 'propose_pack_change']);
   assert.deepEqual(tools.filter(item => item.annotations.readOnlyHint).map(item => item.name), ['list_packs', 'get_card', 'validate_profile', 'get_run']);
   assert.deepEqual(tools.find(item => item.name === 'preview_booklet').annotations, { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false });
   for (const item of tools) {

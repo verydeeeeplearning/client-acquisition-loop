@@ -56,7 +56,7 @@ test('the CAL server lists the thirteen account tools and the pack tools, and no
   assert.match(init.result.instructions, /처리권/);
   const { tools } = (await request('tools/list')).result;
   assert.deepEqual(tools.map(tool => tool.name), [...TOOL_NAMES, ...PACK_TOOL_NAMES]);
-  assert.deepEqual([TOOL_NAMES.length, tools.length], [13, 18]);
+  assert.deepEqual([TOOL_NAMES.length, tools.length], [13, TOOL_NAMES.length + PACK_TOOL_NAMES.length]);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, 'object', tool.name);
     assert.equal(tool.inputSchema.additionalProperties, false, tool.name);

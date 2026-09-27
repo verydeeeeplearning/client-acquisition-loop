@@ -65,6 +65,15 @@ export class YamlPackRepository {
     return packs;
   }
 
+  async allCards() {
+    const cards = [];
+    for (const industryId of await this.industryIds()) {
+      const pack = await this.loadPack(industryId);
+      for (const cardId of pack.cards) cards.push(await this.readCard(industryId, cardId));
+    }
+    return cards;
+  }
+
   async loadCard(cardId) {
     for (const industryId of await this.industryIds()) {
       const pack = await this.loadPack(industryId);

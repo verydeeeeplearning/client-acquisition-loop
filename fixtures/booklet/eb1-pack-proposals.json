@@ -1,0 +1,72 @@
+[
+  {
+    "card_id": "EB1",
+    "summary": "수신자를 드러내는 머리글",
+    "change": "머리글과 1쪽 고객 표시는 '{brand} 본사 대상 제안'으로 바꾸는 안을 검토한다.",
+    "reason": "현재 '본사 제안'은 고객 본사가 발신한 공식 자료로도 읽힌다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m1" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "2쪽 결과 문구 1",
+    "change": "'브랜치 면담 대신'을 빼고 '{SITE}별 답글 확인과 확인 전화'로 바꾼다. 2쪽 제목의 업종 공통 낱말 '수업 기준'은 유지한다.",
+    "reason": "확인하지 않은 원장 면담을 전제하지 않고, 교육 업종의 불편을 분명히 적는다. 제목의 고객별 낱말 변경은 재사용을 해친다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m3" }, { "ref": "docs/plans/DECISIONS_cal-booklet-mcp.md#D-R1" }, { "ref": "docs/plans/DECISIONS_cal-booklet-mcp.md#D-R2" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "4쪽 반복 설명 줄이기",
+    "change": "보조 줄은 본사가 가맹 브랜치 강사에게 직접 지시하지 않고 원장이 배정한다는 범위를 설명한다. 확인되지 않은 직영 책임자 명칭은 넣지 않는다.",
+    "reason": "원장 배정이 같은 쪽에 3번 반복되고, 직영 브랜치의 흐름은 확인되지 않았다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m5" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "4쪽 교재 배송 문구",
+    "change": "가상 승인 화면 B브랜치 행의 '물류 확인 후 브랜치 안내'를 '교재 배송 확인 후 브랜치 안내'로 바꾼다.",
+    "reason": "물류는 카페 시안에서 옮긴 낱말이며 교재 입고 지연에 맞지 않는다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m6" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "4쪽 확인 요청 카드 연결",
+    "change": "3단계 카드 부제에 가상 사업장 'C{SITE}'를 표시해 2단계 요청과 연결한다.",
+    "reason": "현재 2단계 C브랜치 요청과 3단계 확인 요청의 연결을 독자가 추론해야 한다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m7" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "5쪽 학생과 보호자 정보 답변",
+    "change": "질문 2의 답은 기준 확인에 학생과 보호자 정보를 입력하지 않고, 본사에는 사업장별 적용 여부만 표시한다고 밝힌다.",
+    "reason": "기존 답은 질문에 포함된 보호자 정보를 빠뜨린다. 위임 결정은 입력하지 않는 범위로 정했다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m8" }, { "ref": "docs/plans/DECISIONS_cal-booklet-mcp.md#D-P3" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "5쪽 바깥 설명 자료",
+    "change": "LMS와의 구분, 본사가 배포한 기준 자료의 보관 범위, 학생이 나온 사진의 재촬영 기준을 메일이나 기능 설명 자료의 검토 항목으로 둔다. 5쪽 질문은 늘리지 않는다.",
+    "reason": "5쪽 글 예산을 넘기지 않으면서 부서장의 남는 질문 3개에 답해야 한다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m9" }, { "ref": "docs/plans/DECISIONS_cal-booklet-mcp.md#D-P3" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "5쪽 하단 여백",
+    "change": "공존 그림과 질문 영역의 간격을 조절해 남는 아래쪽 여백을 분산한다.",
+    "reason": "질문 영역 아래에 약 200px가 남아 다른 쪽보다 비어 보인다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m10" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "6쪽 공지 빈도 단정 제거",
+    "change": "파일럿 조건 3의 '주간 운영 공지'를 '파일럿 기간의 운영 공지'로 바꾸고 배포 빈도는 합의 단계에서 정한다.",
+    "reason": "대상 고객이 매주 운영 공지를 보내는지는 공식 자료로 확인하지 않았다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m11" }]
+  },
+  {
+    "card_id": "EB1",
+    "summary": "6쪽 예시 화면 링크 표시",
+    "change": "QR 아래 '가상 체험'을 '예시 화면 체험'으로 바꾸고 메일 본문에는 누를 수 있는 업체별 자료 링크를 둔다.",
+    "reason": "체험 대상이 불분명하고 휴대폰 메일에서는 같은 화면의 QR을 스캔할 수 없다.",
+    "evidence": [{ "ref": "runtime/pipeline-test-v0.7/eb1/review/customer.md#m14" }, { "ref": "docs/plans/DECISIONS_cal-booklet-mcp.md#D-P5" }]
+  }
+]

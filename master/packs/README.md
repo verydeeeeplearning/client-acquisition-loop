@@ -49,3 +49,18 @@
 |---|---|---|---|---|
 | 교육 | EB1 | 가맹본부 | 초안 | 교육 프레임 8.2장 결정 전. 문구는 EB1 시안 1회차와 같다. |
 | 카페·음식점 | B3 | 가맹본부 | 초안 | 커피니 시안 10회차에서 옮겼다. compare 장면은 커피니 신메뉴를 참고한 그림이므로, 다른 고객에게 쓰기 전에 교체해야 한다. |
+
+## 6. 초안 작성과 운영자 승인
+
+MCP의 `save_card_draft`는 카드와 가상 고객 정보 3종을 검사하고 `<data-dir>/pack-drafts/<draft_id>/v<version>.json`에 보관한다. 검사 오류에는 경로, 규칙, 예시를 반환한다. 승인 상태와 이 디렉터리의 원본은 바꾸지 않는다. `preview_booklet`에 `draft_id`를 넣으면 저장된 초안을 렌더링할 수 있다. 렌더러의 `RENDER_*` 오류는 도구 호출 결과에 그대로 전달한다.
+
+`generate_scene_image`는 초안의 `generated/` 폴더에 있는 그림만 참조 이미지로 받는다. 따라서 마스코트 원본이나 고객의 공식 사진은 이미지 생성 입력에 전달할 수 없다. `register_scene_image`는 `<data-dir>/pack-uploads/`의 PNG, JPEG, WebP를 가로 1400px JPEG로 변환해 초안의 `registered/`에 저장한다. 생성과 등록 결과는 모두 사람 확인 대기 상태다. `propose_pack_change`는 근거가 있는 수정 제안을 `<data-dir>/pack-proposals/`에 보관한다.
+
+운영자가 검토한 뒤에만 아래 명령으로 승인한다. `--reviewed-warnings` 파일은 유지할 업종 간 문장마다 `{path, text, other_card, reason}`을 담은 JSON 배열이다. `--preview-run-ids`는 결정적 검사 오류가 없는 미리보기 실행 ID를 쉼표로 구분한다. 명령은 카드 상태를 `approved`로 바꾸고 버전을 올리며, 승인 이력과 미리보기 근거를 별도 보관한다.
+
+```powershell
+node scripts/cli.mjs pack-proposals --data-dir <데이터 폴더>
+node scripts/cli.mjs pack-approve --data-dir <데이터 폴더> --draft-id <초안 ID> --expected-version <버전> --note <승인 사유> --confirm-scenes --preview-run-ids <실행 ID> --reviewed-warnings <검토 기록 JSON>
+```
+
+기존 EB1과 B3 장면 6장은 원본 PNG로 유지한다. 이 파일을 변환하면 카드 자산 경로와 골든 IR을 함께 바꿔야 하므로, 이번 등록 기능에 소급 적용하지 않는다. 새 장면은 등록 시 1400px JPEG로 저장한다.

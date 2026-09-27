@@ -2,7 +2,7 @@
 // database, write only preview runs in the data folder, and change no account, card approval or master content.
 import { BookletError } from '../booklet/domain/errors.mjs';
 
-export const PACK_TOOL_NAMES = Object.freeze(['list_packs', 'get_card', 'validate_profile', 'preview_booklet', 'get_run']);
+export const PACK_TOOL_NAMES = Object.freeze(['list_packs', 'get_card', 'validate_profile', 'preview_booklet', 'get_run', 'save_card_draft', 'generate_scene_image', 'register_scene_image', 'propose_pack_change']);
 
 const record = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false });
 const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -11,6 +11,10 @@ const preview = { readOnlyHint: false, destructiveHint: false, idempotentHint: t
 const cardId = { type: 'string', minLength: 1, maxLength: 16, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$', description: 'list_packs가 표시하는 카드 ID(예: EB1)' };
 const profile = { type: 'object', description: 'get_card의 profile_format을 따르는 고객 정보(cal-booklet-profile/v0.1)' };
 const runId = { type: 'string', pattern: '^run-[0-9a-f]{24}$', description: 'preview_booklet이 반환한 실행 ID' };
+const draftId = { type: 'string', pattern: '^draft-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' };
+const version = { type: 'integer', minimum: 1 };
+const sceneKey = { type: 'string', pattern: '^[a-z][a-z0-9_]{0,30}$' };
+const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
 // Booklet errors carry their details as an object. The tool error lists them, so that the agent can fix each item.
 function toolError(error) {
@@ -47,7 +51,7 @@ export function createPackTools({ booklet }) {
     {
       name: 'preview_booklet', title: '고객 책자 미리보기', annotations: preview,
       description: '처리권 없이 카드와 고객 정보로 6쪽 책자를 조립하고 렌더링한 뒤 결정적 검사를 실행한다. 결과는 실행 기록으로 저장하고, 같은 입력에는 같은 실행 ID와 저장된 결과를 반환한다. 쪽별 PNG와 PDF는 파일 경로로 제공한다. 업체 상태, 카드 승인, 발송은 변경하지 않는다.',
-      inputSchema: record({ card_id: cardId, profile }),
+      inputSchema: record({ card_id: cardId, profile, draft_id: draftId }, ['card_id', 'profile']),
       handler: handle(args => booklet.previewBooklet(args)),
     },
     {
@@ -55,6 +59,30 @@ export function createPackTools({ booklet }) {
       description: 'preview_booklet의 실행 기록(카드, 고객, 검사 결과, 대체 문구 항목, 파일 경로)을 실행 ID로 조회한다.',
       inputSchema: record({ run_id: runId }),
       handler: handle(args => booklet.getRun(args)),
+    },
+    {
+      name: 'save_card_draft', title: '업종 카드 초안 저장', annotations: write,
+      description: '업종 팩과 카드 초안을 데이터 폴더에 버전별로 저장하고, 슬롯·기능·문구와 가상 고객 3종의 조립 결과를 검사한다. 승인 상태와 master 원본은 바꾸지 않는다.',
+      inputSchema: record({ draft_id: draftId, expected_version: version, pack: { type: 'object' }, card: { type: 'object' }, profiles: { type: 'array', items: profile, minItems: 3, maxItems: 3 } }, ['pack', 'card', 'profiles']),
+      handler: handle(args => booklet.saveCardDraft(args)),
+    },
+    {
+      name: 'generate_scene_image', title: '장면 이미지 생성', annotations: { ...write, openWorldHint: true },
+      description: 'Codex CLI 호출 1회로 장면 그림 1장을 생성한다. 참조 이미지는 같은 초안의 생성 이미지 폴더만 허용한다. 결과는 사람 확인 대기 상태로 저장한다.',
+      inputSchema: record({ draft_id: draftId, expected_version: version, key: sceneKey, prompt: { type: 'string', minLength: 1, maxLength: 4000 }, input_images: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 600 }, maxItems: 3 } }, ['draft_id', 'expected_version', 'key', 'prompt']),
+      handler: handle(args => booklet.generateSceneImage(args)),
+    },
+    {
+      name: 'register_scene_image', title: '장면 이미지 등록', annotations: write,
+      description: '데이터 폴더의 업로드 이미지를 형식과 크기로 검사해 가로 1400px JPEG로 등록한다. 등록한 그림은 사람 확인 대기 상태이며 이미지 생성 입력으로 쓰지 않는다.',
+      inputSchema: record({ draft_id: draftId, expected_version: version, key: sceneKey, source_file: { type: 'string', minLength: 1, maxLength: 600 } }),
+      handler: handle(args => booklet.registerSceneImage(args)),
+    },
+    {
+      name: 'propose_pack_change', title: '업종 팩 수정 제안', annotations: write,
+      description: '검토에서 발견한 공통 문구나 디자인 문제와 근거를 데이터 폴더의 제안함에 기록한다. 고객 정보, 카드 승인, master 원본은 변경하지 않는다.',
+      inputSchema: record({ card_id: cardId, summary: { type: 'string', minLength: 1, maxLength: 200 }, change: { type: 'string', minLength: 1, maxLength: 1000 }, reason: { type: 'string', minLength: 1, maxLength: 1000 }, evidence: { type: 'array', items: record({ ref: { type: 'string', minLength: 1, maxLength: 300 }, note: { type: 'string', maxLength: 300 } }, ['ref']), minItems: 1, maxItems: 10 } }),
+      handler: handle(args => booklet.proposePackChange(args)),
     },
   ];
 }

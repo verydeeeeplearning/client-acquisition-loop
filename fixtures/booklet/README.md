@@ -11,6 +11,7 @@
 | `fictional-academy-149.json` | `eb1/booklet-6p/target.dryrun-149.json` | 가상 어학원 149곳, 밝은 브랜드 색 |
 | `fictional-academy-fallback.json` | `eb1/booklet-6p/target.dryrun-fallback.json` | 사업장 수, 공지, 과정 이름이 없는 가상 어학원 |
 | `coffeenie.json` | `coffeenie/booklet-6p/content_ir.json`의 company와 personalization | 커피니. 사실 F2, F8, D3 |
+| `avalon.json` | `eb1/candidates.md` 3.1장과 아발론교육 공식 사이트 | 아발론잉글리쉬. 2025년 말 분원 수는 2026-09-27 공정위 정보공개서 확인 기록을 사용했고, 이번 자동 열람에서 공정위 화면은 열리지 않았다. |
 
 시안 입력의 값은 `cal-booklet-profile/v0.1` 형식(`values.<이름> = {value, fact_ids}`)으로 옮겼다. 예를 들어 `branch_total`과 `count_fact_ids`는 `site_total`의 값과 사실 ID가 되었다. 또한 외대HS어학원의 법인명은 정보공개서 사실 F1을 근거로 연결했다.
 
