@@ -297,7 +297,7 @@ export function composeBookletIr({ master, mode = 'fixture', company, plan, fact
     cards: { hero: hero.id, supporting: supporting.map(card => card.id) },
     features_used: features,
     planned_feature_ids: plannedFeatures,
-    slots: [...usedSlots.values()].sort((a, b) => a.key.localeCompare(b.key)),
+    slots: [...usedSlots.values()].sort((a, b) => a.key.localeCompare(b.key, 'en')),
     facts: facts.filter(fact => cited.has(fact.id)),
     scene_adjustments: [...adjusted.values()],
     pages,

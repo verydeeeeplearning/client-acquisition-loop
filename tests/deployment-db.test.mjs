@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import { openDatabase, migrate } from '../packages/db/index.mjs';
 import { createDeploymentAdapter } from '../packages/runtime/deployment-db.mjs';
 import { paused, setPause } from '../packages/core/store.mjs';
 
-const manifest = { database_schema: { min: 1, max: 3 }, job_contract_versions: ['1'], stage_implementation_versions: ['1'] };
+// The fixture database carries every repository migration, so the schema range comes from the release contract.
+const contract = JSON.parse(await fs.readFile(new URL('../release.contract.json', import.meta.url), 'utf8'));
+const manifest = { database_schema: contract.database_schema, job_contract_versions: ['1'], stage_implementation_versions: ['1'] };
 async function fixture(t) {
   const db = await openDatabase(); await migrate(db); t.after(() => db.close());
   let time = new Date('2026-09-22T00:00:00Z');

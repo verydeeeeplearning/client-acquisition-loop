@@ -66,7 +66,14 @@ export function fakeCatalogue(log = []) {
       // each file is replaced in one step, like the staged cache of renderCatalogue.
       const staged = path.join(directory, `.${name}.${Math.random().toString(36).slice(2)}`);
       await fs.writeFile(staged, body);
-      await fs.rename(staged, path.join(directory, name));
+      try {
+        await fs.rename(staged, path.join(directory, name));
+      } catch (error) {
+        // Windows refuses to replace a file that another render is hashing. The body is the same for every render
+        // of this role, so the first writer's file stays, as renderCatalogue keeps the first finished directory.
+        await fs.rm(staged, { force: true });
+        if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+      }
       files.push({ name, kind, mime, path: path.join(directory, name), sha256: hash(body) });
     }
     return { role, files, layout: { passed: true, problems: [], pdf_pages: 10 }, reused: log.filter(item => item === role).length > 1 };
