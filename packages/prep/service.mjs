@@ -13,15 +13,17 @@ import { readiness } from '../core/config.mjs';
 import { kstParts } from '../core/time.mjs';
 import { loadMaster } from '../master/index.mjs';
 import { validate, types } from '../master/schema.mjs';
-import { composeBookletIr, allowedCards } from '../booklet/compose.mjs';
+import { composeBookletIr } from '../booklet/compose.mjs';
 import { ADJUSTABLE_TARGETS } from '../booklet/ir.mjs';
-import { checkBookletIr, allowedNumbers, textIssues, reviewCriteria } from '../booklet/checks.mjs';
+import { checkBookletIr, textIssues, reviewCriteria } from '../booklet/checks.mjs';
 import { renderBooklet } from '../booklet/render.mjs';
 import { renderCatalogue } from '../booklet/catalogue.mjs';
 import { demoModel, checkDemo, demoHtml } from '../booklet/demo.mjs';
 import { analyzeCustomer } from '../orchard/index.mjs';
 import { classifySegment } from './classify.mjs';
 import { createBookletService } from '../booklet/infrastructure/booklet-service.mjs';
+import { profileDifference } from '../booklet/domain/review-criteria.mjs';
+import { createBookletFormatHandlers } from './booklet-formats.mjs';
 
 const { string, text, integer, number, boolean, array, object, optional, anyOf, oneOf } = types;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -39,6 +41,7 @@ const invalid = (code, message, details) => Object.assign(new Error(message), { 
 const summary = problems => problems.slice(0, 3).map(problem => `${problem.code} ${problem.path ?? ''} ${problem.message ?? ''}`.trim()).join('; ');
 const lens = object({ verdict: oneOf('pass', 'repair', 'hold'), notes: array(text(300), { max: 10 }) });
 const reviewShape = object({ booklet_version: integer({ min: 1 }), verdict: oneOf('pass', 'repair', 'hold'), lenses: object(Object.fromEntries(LENSES.map(name => [name, lens]))), instructions: array(text(300), { max: 10 }) });
+const conceptRecheckShape = object({ booklet_version: integer({ min: 1 }), verdict: oneOf('pass', 'repair', 'hold'), lenses: object({ concept: lens }), instructions: array(text(300), { max: 10 }) });
 const draftShape = object({ subject: text(60), summary: array(text(90), { min: 3, max: 3 }), pilot_line: text(120), call_to_action: text(30), followup_subject: text(60), followup_opening: text(160) });
 const factShape = kinds => object({
   id: string({ pattern: /^F\d{1,3}$/ }),
@@ -218,10 +221,12 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     };
   }
   function packIdentity(member, config) {
-    const packId = 'pack-' + hash([member.id, 'booklet-v1']).slice(0, 24);
+    const packId = 'pack-' + hash([member.id, config.releases.proposal_format]).slice(0, 24);
     requireValue(config.mode === 'fixture' || env.CAL_LINK_SECRET?.length >= 32, 'Production link secret missing', 'CONFIG_REQUIRED');
     return { packId, token: hash([packId, 'public', env.CAL_LINK_SECRET ?? 'fixture-link-secret']).slice(0, 40) };
   }
+  const formats = createBookletFormatHandlers({ sixPage, env, packIdentity });
+  const formatOf = config => formats[config.releases.proposal_format];
   // Composer input for this company: the fixture label, sender and demo link follow the mode.
   function composition({ master: content, config, member, account }) {
     const plan = member.booklet_plan, segment = member.segment, facts = member.research?.facts ?? [];
@@ -245,6 +250,9 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const { member, account, master: content, config } = await context(job);
     const latest = await latestVersion(member.id);
     const render = latest?.render;
+    const reviews = await reviewsOf(member.id);
+    const recheck = config.releases.proposal_format === 'booklet-6p' && job.stage === 'review' && reviews.filter(review => review.verdict === 'repair').length >= 2;
+    const priorProfile = recheck && latest?.version > 1 ? (await db.query('SELECT profile FROM booklet_versions WHERE member_id=$1 AND version=$2', [member.id, latest.version - 1])).rows[0]?.profile : null;
     return {
       stage: job.stage,
       lease_until: iso(job.lease_until),
@@ -253,8 +261,9 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       research_final: Boolean(member.research?.final),
       segment: member.segment ?? null,
       booklet_plan: member.booklet_plan ?? null,
-      booklet: latest ? { version: latest.version, format: latest.format, ir_hash: latest.ir_hash, ir: latest.ir, profile: latest.profile ?? null, render: render ? { passed: render.passed, instructions: render.instructions, pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path), pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null } : null, review_criteria: latest.format === 'booklet-6p' ? null : reviewCriteria(latest.ir, { master: content, mode: config.mode }) } : null,
-      reviews: (await reviewsOf(member.id)).map(review => ({ iteration: review.iteration, booklet_version: review.booklet_version, verdict: review.verdict, instructions: review.instructions })),
+      booklet: latest ? { version: latest.version, format: latest.format, ir_hash: latest.ir_hash, ir: latest.ir, profile: latest.profile ?? null, render: render ? { passed: render.passed, instructions: render.instructions, pages: render.files.filter(file => file.kind === 'booklet_page').map(file => file.path), pdf: render.files.find(file => file.kind === 'booklet_pdf')?.path ?? null } : null, review_criteria: formatOf(config).criteria(latest.ir, { content, config }) } : null,
+      reviews: reviews.map(review => ({ iteration: review.iteration, booklet_version: review.booklet_version, verdict: review.verdict, instructions: review.instructions })),
+      ...(recheck ? { review_mode: 'concept_diff', profile_diff: profileDifference(priorProfile, latest.profile) } : {}),
       email_draft: member.email_draft ?? null,
     };
   }
@@ -301,7 +310,8 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const stored = { ...result.segment, evidence_ids: result.evidence_ids };
     const write = async tx => { await tx.query('UPDATE members SET segment=$2 WHERE id=$1', [member.id, stored]); return { segment: result.segment, evidence_ids: result.evidence_ids }; };
     let reason = result.hold;
-    if (!reason && !allowedCards(content, result.segment, { mode: config.mode }).length) reason = { code: 'NO_ALLOWED_CARDS', message: `No usable cards for ${result.segment.entity_role} ${result.segment.size_band}` };
+    const candidates = await formatOf(config).cards({ content, segment: result.segment, config, account });
+    if (!reason && !candidates.length) reason = { code: 'NO_ALLOWED_CARDS', message: `No usable cards for ${result.segment.entity_role} ${result.segment.size_band}` };
     if (reason) {
       await checkpoint(job, write, { keep: false });
       return { segment: result.segment, ...(await hold(job, reason.code, reason.message)) };
@@ -315,10 +325,13 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const { member, master: content, config, account, product } = await context(job);
     requireValue(member.research?.final && member.segment?.entity_role, 'Research and classification must finish first', 'STAGE_ORDER');
     const { analyze = analyzeCustomer, ...options } = orchard;
+    const format = config.releases.proposal_format;
+    const packCards = format === 'booklet-6p' ? await formatOf(config).cards({ content, segment: member.segment, config, account }) : [];
+    const approvedCardIds = config.booklet?.approved_cards?.[account.industry_id] ?? packCards.map(card => card.id);
     let analysis;
     try {
       analysis = await analyze({
-        master: content, mode: config.mode, release: product, account, facts: member.research.facts, segment: member.segment,
+        master: content, mode: config.mode, format, release: product, account, facts: member.research.facts, segment: member.segment, cards: packCards, approvedCardIds,
         outputDir: path.join(dataDir, 'orchard-private', member.id), cacheDir: path.join(dataDir, 'orchard-cache'),
         repositoryAnalysis: config.orchard?.repository_analysis ?? 'per_commit', maxAiCalls: config.budgets?.max_harness_ai_calls ?? 180, env, clock: now,
         reserve: async () => { await reserveBudget(db, 'orchard:' + member.id, budgetScopes(job), config.budgets.max_harness_customer_reservation); },
@@ -392,7 +405,8 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(member.booklet_plan && member.segment, 'The Orchard plan and segment must exist before writing', 'STAGE_ORDER');
     const draft = await sixPage.draftProfile({ account: { ...account, is_fictional: config.mode === 'fixture' }, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan, approved_card_ids: config.booklet?.approved_cards?.[account.industry_id] });
     const latest = await latestVersion(member.id);
-    return { ...draft, previous_version: latest?.version ?? null, previous_profile: latest?.profile ?? null, repair: { layout_instructions: latest?.render && !latest.render.passed ? latest.render.instructions : [] } };
+    const lastReview = (await reviewsOf(member.id)).at(-1);
+    return { ...draft, previous_version: latest?.version ?? null, previous_profile: latest?.profile ?? null, repair: { layout_instructions: latest?.render && !latest.render.passed ? latest.render.instructions : [], review_instructions: lastReview?.verdict === 'repair' ? lastReview.instructions : [] } };
   }
 
   async function saveBookletProfile(input = {}) {
@@ -401,9 +415,13 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(config.releases.proposal_format === 'booklet-6p', 'This campaign saves booklet IR', 'FORMAT_MISMATCH');
     requireValue(member.booklet_plan && member.segment, 'The Orchard plan and segment must exist before writing', 'STAGE_ORDER');
     requireValue(input.profile && typeof input.profile === 'object' && !Array.isArray(input.profile), 'Send a customer profile', 'INVALID_INPUT');
+    const sender = config.booklet?.sender ?? {};
+    const base = String(env.CAL_PUBLIC_BASE_URL ?? '').replace(/\/$/, '');
+    const senderReady = ['company', 'contact'].every(key => typeof sender[key] === 'string' && sender[key].trim() && !sender[key].includes('['));
+    const publicUrl = senderReady && base ? `${base}/p/${packIdentity(member, config).token}` : null;
     const { ir, profile, card } = await sixPage.composeRecordedProfile({
       account, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan,
-      profile: input.profile, sender: config.mode === 'fixture' ? {} : config.booklet?.sender ?? {}, is_fictional: config.mode === 'fixture', approved_card_ids: config.booklet?.approved_cards?.[account.industry_id],
+      profile: input.profile, sender, publicUrl, is_fictional: config.mode === 'fixture', approved_card_ids: config.booklet?.approved_cards?.[account.industry_id],
     });
     return storeVersion(job, member, { ir, checks: { pending: true, errors: [] }, profile, cardId: card.id }, input);
   }
@@ -491,19 +509,27 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const job = await resolveJob(input, 'review');
     const { member, config, master: content } = await context(job);
     const review = { booklet_version: input.booklet_version, verdict: input.verdict, lenses: input.lenses, instructions: input.instructions ?? [] };
-    const problems = validate(reviewShape, review, 'review');
+    const previous = await reviewsOf(member.id);
+    const sixPageReview = config.releases.proposal_format === 'booklet-6p';
+    const conceptRecheck = sixPageReview && previous.filter(item => item.verdict === 'repair').length >= 2;
+    const problems = validate(conceptRecheck ? conceptRecheckShape : reviewShape, review, 'review');
     if (problems.length) throw invalid('INVALID_REVIEW', `The review record is invalid: ${summary(problems)}`, problems);
-    requireValue(review.verdict !== 'pass' || LENSES.every(name => review.lenses[name].verdict === 'pass'), 'A passing review needs every lens to pass', 'INVALID_REVIEW');
-    requireValue(review.verdict !== 'repair' || review.instructions.length > 0, 'A repair verdict needs repair instructions', 'INVALID_REVIEW');
+    requireValue(review.verdict !== 'pass' || (conceptRecheck ? review.lenses.concept.verdict === 'pass' && review.lenses.concept.notes.length > 0 : LENSES.every(name => review.lenses[name].verdict === 'pass')), 'A passing review needs every required lens to pass', 'INVALID_REVIEW');
+    requireValue(conceptRecheck || review.verdict !== 'repair' || review.instructions.length > 0, 'A repair verdict needs repair instructions', 'INVALID_REVIEW');
     const latest = await latestVersion(member.id);
     requireValue(latest?.render?.passed && latest.version === review.booklet_version, `Review the latest rendered version ${latest?.version ?? '-'}`, 'VERSION_CONFLICT');
+    if (conceptRecheck) {
+      const before = (await db.query('SELECT profile FROM booklet_versions WHERE member_id=$1 AND version=$2', [member.id, latest.version - 1])).rows[0]?.profile;
+      const diff = profileDifference(before, latest.profile);
+      requireValue(diff.length > 0, 'The final concept recheck needs changed customer profile values', 'REVIEW_NO_DIFF');
+    }
     if (review.verdict === 'pass') {
-      const criteria = reviewCriteria(latest.ir, { master: content, mode: config.mode });
+      const criteria = formatOf(config).criteria(latest.ir, { content, config });
       if (!criteria.passed) throw invalid('REVIEW_CRITERIA', `A passing review must meet the app criteria: ${summary(criteria.problems)}`, criteria.problems);
     }
-    const iteration = (await reviewsOf(member.id)).length + 1;
+    const iteration = previous.length + 1;
     const maxReviews = config.runtime?.max_booklet_reviews ?? 2;
-    const outcome = review.verdict === 'repair' && iteration >= maxReviews ? 'limit' : review.verdict;
+    const outcome = conceptRecheck && review.verdict !== 'pass' ? 'limit' : !sixPageReview && review.verdict === 'repair' && iteration >= maxReviews ? 'limit' : review.verdict;
     const output = await checkpoint(job, async tx => {
       await tx.query('INSERT INTO booklet_reviews(member_id,iteration,booklet_version,lenses,verdict,instructions,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)', [member.id, iteration, review.booklet_version, review.lenses, review.verdict, JSON.stringify(review.instructions), iso(now())]);
       if (outcome === 'pass') return { iteration, verdict: 'pass', booklet_version: review.booklet_version };
@@ -511,7 +537,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       return null;
     }, { keep: outcome === 'pass' || outcome === 'repair' });
     // The user sees the reviewer's reasons in the hold reason.
-    const notes = LENSES.filter(name => review.lenses[name].verdict !== 'pass').flatMap(name => review.lenses[name].notes.map(note => `${name}: ${note}`));
+    const notes = (conceptRecheck ? ['concept'] : LENSES).filter(name => review.lenses[name].verdict !== 'pass').flatMap(name => review.lenses[name].notes.map(note => `${name}: ${note}`));
     if (outcome === 'hold') return { iteration, ...(await hold(job, 'REVIEW_HELD', ['The reviewer held the booklet for the user', ...notes.slice(0, 3)].join('; '))) };
     if (outcome === 'limit') return { iteration, ...(await hold(job, 'REVIEW_LIMIT', [`The booklet did not pass after ${iteration} reviews`, ...review.instructions.slice(0, 3)].join('; '))) };
     return { iteration, verdict: outcome, ...(await finish(job, output, input)) };
@@ -530,8 +556,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const problems = validate(draftShape, draft, 'draft');
     if (!problems.length) {
       const entries = [['draft.subject', draft.subject], ['draft.opening', opening], ...draft.summary.map((line, index) => [`draft.summary[${index}]`, line]), ['draft.pilot_line', draft.pilot_line], ['draft.call_to_action', draft.call_to_action], ['draft.followup_subject', draft.followup_subject], ['draft.followup_opening', draft.followup_opening]];
-      const { ir } = version;
-      const numbers = allowedNumbers({ master: content, mode: config.mode, cardIds: [ir.cards.hero, ...ir.cards.supporting], slotValues: ir.slots.map(slot => slot.value), facts: member.research?.facts ?? [] });
+      const numbers = formatOf(config).emailNumbers({ version, member, content, config });
       problems.push(...textIssues(entries.map(([at, value]) => ({ path: at, text: value })), { master: content, mode: config.mode, numbers }));
       for (const [at, value] of entries) if (/https?:\/\/|www\.|[^\s@]+@[^\s@]+\.[^\s@]+/i.test(value)) problems.push({ code: 'LINK_IN_TEXT', path: at, message: 'links and addresses are added by the app' });
     }
@@ -553,10 +578,11 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(review?.verdict === 'pass' && latest?.render?.passed && review.booklet_version === latest.version && draft.booklet_version === latest.version, 'The passing review, the rendered booklet and the email draft must use the same version', 'VERSION_CONFLICT');
     const files = latest.render.files.filter(file => PUBLISHED_KINDS.includes(file.kind));
     requireValue(files.some(file => file.kind === 'booklet_pdf'), 'The rendered booklet has no PDF', 'VERSION_CONFLICT');
+    formatOf(config).validateReady({ latest, files, member, config });
     for (const file of files) requireValue(hash(await fs.readFile(file.path)) === file.sha256, `Rendered file ${file.name} changed after the review`, 'ARTIFACT_CHANGED');
     const { packId, token } = packIdentity(member, config);
     const plan = member.booklet_plan;
-    const manifest = { format: 'booklet-v1', account_id: member.account_id, booklet_version: latest.version, ir_hash: latest.ir_hash, hero_card_id: plan.hero_card_id, supporting_card_ids: plan.supporting_card_ids, planned_feature_ids: latest.ir.planned_feature_ids, fictional: latest.ir.company.is_fictional, demo: latest.render.demo ?? null, catalogue: latest.render.catalogue ?? null, files: files.map(({ name, kind, mime, sha256 }) => ({ name, kind, mime, sha256 })), qa: { layout_passed: true, pdf_pages: latest.render.pdf_pages, font: latest.render.font } };
+    const manifest = { format: config.releases.proposal_format, account_id: member.account_id, booklet_version: latest.version, ir_hash: latest.ir_hash, hero_card_id: plan.hero_card_id, ...formatOf(config).manifestFields({ plan, ir: latest.ir }), fictional: latest.ir.company.is_fictional, demo: latest.render.demo ?? null, catalogue: latest.render.catalogue ?? null, files: files.map(({ name, kind, mime, sha256 }) => ({ name, kind, mime, sha256 })), qa: { layout_passed: true, pdf_pages: latest.render.pdf_pages, font: latest.render.font } };
     const outreach = { subject: draft.subject, opening: draft.opening, lines: [...draft.summary, draft.pilot_line], call_to_action: draft.call_to_action, followup_subject: draft.followup_subject, followup_opening: draft.followup_opening };
     const output = await checkpoint(job, async tx => {
       await tx.query(`INSERT INTO packs(id,member_id,token,scenario_id,product_release_id,material_id,manifest,status,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,'private',$8)

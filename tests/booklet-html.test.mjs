@@ -89,3 +89,18 @@ test('an image referenced by a page must be provided', async () => {
   delete images.b3_after;
   assert.throws(() => buildBookletHtml(ir, { font: 'AAAA', images, theme: brandTheme(undefined) }), { code: 'RENDER_IMAGE_MISSING' });
 });
+
+test('a supplied account link renders a scannable QR image and a clickable text link', async () => {
+  const ir = await readJson('fixtures/booklet/golden/EB1-hufshs.ir.json');
+  const url = 'https://cal.example.com/p/0123456789abcdef0123456789abcdef01234567';
+  ir.pages[5].qr.url = url;
+  delete ir.pages[5].qr.placeholder;
+  ir.pages[5].link.url = url;
+  ir.pages[5].link.text = '자료 열기';
+  delete ir.pages[5].link.placeholder;
+  const html = buildBookletHtml(ir, { font: 'AAAA', images: { ...placeholderImages(ir), qr: 'data:image/png;base64,AAAA' }, theme: brandTheme(ir.company.brand_design) }).html;
+  assert.match(html, /<img[^>]+src="data:image\/png;base64,AAAA"/);
+  assert.match(html, /<a href="https:\/\/cal\.example\.com\/p\/0123456789abcdef0123456789abcdef01234567"/);
+  assert.ok(!html.includes('[QR 코드 자리]'));
+  assert.ok(!html.includes('[기능 설명 링크]'));
+});

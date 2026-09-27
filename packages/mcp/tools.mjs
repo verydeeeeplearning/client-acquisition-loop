@@ -60,6 +60,7 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     as_of_date: str(10, { format: 'date', description: '수치의 기준일' }),
   }, ['id', 'kind', 'text', 'source_url', 'quote', 'collected_at']);
   const lens = record({ verdict: { type: 'string', enum: ['pass', 'repair', 'hold'] }, notes: list(str(300), 10) });
+  const reviewLenses = record({ industry: lens, concept: lens, customer: lens, image: lens }, sixPage ? ['concept'] : ['industry', 'concept', 'customer', 'image']);
   const draft = record({
     subject: str(60), summary: list(str(90), 3, 3), pilot_line: str(120), call_to_action: str(30),
     followup_subject: str(60), followup_opening: str(160),
@@ -140,8 +141,8 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
     },
     {
       name: 'record_review', title: '책자 검토 기록', annotations: write,
-      description: 'review 처리권으로 업종, 컨셉, 고객, 이미지 네 관점의 판단을 기록한다. 검토한 책자 버전이 최신 렌더링 버전과 다르면 거부한다. pass는 앱이 두 기준(2쪽에 고객사 사실 1개 이상, 6쪽 자주 받는 질문 4개 주제)을 다시 확인하고, 맞지 않으면 REVIEW_CRITERIA로 거부한다. repair는 수정 지시가 필요하고, 두 번째 검토에서도 통과하지 못하면 사용자 검토 대기로 간다.',
-      inputSchema: record({ claim_id: claimId, booklet_version: { type: 'integer', minimum: 1 }, verdict: { type: 'string', enum: ['pass', 'repair', 'hold'] }, lenses: record({ industry: lens, concept: lens, customer: lens, image: lens }), instructions: list(str(300), 10), claim_next: claimNext }, ['claim_id', 'booklet_version', 'verdict', 'lenses']),
+      description: sixPage ? 'review 처리권으로 6쪽 책자의 업종, 컨셉, 고객, 이미지 관점을 기록한다. 처음 두 번의 검토에는 네 관점이 모두 필요하다. 두 번째 수정 뒤에는 get_account의 profile_diff만 컨셉 관점으로 재확인한다. 최신 렌더링 버전과 2쪽 사실, 5쪽 안심 주제를 앱이 다시 검사한다.' : 'review 처리권으로 업종, 컨셉, 고객, 이미지 네 관점의 판단을 기록한다. 검토한 책자 버전이 최신 렌더링 버전과 다르면 거부한다. pass는 앱이 두 기준(2쪽에 고객사 사실 1개 이상, 6쪽 자주 받는 질문 4개 주제)을 다시 확인하고, 맞지 않으면 REVIEW_CRITERIA로 거부한다. repair는 수정 지시가 필요하고, 두 번째 검토에서도 통과하지 못하면 사용자 검토 대기로 간다.',
+      inputSchema: record({ claim_id: claimId, booklet_version: { type: 'integer', minimum: 1 }, verdict: { type: 'string', enum: ['pass', 'repair', 'hold'] }, lenses: reviewLenses, instructions: list(str(300), 10), claim_next: claimNext }, ['claim_id', 'booklet_version', 'verdict', 'lenses']),
       handler: args => prep.recordReview(args),
     },
     {

@@ -1,6 +1,7 @@
-import { mkdir, realpath, lstat, open } from 'node:fs/promises';
+import { mkdir, realpath, lstat, open, link, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { randomUUID } from 'node:crypto';
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { assert, requireValue, boundedBytes, readBody } from './common.mjs';
@@ -23,8 +24,13 @@ export class LocalArtifactStore {
   }
   async put({ key, body, contentType }) {
     requireValue(contentType, 'Content type'); const bytes = boundedBytes(body, this.maxBytes); const path = await this.path(key, true);
-    // Immutable files: existing keys must never be silently overwritten.
-    const file = await open(path, 'wx', 0o600); try { await file.writeFile(bytes); } finally { await file.close(); }
+    // Publish only a complete file; concurrent readers must never see partial bytes.
+    const staged = `${path}.${process.pid}.${randomUUID()}.staging`;
+    try {
+      const file = await open(staged, 'wx', 0o600);
+      try { await file.writeFile(bytes); } finally { await file.close(); }
+      await link(staged, path);
+    } finally { await rm(staged, { force: true }); }
     return { key, size: bytes.length, contentType };
   }
   async get(key) {

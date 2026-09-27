@@ -25,6 +25,7 @@ import { MarkdownFeatureLedger } from './markdown-feature-ledger.mjs';
 import { PlaywrightRenderer } from './playwright-renderer.mjs';
 import { YamlPackRepository } from './yaml-pack-repository.mjs';
 import { loadMaster } from '../../master/index.mjs';
+import { approvedSixPageCards } from '../../orchard/six-page-plan.mjs';
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const sha256 = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -86,6 +87,10 @@ export function createBookletService({ root = REPOSITORY_ROOT, dataDir, env = {}
       return previewBooklet(input, { ...ports, packs: { loadCard: async () => ({ pack: draft.pack, card: draft.card, assets: { scenes } }) } });
     },
     getRun: input => getRun(input, ports),
+    approvedCards: async ({ segment, approvedCardIds }) => {
+      const cards = await ports.packs.allCards();
+      return approvedSixPageCards({ segment, cards, approvedCardIds: approvedCardIds ?? cards.map(card => card.id) });
+    },
     saveCardDraft: input => {
       const scenes = Object.fromEntries(Object.entries(input.card?.scenes ?? {}).map(([key, file]) => [key, path.join('master', 'packs', input.pack.industry_id, file).split(path.sep).join('/')]));
       return saveCardDraft({ ...input, assets: { scenes } }, ports);

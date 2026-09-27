@@ -34,7 +34,7 @@ export function checkBooklet({ ir, metrics, theme, documentTitle, ledgerIds }) {
 
   // 1. Customer-visible strings with their paths; identifier fields are excluded.
   const texts = [...walk(ir.pages, 'pages'), ...walk(ir.chrome, 'chrome'), ...walk({ product: ir.sender.product, tagline: ir.sender.tagline }, 'sender')]
-    .filter(([p]) => !ID_KEYS.test(p));
+    .filter(([p]) => !ID_KEYS.test(p) && !/\.(?:qr|link)\.url$/.test(p));
   const isScreen = p => /\.screen\./.test(p);
 
   // 2. Service name: customer material uses '마이파이소' (structure decision 3).

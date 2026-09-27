@@ -10,4 +10,4 @@ export const SELECTION_INSTRUCTION = ' Select up to 24 exact candidate file path
 export const SOURCE_EVIDENCE_INSTRUCTION = ' Extract implementation or test evidence, limitations and conflicts. Exact substring quotes only; not production proof.';
 
 // The final call uses the booklet_plan contract instead of the Harness deck plan.
-export const bookletPlanPrompt = () => fs.readFile(new URL('./booklet-plan.md', import.meta.url), 'utf8');
+export const bookletPlanPrompt = (format = 'booklet-v1') => fs.readFile(new URL(format === 'booklet-6p' ? './booklet-plan-6p.md' : './booklet-plan.md', import.meta.url), 'utf8');

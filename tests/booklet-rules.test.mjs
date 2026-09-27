@@ -186,3 +186,14 @@ test('site nouns are compared as text, so that characters with a regular express
     assert.deepEqual(result.errors.filter(e => e.rule === '익명 사업장 표기'), [], site);
   }
 });
+
+test('system-created account URLs are not treated as unsupported customer numbers', async () => {
+  const { expected, ...input } = await inputs('EB1-hufshs');
+  const url = 'https://cal.example.com/p/0123456789abcdef0123456789abcdef01234567';
+  input.ir.pages[5].qr.url = url;
+  input.ir.pages[5].link.url = url;
+  delete input.ir.pages[5].qr.placeholder;
+  delete input.ir.pages[5].link.placeholder;
+  const result = checkBooklet({ ...input, ledgerIds });
+  assert.deepEqual(result.errors.filter(item => item.rule === '숫자 출처'), []);
+});

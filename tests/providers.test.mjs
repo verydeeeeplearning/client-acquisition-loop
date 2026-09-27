@@ -91,6 +91,17 @@ test('local storage enforces immutable bounded safe paths', async () => {
     await symlink(root, join(root, 'linked'), 'junction'); await assert.rejects(store.get('linked/pack/file.txt'), /Symlink/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+test('concurrent immutable writes expose a complete artifact at the winning key', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'cal-provider-race-'));
+  try {
+    const store = new LocalArtifactStore({ root, maxBytes: 2_000_000 });
+    const body = Buffer.alloc(1_000_000, 0x5a);
+    const results = await Promise.allSettled(Array.from({ length: 8 }, () => store.put({ key: 'shared/artifact.bin', body, contentType: 'application/octet-stream' })));
+    assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+    assert.ok(results.filter(result => result.status === 'rejected').every(result => result.reason.code === 'EEXIST'));
+    assert.deepEqual(await store.get('shared/artifact.bin'), body);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 test('private S3 commands are injectable, immutable and signed with bounded expiry', async () => {
   const calls = []; const client = { send: async (cmd, opts) => { calls.push(cmd); assert.ok(opts.abortSignal); return { Body: Readable.from([Buffer.from('abc')]), ContentLength: 3 }; } };
   const store = new S3ArtifactStore({ bucket: 'test', client, presigner: async (_, cmd, opts) => { assert.equal(cmd.input.Key, 'pack/a'); assert.equal(opts.expiresIn, 300); return 'https://signed.example.test'; } });

@@ -5,7 +5,7 @@ import { loadApprovedCard } from './draft-profile.mjs';
 
 // Ports: packs.loadCard and assets.shared. The authoritative facts come from the member record,
 // so facts supplied inside a profile cannot authorize a value or a brand color.
-export async function composeRecordedProfile({ account, segment, facts = [], plan, profile, sender = {}, is_fictional = Boolean(account?.is_fictional), approved_card_ids }, { packs, assets = {} }) {
+export async function composeRecordedProfile({ account, segment, facts = [], plan, profile, sender = {}, publicUrl = null, is_fictional = Boolean(account?.is_fictional), approved_card_ids }, { packs, assets = {} }) {
   const { pack, card, assets: cardAssets } = await loadApprovedCard({ account, segment, plan, approved_card_ids }, { packs });
   const canonical = { ...structuredClone(profile), is_fictional, facts: structuredClone(facts) };
   const checked = validateProfile(canonical, card);
@@ -28,5 +28,14 @@ export async function composeRecordedProfile({ account, segment, facts = [], pla
     })) throw new BookletError('PROFILE_COLOR_UNRECORDED', `Color ${color.hex} does not match the cited brand_color facts`, { hex: color.hex, fact_ids: color.fact_ids });
   }
   const composed = composeBooklet({ pack, card, profile: canonical, assets: { ...cardAssets, shared: assets.shared ?? {} }, sender });
+  if (publicUrl) {
+    const url = new URL(publicUrl);
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1')) throw new BookletError('PUBLIC_URL_INVALID', 'The material URL must be HTTPS or loopback HTTP');
+    composed.ir.pages[5].qr.url = url.href;
+    composed.ir.pages[5].link.url = url.href;
+    composed.ir.pages[5].link.text = '자료 열기';
+    delete composed.ir.pages[5].qr.placeholder;
+    delete composed.ir.pages[5].link.placeholder;
+  }
   return { ...composed, profile: canonical, card };
 }

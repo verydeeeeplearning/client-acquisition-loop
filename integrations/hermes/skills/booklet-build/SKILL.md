@@ -1,10 +1,10 @@
 ---
 name: booklet-build
-description: Orchard 계획으로 책자 IR을 저장하고 렌더링한다
-version: 0.7.0
+description: Orchard 계획으로 책자 IR 또는 고객 정보를 저장하고 렌더링한다
+version: 0.7.1
 metadata:
   hermes:
-    tags: [client-acquisition, booklet-v1, booklet]
+    tags: [client-acquisition, booklet-v1, booklet-6p, booklet]
     category: sales
 ---
 <!-- cal-owned:client-acquisition-loop -->
@@ -15,18 +15,20 @@ metadata:
 
 원본 Orchard로 업체별 책자 계획을 만들고, 앱이 승인된 카드로 조합한 6쪽 책자 IR을 저장한 뒤 렌더링한다. 책자 문장은 승인된 카드와 책자 문구에서 온다. 이 Skill은 문장을 새로 쓰지 않는다.
 
+캠페인 형식은 `mcp_cal_get_account`의 `booklet.format` 또는 `draft.profile.schema`로 확인한다. `booklet-v1`은 IR을, `booklet-6p`는 고객 정보 프로필을 저장한다. 두 형식의 저장 도구를 섞지 않는다.
+
 ## 입력
 
 - orchard_analysis, booklet_write, render 단계의 처리권.
-- `mcp_cal_run_orchard` 결과의 책자 계획과 책자 IR 초안(`draft.ir`).
+- `mcp_cal_run_orchard` 결과의 책자 계획과 책자 IR 초안(`draft.ir`) 또는 고객 정보 초안(`draft.profile`).
 - 같은 결과의 `draft.review_criteria`. 초안이 앱 검토 기준(2쪽 고객사 사실, 6쪽 자주 받는 질문 4개 주제)을 이미 맞추는지 알려 준다.
 - 수정 단계면 `mcp_cal_get_account`의 `draft.repair`(레이아웃 수정 지시, 검토 수정 지시).
 
 ## 사용하는 도구
 
-- `mcp_cal_next_work`, `mcp_cal_get_account`, `mcp_cal_run_orchard`, `mcp_cal_save_booklet_ir`, `mcp_cal_render_booklet`.
+- `mcp_cal_next_work`, `mcp_cal_get_account`, `mcp_cal_run_orchard`, `mcp_cal_save_booklet_ir`(`booklet-v1`), `mcp_cal_save_booklet_profile`(`booklet-6p`), `mcp_cal_render_booklet`.
 
-## 순서
+## 순서: booklet-v1
 
 1. `mcp_cal_next_work`를 `{"stage": "orchard_analysis"}`로 호출한다.
 2. `mcp_cal_run_orchard`를 호출한다. 결과의 `booklet_plan`에서 대표 카드, 보조 카드, 개인화 값을 확인한다. `next_claim`과 `draft.ir`이 함께 온다.
@@ -34,6 +36,15 @@ metadata:
 4. 저장 결과의 `next_claim`으로 `mcp_cal_render_booklet`을 호출한다. 예약 작업이 claim_next를 false로 보내라고 했으면 그대로 따른다.
 5. 레이아웃 문제가 있으면 업체가 booklet_write 단계로 돌아간다. `mcp_cal_next_work`를 `{"stage": "booklet_write"}`로 호출하고, `mcp_cal_get_account`의 `draft.repair.layout_instructions`에 맞춰 `changes.headlines`로 제목 줄바꿈을 조정해 다시 저장하고 렌더링한다.
 6. 지시받은 업체 수가 남았으면 `{"stage": "booklet_write"}`와 `{"stage": "render"}` 처리권도 가져와 같은 방식으로 처리한다. 검토에서 돌아온 업체는 `draft.repair.review_instructions`를 반영한다.
+
+## 순서: booklet-6p
+
+1. `mcp_cal_next_work`에서 `orchard_analysis` 처리권을 받고 `mcp_cal_run_orchard`를 호출한다. 계획의 `hero_card_id`는 승인된 업종 팩 카드 1개이며 보조 카드는 없다.
+2. 반환된 `draft.profile`의 `missing`, `available_fact_ids`, `brand_color` 안내를 확인한다. 각 개인화 값의 `fact_ids`는 `mcp_cal_get_account`에 기록된 사실 ID만 사용한다. 숫자와 업체명은 근거 없이 만들지 않는다.
+3. 공식 브랜드 색 사실이 2개 이상이면 `brand_design.colors`에서 주 색과 보조 색의 역할을 명시한다. 각 색의 `fact_ids`는 해당 색 값의 공식 사이트 `brand_color` 사실을 가리켜야 한다. 색을 새로 추정하거나 상태 색을 고객 브랜드 색으로 기록하지 않는다.
+4. `mcp_cal_save_booklet_profile`에 처리권과 완성한 `profile`을 보낸다. 앱은 기록된 사실과 승인된 카드를 다시 조합하므로 완성 IR을 직접 보내지 않는다. 발신 정보와 자료 URL도 앱이 넣는다.
+5. 다음 `render` 처리권으로 `mcp_cal_render_booklet`을 호출하고 PNG 6장, PDF, 결정적 검사 결과를 확인한다. 문제가 있으면 `booklet_write` 처리권으로 돌아가 `mcp_cal_get_account`의 `draft.repair`와 직전 `previous_profile`을 참고해 고객 정보 값만 고친다. 카드 고정 문구나 장면 이미지는 고객별 프로필에서 바꾸지 않는다.
+6. 카드 고정 문구가 업체와 맞지 않거나 근거가 부족하면 보류 사유를 기록한다. 카드 승인을 우회하거나 `save_booklet_ir`을 호출하지 않는다.
 
 ## 출력
 
@@ -47,6 +58,7 @@ metadata:
 - 2쪽에는 고객사 사실이 1개 이상 보여야 검토를 통과한다. 대표 카드의 2쪽 장면에 개인화 칸이 없는 카드(예: 가맹점주 카드)는 `pain.timeline` 위치의 장면 조정으로 사실을 넣는다. 넣을 사실이 없으면 조정을 지어내지 말고 보고에 적는다.
 - 장면 조정 문장에는 인용한 사실에 있는 숫자만 쓴다. 인원, 빈도, 매출을 지어내지 않는다.
 - 카드 문장이 고객사와 맞지 않으면 고치지 말고 보고에 적는다. 검토 단계가 판단한다.
+- 위 두 가지 변경 제한은 `booklet-v1`에만 해당한다. `booklet-6p`는 카드가 요구하는 고객 정보 값과 근거 ID만 수정한다.
 
 ## 보류와 오류
 
@@ -54,6 +66,7 @@ metadata:
 - `ORCHARD_PLAN_INVALID`, `ORCHARD_CALL_UNRESOLVED`, `SEGMENT_MISMATCH`, `NO_ALLOWED_CARDS`: 앱이 업체를 사용자 검토 대기로 보냈다. 다시 호출하지 않는다.
 - `ORCHARD_REPOSITORY_BUSY`: 다른 업체가 저장소 분석을 쓰고 있다. 이번 실행에서는 그 업체를 두고 끝낸다.
 - `LAYOUT_LIMIT`: 수정 한도를 넘어 사용자 검토 대기다.
+- `PROFILE_INVALID`, `PROFILE_VALUE_UNRECORDED`, `PROFILE_COLOR_UNRECORDED`: `booklet-6p` 고객 정보의 필수 값, 숫자 근거 또는 색 근거를 확인한다. 사실을 새로 지어내지 않는다.
 
 ## 비용과 작업 한도
 

@@ -447,8 +447,8 @@ function startPage(ctx, p) {
   <p class="cols-title" data-layer="copy" style="top:566px;color:var(--ink);font-size:30px;font-weight:800">${h(p.metrics_title)}</p>
   <div class="cols" style="top:620px">${p.metrics.map(m => `<div class="col"><div class="bubble visual">${icon(m.icon, 44, '#374151', 1.9)}</div><p data-layer="copy">${h(m.text)}</p></div>`).join('')}</div>
   <div class="cta" style="top:850px"><div class="t" data-layer="copy">${icon('mail', 44, '#ffffff', 2)}<b>${h(p.cta)}</b></div>
-    <div class="qr"><div class="box visual" data-layer="placeholder">${h(p.qr.placeholder)}</div><span data-layer="copy">${h(p.qr.label)}</span></div></div>
-  <div class="linkrow" style="top:1176px"><b data-layer="copy">${h(p.link.label)}</b><span data-layer="placeholder">${h(p.link.placeholder)}</span></div>
+    <div class="qr"><div class="box visual" data-layer="${p.qr.url ? 'visual' : 'placeholder'}">${p.qr.url ? `<img style="width:100%;height:100%;object-fit:contain" src="${ctx.image('qr')}" alt="">` : h(p.qr.placeholder)}</div><span data-layer="copy">${h(p.qr.label)}</span></div></div>
+  <div class="linkrow" style="top:1176px"><b data-layer="copy">${h(p.link.label)}</b>${p.link.url ? `<a href="${esc(p.link.url)}" data-layer="copy" style="color:#374151;text-decoration:underline;text-underline-offset:4px">${h(p.link.text ?? '자료 열기')}</a>` : `<span data-layer="placeholder">${h(p.link.placeholder)}</span>`}</div>
   <div class="signoff" data-layer="chrome" style="top:1250px"><img class="mascot visual" data-asset="${esc(p.mascot.asset)}" src="${ctx.image('r6')}" alt=""><div><b>${h(ir.sender.product)}</b><span>${h(ir.sender.tagline)}</span></div></div>
   ${foot(ctx, 6, p.footer)}
 </section>`;

@@ -12,6 +12,7 @@ import { ADJUSTABLE_TARGETS } from '../booklet/ir.mjs';
 import { SAFETY, bookletPlanPrompt } from './prompts.mjs';
 import { fetchRepositoryAt, commitEvidence, customerRepositoryEvidence, compactEvidence } from './repository.mjs';
 import { bookletPlanJsonSchema, checkBookletPlan, sanitizeBookletPlan, fixtureBookletPlan, normalizeSegment } from './plan.mjs';
+import { approvedSixPageCards, sixPagePlanJsonSchema, checkSixPagePlan, fixtureSixPagePlan } from './six-page-plan.mjs';
 
 export { fixtureBookletPlan, checkBookletPlan } from './plan.mjs';
 
@@ -24,8 +25,19 @@ async function readJson(file) {
 // What the final call sees: the allowed cards with the sentences a scene adjustment may
 // replace and the fact slots of their page 2 scene, the facts, and the product features
 // the repository evidence refers to.
-function planInput({ master, mode, account, facts, segment, pages, evidence, planning }) {
+function planInput({ master, mode, account, facts, segment, pages, evidence, planning, format, packCards = [], approvedCardIds = [] }) {
   const usable = usableMaster(master, { mode });
+  if (format === 'booklet-6p') {
+    const allowed = approvedSixPageCards({ segment, cards: packCards, approvedCardIds });
+    return {
+      customer: { name: account.name, website: account.website }, segment,
+      facts: facts.map(({ id, kind, text, value, source_url, quote, as_of_date }) => ({ id, kind, text, value, source_url, quote, as_of_date })),
+      website: pages,
+      allowed_cards: allowed.map(card => ({ id: card.id, industry_id: card.industry_id, segment_id: card.segment_id, perspective: card.perspective, slots: Object.keys(card.slots ?? {}), features_used: card.features_used })),
+      forbidden_phrases: [...usable.charter.checks.forbidden_phrases, ...usable.charter.boundary_cases.items.flatMap(item => item.withheld_phrases)],
+      solution: { commit: evidence.commit, coverage: evidence.coverage, findings: planning },
+    };
+  }
   const cards = allowedCards(master, segment, { mode }).map(card => {
     const booklet = usable.booklets.find(item => item.card === card.id);
     const targets = Object.fromEntries(ADJUSTABLE_TARGETS.map(target => {
@@ -54,23 +66,23 @@ const featureContext = (master, mode) => ({ product_features: usableMaster(maste
 // outputDir holds this customer's checkpoint; a finished analysis is returned again
 // without calls, and an interrupted one is never replayed automatically.
 export async function analyzeCustomer({
-  master, mode = 'fixture', release, account, facts = [], segment, outputDir, cacheDir,
+  master, mode = 'fixture', format = 'booklet-v1', release, account, facts = [], segment, cards = [], approvedCardIds = [], outputDir, cacheDir,
   repositoryAnalysis = 'per_commit', maxAiCalls = 180, env = {}, ai = null, websiteCollector = collectWebsite,
   fetchRepository = fetchRepositoryAt, allowFileProtocol = false, reserve = async () => {}, clock = () => new Date(),
 }) {
   const target = normalizeSegment(segment);
   if (mode === 'fixture') {
-    const plan = fixtureBookletPlan({ master, mode, segment: target, facts });
-    const check = checkBookletPlan(plan, { master, mode, segment: target, facts });
+    const plan = format === 'booklet-6p' ? fixtureSixPagePlan({ segment: target, cards, facts, approvedCardIds }) : fixtureBookletPlan({ master, mode, segment: target, facts });
+    const check = format === 'booklet-6p' ? checkSixPagePlan(plan, { segment: target, cards, facts, approvedCardIds }) : checkBookletPlan(plan, { master, mode, segment: target, facts });
     requireValue(!check.errors.length, `Fixture booklet plan failed its checks: ${check.errors.map(error => error.code).join(', ')}`, 'ORCHARD_PLAN_INVALID');
     return { plan, hold: check.hold, dropped: [], commit: 'FIXTURE', model_calls: 0, repository_reused: false, reused: false };
   }
   requireValue(['per_commit', 'per_customer'].includes(repositoryAnalysis), 'orchard.repository_analysis must be per_commit or per_customer', 'INVALID_INPUT');
   const repository = release?.source_repository;
   requireValue(repository?.commit && repository.commit === master.ledger.source.commit, `The release repository commit ${repository?.commit} differs from the feature ledger commit ${master.ledger.source.commit}`, 'ORCHARD_REPOSITORY_CHANGED');
-  requireValue(allowedCards(master, target, { mode }).length, `No usable cards for ${target.entity_role} ${target.size_band}`, 'NO_ALLOWED_CARDS');
+  requireValue(format === 'booklet-6p' ? approvedSixPageCards({ segment: target, cards, approvedCardIds }).length : allowedCards(master, target, { mode }).length, `No usable cards for ${target.entity_role} ${target.size_band}`, 'NO_ALLOWED_CARDS');
 
-  const inputHash = hash({ account: { id: account.id, website: account.website }, facts, segment: target, master: master.content_hash, commit: repository.commit, repositoryAnalysis });
+  const inputHash = hash({ account: { id: account.id, website: account.website }, facts, segment: target, format, cards: format === 'booklet-6p' ? cards : null, approvedCardIds, master: master.content_hash, commit: repository.commit, repositoryAnalysis });
   await fs.mkdir(outputDir, { recursive: true, mode: 0o700 });
   const statusFile = path.join(outputDir, 'status.json'), resultFile = path.join(outputDir, 'booklet-plan.json');
   const prior = await readJson(statusFile);
@@ -104,12 +116,12 @@ export async function analyzeCustomer({
       ? await commitEvidence({ repository, cacheDir, ai: client, context: featureContext(master, mode), allowFileProtocol, fetch: fetchRepository, clock })
       : await customerRepositoryEvidence({ repository, workDir: path.join(outputDir, 'repository'), ai: client, context: { customer: pages }, allowFileProtocol, fetch: fetchRepository });
     const planning = await compactEvidence(evidence.findings, client, { customer: pages });
-    const schema = bookletPlanJsonSchema({ master, mode, segment: target });
-    const prompt = await bookletPlanPrompt();
-    const raw = await client.ask('booklet_plan', schema, `${SAFETY}\n${prompt}`, planInput({ master, mode, account, facts, segment: target, pages, evidence, planning }));
+    const schema = format === 'booklet-6p' ? sixPagePlanJsonSchema({ segment: target, cards, approvedCardIds }) : bookletPlanJsonSchema({ master, mode, segment: target });
+    const prompt = await bookletPlanPrompt(format);
+    const raw = await client.ask('booklet_plan', schema, `${SAFETY}\n${prompt}`, planInput({ master, mode, account, facts, segment: target, pages, evidence, planning, format, packCards: cards, approvedCardIds }));
     const options = { master, mode, segment: target, facts, evidenceIds: new Set([...facts.map(fact => fact.id), ...pages.map(page => page.id), ...evidence.findings.map(finding => finding.source_id)]) };
-    const { plan, dropped } = sanitizeBookletPlan(raw, options);
-    const check = checkBookletPlan(plan, options);
+    const { plan, dropped } = format === 'booklet-6p' ? { plan: raw, dropped: [] } : sanitizeBookletPlan(raw, options);
+    const check = format === 'booklet-6p' ? checkSixPagePlan(plan, { segment: target, cards, facts, approvedCardIds }) : checkBookletPlan(plan, options);
     if (check.errors.length) {
       await fs.writeFile(statusFile, JSON.stringify({ status: 'plan_invalid', input_hash: inputHash, errors: check.errors }));
       throw fail('ORCHARD_PLAN_INVALID', `The booklet plan failed its checks: ${check.errors.map(error => error.code).join(', ')}`, { details: check.errors });

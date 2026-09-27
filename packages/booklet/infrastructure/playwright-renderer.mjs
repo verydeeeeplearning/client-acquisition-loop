@@ -6,6 +6,7 @@ import { BookletError } from '../domain/errors.mjs';
 import { AssetResolver } from './asset-resolver.mjs';
 import { buildBookletHtml, pairedScene, PAGE_WIDTH, PAGE_HEIGHT, FOOTER_TOP } from './renderer/html.mjs';
 import { measurePages } from './renderer/metrics.mjs';
+import QRCode from 'qrcode';
 
 const IMAGE_FILE = /\.(png|jpe?g|webp)$/i;
 const SOURCE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
@@ -81,6 +82,7 @@ export class PlaywrightRenderer {
     try {
       const images = {};
       for (const [key, [file, size]] of Object.entries(sources)) images[key] = await this.resample(browser, file, key, size);
+      if (ir.pages?.[5]?.qr?.url) images.qr = await QRCode.toDataURL(ir.pages[5].qr.url, { errorCorrectionLevel: 'M', margin: 1, width: 196 });
       const { html, title } = buildBookletHtml(ir, { font: font.toString('base64'), images, theme });
       const files = {
         html: path.join(out, 'booklet.html'),

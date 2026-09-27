@@ -8,7 +8,7 @@ import { parse as parseYaml } from 'yaml';
 import { reconcileJobs } from '../packages/core/store.mjs';
 import { loadMaster } from '../packages/master/index.mjs';
 import { createMcpServer, PROTOCOL_VERSIONS } from '../packages/mcp/protocol.mjs';
-import { TOOL_NAMES, hermesToolName } from '../packages/mcp/tools.mjs';
+import { TOOL_NAMES, SIX_PAGE_TOOL_NAMES, hermesToolName } from '../packages/mcp/tools.mjs';
 import { PACK_TOOL_NAMES } from '../packages/mcp/pack-tools.mjs';
 import { createCalMcpServer } from '../packages/mcp/index.mjs';
 import { HermesSync, BOOKLET_SKILLS, agentSchedules, mcpServerConfig, mcpServerBlock } from '../integrations/hermes/sync.mjs';
@@ -185,7 +185,7 @@ test('Skills declare frontmatter, name only CAL tools and avoid forbidden tools'
     'campaign-learn': ['status', 'propose_improvement'],
   };
   assert.deepEqual([...BOOKLET_SKILLS].sort(), Object.keys(required).sort());
-  const allowed = new Set(TOOL_NAMES.map(hermesToolName));
+  const allowed = new Set([...TOOL_NAMES, ...SIX_PAGE_TOOL_NAMES].map(hermesToolName));
   for (const name of BOOKLET_SKILLS) {
     const text = await fs.readFile(path.join(root, 'integrations/hermes/skills', name, 'SKILL.md'), 'utf8');
     const [, front, body] = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [];

@@ -7,7 +7,7 @@ import { AssetResolver } from '../packages/booklet/infrastructure/asset-resolver
 import { YamlPackRepository } from '../packages/booklet/infrastructure/yaml-pack-repository.mjs';
 import { draftProfile } from '../packages/booklet/application/draft-profile.mjs';
 import { composeRecordedProfile } from '../packages/booklet/application/compose-recorded-profile.mjs';
-import { researchFacts, seedBooklet } from './helpers/booklet-fixture.mjs';
+import { researchFacts, passLenses, emailDraft, seedBooklet } from './helpers/booklet-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const repository = new YamlPackRepository({ root });
@@ -42,11 +42,11 @@ function sixPage(renderPasses = () => true) {
   };
 }
 
-async function readyAtWrite(t, renderPasses) {
+async function readyAtWrite(t, renderPasses, sender) {
   const service = sixPage(renderPasses);
   const ctx = await seedBooklet(t, {
     prepOptions: { sixPage: service },
-    configure: config => { config.releases.proposal_format = 'booklet-6p'; },
+    configure: config => { config.releases.proposal_format = 'booklet-6p'; if (sender) { config.booklet = { sender }; config.delivery.initial_user_check_sends = 10; } },
   });
   await ctx.service.drain({ send: false });
   const member = (await ctx.db.query('SELECT id FROM members')).rows[0];
@@ -104,4 +104,85 @@ test('an expired six-page write claim cannot save a profile', async t => {
   await ctx.db.query('UPDATE jobs SET lease_until=$2 WHERE owner=$1', [claim.claim_id, '2020-01-01T00:00:00Z']);
   await assert.rejects(ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile }), { code: 'CLAIM_INVALID' });
   assert.equal((await ctx.db.query('SELECT count(*)::integer n FROM booklet_versions')).rows[0].n, 0);
+});
+
+test('configured sender versions receive an account-specific QR and clickable material URL', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t, undefined, { company: '테스트 회사', contact: 'ops@example.test' });
+  await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  const ir = (await ctx.db.query('SELECT ir FROM booklet_versions')).rows[0].ir;
+  assert.equal(ir.sender.company, '테스트 회사');
+  assert.match(ir.pages[5].qr.url, /^http:\/\/127\.0\.0\.1:4318\/p\/[a-f0-9]{40}$/);
+  assert.equal(ir.pages[5].link.url, ir.pages[5].qr.url);
+  assert.equal(ir.pages[5].link.text, '자료 열기');
+  assert.equal(ir.pages[5].qr.placeholder, undefined);
+  assert.equal(ir.pages[5].link.placeholder, undefined);
+});
+
+test('six-page review uses the pain and reassure roles and refuses stale rendered versions', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t);
+  const saved = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  const rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const reviewClaim = rendered.next_claim.claim_id;
+  assert.deepEqual((await ctx.prep.view({ claim_id: reviewClaim })).booklet.review_criteria, { passed: true, problems: [] });
+  await assert.rejects(ctx.prep.recordReview({ claim_id: reviewClaim, booklet_version: 2, verdict: 'pass', lenses: passLenses }), { code: 'VERSION_CONFLICT' });
+  const passed = await ctx.prep.recordReview({ claim_id: reviewClaim, booklet_version: 1, verdict: 'pass', lenses: passLenses });
+  assert.equal(passed.next_stage, 'outreach');
+});
+
+test('after two six-page repairs only changed profile values receive a concept recheck', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t);
+  const repair = async reviewClaim => ctx.prep.recordReview({ claim_id: reviewClaim, booklet_version: (await ctx.prep.view({ claim_id: reviewClaim })).booklet.version, verdict: 'repair', lenses: { ...passLenses, concept: { verdict: 'repair', notes: ['고객 정보 수정'] } }, instructions: ['근거 있는 고객 정보 값을 수정한다.'] });
+  let saved = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  let rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const first = await repair(rendered.next_claim.claim_id);
+  assert.equal(first.next_stage, 'booklet_write');
+  const revised = structuredClone(draft.profile);
+  revised.values.site = { value: '매장', fact_ids: ['F1'] };
+  saved = await ctx.prep.saveBookletProfile({ claim_id: first.next_claim.claim_id, profile: revised });
+  rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const second = await repair(rendered.next_claim.claim_id);
+  assert.equal(second.next_stage, 'booklet_write');
+  const finalProfile = structuredClone(revised);
+  finalProfile.values.count_basis = { value: '2026년 9월 기준', fact_ids: ['F2'] };
+  saved = await ctx.prep.saveBookletProfile({ claim_id: second.next_claim.claim_id, profile: finalProfile });
+  rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const view = await ctx.prep.view({ claim_id: rendered.next_claim.claim_id });
+  assert.equal(view.review_mode, 'concept_diff');
+  assert.deepEqual(view.profile_diff.map(item => item.path), ['values.count_basis']);
+  const passed = await ctx.prep.recordReview({ claim_id: rendered.next_claim.claim_id, booklet_version: 3, verdict: 'pass', lenses: { concept: { verdict: 'pass', notes: ['변경된 기준 시점만 재확인했다.'] } } });
+  assert.equal(passed.next_stage, 'outreach');
+});
+
+test('six-page outreach blocks sender placeholders even after a passing review', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t);
+  const saved = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  const rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const reviewed = await ctx.prep.recordReview({ claim_id: rendered.next_claim.claim_id, booklet_version: 1, verdict: 'pass', lenses: passLenses });
+  const outreachClaim = reviewed.next_claim.claim_id;
+  await ctx.prep.saveEmailDraft({ claim_id: outreachClaim, draft: emailDraft });
+  await assert.rejects(ctx.prep.markReady({ claim_id: outreachClaim }), { code: 'SENDER_REQUIRED' });
+  assert.equal((await ctx.db.query('SELECT count(*)::integer n FROM packs')).rows[0].n, 0);
+});
+
+test('six-page outreach packages one checked version and queues the clickable link for user check', async t => {
+  const { ctx, claim, draft } = await readyAtWrite(t, undefined, { company: '테스트 회사', contact: 'ops@example.test' });
+  const saved = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  const rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const reviewed = await ctx.prep.recordReview({ claim_id: rendered.next_claim.claim_id, booklet_version: 1, verdict: 'pass', lenses: passLenses });
+  const outreachClaim = reviewed.next_claim.claim_id;
+  await assert.rejects(ctx.prep.saveEmailDraft({ claim_id: outreachClaim, draft: { ...emailDraft, call_to_action: 'https://example.test' } }), { code: 'EMAIL_DRAFT_INVALID' });
+  const email = await ctx.prep.saveEmailDraft({ claim_id: outreachClaim, draft: emailDraft });
+  assert.equal(email.email_draft.booklet_version, 1);
+  const ready = await ctx.prep.markReady({ claim_id: outreachClaim });
+  assert.equal(ready.next_stage, 'publish');
+  const pack = (await ctx.db.query('SELECT * FROM packs')).rows[0];
+  assert.equal(pack.manifest.format, 'booklet-6p');
+  assert.equal(pack.manifest.booklet_version, 1);
+  assert.equal(pack.manifest.files.filter(file => file.kind === 'booklet_page').length, 6);
+  assert.equal(pack.manifest.files.filter(file => file.kind === 'booklet_pdf').length, 1);
+  await ctx.service.drain({ send: false });
+  const message = (await ctx.db.query('SELECT * FROM outbound_messages')).rows[0];
+  assert.equal(message.status, 'awaiting_user_check');
+  assert.match(message.payload.html, new RegExp(`<a href="http://127\\.0\\.0\\.1:4318/p/${pack.token}">`));
+  assert.match(message.payload.text, new RegExp(`http://127\\.0\\.0\\.1:4318/p/${pack.token}`));
 });

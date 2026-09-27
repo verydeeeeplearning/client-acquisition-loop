@@ -16,6 +16,15 @@ const SHA = /^[a-f0-9]{40}$/;
 const BUSY_MS = 2 * 3600000;
 const FILES_SCHEMA = { type: 'object', properties: { files: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 400 }, minItems: 0, maxItems: 24 } }, required: ['files'], additionalProperties: false };
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
+const CUSTOMER_CONTEXT_PATH = /^(?:docs\/biz|docs\/audits)(?:\/|$)/i;
+
+export function excludeCustomerContext(repo) {
+  for (const item of repo.inventory) if (CUSTOMER_CONTEXT_PATH.test(item.file)) item.status = 'excluded-customer-context';
+  repo.sources = repo.sources.filter(source => !CUSTOMER_CONTEXT_PATH.test(source.file));
+  repo.coverage.included = repo.inventory.filter(item => item.status === 'included').length;
+  repo.coverage.excluded = repo.inventory.length - repo.coverage.included;
+  return repo;
+}
 
 function git(args, { allowFile = false } = {}) {
   const result = spawnSync('git', ['-c', `protocol.file.allow=${allowFile ? 'always' : 'never'}`, ...args], { encoding: 'utf8', timeout: 180000, maxBuffer: 32e6, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
@@ -92,7 +101,7 @@ async function analyze({ repository, work, ai, context, allowFileProtocol, fetch
   await fs.rm(work, { recursive: true, force: true });
   await fs.mkdir(work, { recursive: true, mode: 0o700 });
   const fetched = fetch({ url: repository.url, commit: repository.commit, directory: path.join(work, 'repository.git'), allowFileProtocol });
-  const repo = await scanRepository(fetched.directory, fetched.url, work);
+  const repo = excludeCustomerContext(await scanRepository(fetched.directory, fetched.url, work));
   const evidence = await analyzeRepositoryEvidence({ repo, ai, out: work, context });
   // The clone is only needed while sources are read; repository.json keeps the texts.
   await fs.rm(fetched.directory, { recursive: true, force: true });
