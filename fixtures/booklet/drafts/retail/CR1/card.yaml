@@ -204,11 +204,11 @@ ir:
       emphasis: 그대로 유지하고
       coexist:
         - {kind: chat, title: 기존 점포 시스템, text: 발주와 판매 기록은 그대로 처리}
-        - {kind: app, title: 마이파이소, text: 근무표, 출근 기록과 교대 할 일만 기록}
+        - {kind: app, title: 마이파이소, text: '근무표, 출근 기록과 교대 할 일만 기록'}
       qa_title: 도입 전에 확인할 질문
       qa:
         - {q: 근무자가 앱을 설치해야 합니까?, a: 설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.}
-        - {q: 근무자 정보는 어디까지 보관합니까?, a: 파일럿에는 근무표와 출근 기록에 필요한 정보만 입력하고, 보관 범위는 시작 전에 확인합니다.}
+        - {q: 근무자 정보는 어디까지 보관합니까?, a: '파일럿에는 근무표와 출근 기록에 필요한 정보만 입력하고, 보관 범위는 시작 전에 확인합니다.'}
       answer_mark: A
 
     - number: 6
@@ -229,6 +229,6 @@ ir:
         - {icon: phone, text: 출퇴근 정정 요청 건수}
         - {icon: clock, text: 교대 할 일 완료율}
       cta: 회신 메일로 화면 시연 일정을 알려 주세요.
-      qr: {label: 가상 체험, placeholder: '[QR 코드 자리]'}
+      qr: {label: 예시 화면 체험, placeholder: '[QR 코드 자리]'}
       link: {label: 기능 설명 자료, placeholder: '[기능 설명 링크]'}
       footer: '{footer} · {sender.contact}'

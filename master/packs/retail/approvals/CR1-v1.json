@@ -1,0 +1,59 @@
+{
+  "draft_id": "draft-f9c57dbf-74b5-4047-b122-1e9ada83e62e",
+  "draft_version": 4,
+  "industry_id": "retail",
+  "card_id": "CR1",
+  "version": 1,
+  "status": "approved",
+  "approval_note": "2026-09-28 사용자 판단 위임에 따라 Codex가 문구와 장면 3장을 검토해 재사용 카드로 승인했다. YAML 문구 누락을 수정하고 가상 고객 3곳을 재렌더링했다. 사용자 직접 시각 검수나 고객 발송 승인은 아니다.",
+  "reviewed_warnings": [
+    {
+      "path": "CR1 ir.company.brand_design.$then.note",
+      "text": "고객 브랜드 색은 제품 화면 밖 자료 층에만 사용한다. 로고는 승인 전에는 사용하지 않는다.",
+      "other_card": "B3",
+      "reason": "브랜드 색의 적용 범위와 로고 사용 제한은 업종과 무관한 공통 안전 규칙이다."
+    },
+    {
+      "path": "CR1 ir.pages[1].captions_title",
+      "text": "근무 변경 때 반복될 수 있는 일",
+      "other_card": "B3",
+      "reason": "이 카드의 반복 장면은 편의점 교대 근무표와 출근 기록이며, B3의 신메뉴 기준 적용과 대상 업무가 다르다."
+    },
+    {
+      "path": "CR1 ir.pages[4].qa[0].q",
+      "text": "근무자가 앱을 설치해야 합니까?",
+      "other_card": "EB1",
+      "reason": "설치 부담 질문은 업종 공통이다. 이 카드에서는 편의점 근무자의 이용 경로를 묻는다."
+    },
+    {
+      "path": "CR1 ir.pages[4].qa[0].a",
+      "text": "설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.",
+      "other_card": "EB1",
+      "reason": "브라우저 초대 방식은 공통 제공 기능이다. 이 카드는 본사나 원장 대신 점주님이 근무자를 초대한다."
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "file": "scenes/CR1/before-v1-59e455a03ae2.jpg",
+      "sha256": "59e455a03ae2f72b5438d0b693ce2bd6e599c40d0a8b6481029b080c6fab8962"
+    },
+    {
+      "key": "after",
+      "file": "scenes/CR1/after-v1-d1d5ae5e96b0.jpg",
+      "sha256": "d1d5ae5e96b0565d2a5cf857a9f946995758f6836b6407a25ca5b6b2fff80958"
+    },
+    {
+      "key": "photos",
+      "file": "scenes/CR1/photos-v1-3616fde50b7c.jpg",
+      "sha256": "3616fde50b7c3b0fde84bf4919d3fc506c31e10165aaa2663d719ef487d5a9c1"
+    }
+  ],
+  "preview_run_ids": [
+    "run-bca9b73718b1fa1e63eacc15",
+    "run-fb2ca3f94034611f86269e57",
+    "run-3b21058168027dc403e0fae0"
+  ],
+  "card_sha256": "393fe99a7269d3ccd68620b7860ff7b05e482abb68730e11e5543cb5a48acffe",
+  "approved_at": "2026-09-28T00:55:28.605Z"
+}

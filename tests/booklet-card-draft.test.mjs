@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { YamlPackRepository } from '../packages/booklet/infrastructure/yaml-pack-repository.mjs';
 import { validateCardDraft } from '../packages/booklet/domain/card-draft.mjs';
 
@@ -54,4 +55,15 @@ test('scene paths cannot refer to other repository or customer images', () => {
   bad.scenes.before = '../../runtime/customer-photo.png';
   const result = validateCardDraft({ pack, card: bad }, options);
   assert.ok(result.errors.some(item => item.code === 'CARD_SCENE_PATH'));
+});
+
+test('unquoted YAML commas cannot silently discard reassurance copy', () => {
+  const bad = structuredClone(card);
+  bad.ir.pages[4].qa[0] = parse('{q: 보관 범위는 무엇입니까?, a: 필요한 정보만 입력하고, 보관 범위는 시작 전에 확인합니다.}');
+  bad.ir.pages[4].coexist[1] = parse('{kind: app, title: 마이파이소, text: 근무표, 출근 기록과 교대 할 일만 기록}');
+  const result = validateCardDraft({ pack, card: bad }, options);
+  assert.equal(result.ok, false);
+  for (const field of ['qa[0]', 'coexist[1]']) {
+    assert.ok(result.errors.some(item => item.code === 'CARD_CONTENT_FIELDS' && item.path.endsWith(field)), field);
+  }
 });

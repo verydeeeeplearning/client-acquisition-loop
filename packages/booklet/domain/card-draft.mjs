@@ -48,7 +48,21 @@ export function validateCardDraft({ pack, card }, { profiles = [], assets = {}, 
   if (!Array.isArray(profiles) || profiles.length !== SAMPLE_COUNT) fail('CARD_SAMPLES', 'profiles', '가상 고객 재사용', '가상 고객 정보 3종', `Provide exactly ${SAMPLE_COUNT} fictional profiles`);
   for (const [index, profile] of (Array.isArray(profiles) ? profiles : []).entries()) {
     if (profile?.is_fictional !== true) fail('CARD_SAMPLE_FICTIONAL', `profiles[${index}].is_fictional`, '가상 고객', 'is_fictional: true', 'Only fictional profiles certify a reusable card');
-    try { irs.push(composeBooklet({ pack, card, profile, assets }).ir); }
+    try {
+      const { ir } = composeBooklet({ pack, card, profile, assets });
+      irs.push(ir);
+      for (const [pageIndex, page] of (ir.pages ?? []).entries()) {
+        if (page.role !== 'reassure') continue;
+        // YAML flow mappings split unquoted commas into extra keys that the renderer would ignore.
+        for (const [field, keys] of [['qa', ['q', 'a']], ['coexist', ['kind', 'title', 'text']]]) {
+          for (const [itemIndex, item] of (page[field] ?? []).entries()) {
+            if (!item || typeof item !== 'object' || keys.some(key => typeof item[key] !== 'string' || !item[key].trim()) || Object.keys(item).some(key => !keys.includes(key))) {
+              fail('CARD_CONTENT_FIELDS', `profiles[${index}].ir.pages[${pageIndex}].${field}[${itemIndex}]`, '고객 문구 필드', '쉼표가 포함된 YAML 문장은 따옴표로 감싼다.', `${field} entries need only ${keys.join(', ')} text fields`);
+            }
+          }
+        }
+      }
+    }
     catch (error) { fail(error.code ?? 'CARD_COMPOSE', `profiles[${index}]`, '고객 정보 조립', '카드 슬롯과 템플릿을 확인', error.message); }
   }
 

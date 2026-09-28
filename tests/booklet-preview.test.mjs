@@ -71,6 +71,7 @@ test('listPacks returns every industry pack with its cards and approval states',
   assert.deepEqual(result.packs.map(pack => [pack.industry_id, pack.label, pack.cards.map(card => `${card.id}:${card.status}:${card.version}`)]), [
     ['cafe_restaurant', '카페·음식점', ['B3:draft:1']],
     ['education', '교육', ['EB1:draft:1']],
+    ['retail', '소매', ['CR1:approved:1']],
   ]);
 });
 
