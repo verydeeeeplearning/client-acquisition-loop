@@ -40,6 +40,7 @@
     "master:docs": "node scripts/master.mjs docs",
     "booklet:samples": "node scripts/booklet.mjs samples",
     "booklet:product-detail": "node scripts/booklet-product-detail.mjs",
+    "booklet:product-marketing": "node scripts/booklet-product-marketing.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
     "setup:browser": "node scripts/setup-browser.mjs",

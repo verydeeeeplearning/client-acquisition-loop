@@ -2,7 +2,7 @@
 
 **상태**: 진행 중 (Windows Hermes 검증과 업종 공통 책자 7종 완료, Mac mini 배포와 실제 고객 2곳 적용은 남음)
 **시작일**: 2026-09-27
-**최종 수정일**: 2026-09-28 (업종 공통 책자 7종 및 고정 제품 상세 10쪽 자료 구현·검증)
+**최종 수정일**: 2026-09-28 (제품 상세 10쪽 및 화면 없는 마케팅 대표 3쪽 시안 검증)
 **관련 문서**: [인계 문서](HANDOFF_cal-booklet-mcp.md), [위임 결정 기록](DECISIONS_cal-booklet-mcp.md), [시스템 설계 v0.7](../system-design-v0.7.md), [6쪽 구성안](../customer-booklet-6p-structure-v0.1.md), [업종 프레임 종합](../customer-booklet-6p-industry-frames-v0.1.md), [업종 프레임 템플릿](../master/frames/_template-v0.2.md)
 
 **작업 규칙**: 각 단계를 마친 뒤 아래 순서를 따른다.
@@ -497,6 +497,8 @@ npm test
 전체: 약 86% (7단계 가운데 6단계 완료)
 
 ## 10. 메모
+
+- 2026-09-28 (마케팅 디자인 시안): 사용자가 화면 제외·기존 6쪽 캐릭터 재사용·점주와 본사 공통판을 요청해 디자인 관점 토의를 진행했고, 후속 작업 요청으로 대표 3쪽을 제작했다. `packages/booklet/product-marketing/`와 콘텐츠 fixture, 생성 스크립트로 표지·근무 계획·플라이휠을 출력한다. 기존 렌더러와 R6 원본을 재사용하고 10쪽 PDF는 보존했다. 새 시험 4건과 기존 제품 상세 시험 6건, PDF 3쪽·한글/숫자 추출·1440/390px 열람을 검증했고 독립 시각·사실 검토가 GO다. [기획](PLAN_product-marketing-design.md), [시안 QA](../product-detail/marketing-proof-qa.md)에 결과를 기록했다. 최종 10쪽 적용·운영 승인·발송은 하지 않았다.
 
 - 2026-09-28 (제품 상세 자료): 후속 요청에 따라 [고정 10쪽 기획](PLAN_product-detail-10p.md)을 구현했다. 데이터 플라이휠과 Agentic 개선을 중심으로 현재 기능 16개·개발 예정 13개를 구분했고, 기존 제품 스타일의 SVG 도식 9개와 중립 실제 UI 캡처 16개를 제작했다. 출력은 `output/pdf/product-detail/`의 PDF·PNG·HTML·SVG다. `packages/booklet/product-detail/`, 콘텐츠·화면 fixture, 캡처·내보내기·PDF 검사 스크립트와 화면 등록부를 추가했다. 기존 렌더러의 판형 옵션과 `packages/prep/service.mjs`의 선택형 공통 자료 첨부를 확장하되 기존 기본 동작은 유지했다. 운영 승인과 실제 발송·Mac mini 배포는 수행하지 않았다.
 - 2026-09-28 (제품 상세 자료 품질 게이트): Node 24.21.0 `npm run check`의 문법 213개·JSON 11개·전체 시험 430/430, 별도 책자 브라우저 시험 9/9를 통과했다. PDF 10쪽·A4 가로·기능 ID 29개·숫자 텍스트 추출을 확인했고 전 쪽 시각 검토는 GO다. 1440·390px 열람에서 누락 이미지와 가로 넘침은 0건이다. 검토 과정에서 화면 잘림·작은 글자·숫자 PUA 추출·중복 캐시 항목·동시 생성 staging·검토 판정 덮어쓰기를 수정했다. 검증 기록은 [제작 QA](../product-detail/qa_record.md)에 있다. StoreManager의 전체 Agentic 환류를 새로 구현한 작업은 아니다.

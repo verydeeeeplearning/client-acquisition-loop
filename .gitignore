@@ -30,6 +30,8 @@ secrets/
 /runtime/
 /output/pdf/smb-general/
 /output/pdf/product-detail/
+/output/pdf/product-marketing-proof/
+/output/playwright/marketing-flywheel*
 runs/
 logs/
 backups/
