@@ -1,0 +1,70 @@
+{
+  "schema": "cal.marketing-perspective/v1",
+  "id": "map",
+  "version": "0.1",
+  "product": "마이파이소",
+  "issued_on": "2026-09-28",
+  "pages": [
+    {
+      "number": 1,
+      "kind": "cover",
+      "section": "사업 운영의 지도",
+      "title": ["흩어진 업무를,", "사업의 한 장면으로."],
+      "summary": "현장·인력·비용·요청을 사업 운영의 관점에서 검토합니다. 마이파이소는 기록과 계산, 초안으로 오늘의 판단을 돕습니다.",
+      "features": ["F02", "F03", "F04", "F05", "F07", "F08", "F09"],
+      "areas": [
+        {"code": "A", "title": "현장", "body": "점검·사진·수행 기록", "detail": "무엇을 확인했는가"},
+        {"code": "B", "title": "인력", "body": "근무 초안·근태 기록", "detail": "어디에 사람이 필요한가"},
+        {"code": "C", "title": "비용", "body": "직접원가 마진·발주안", "detail": "어떤 입력을 검토할까"},
+        {"code": "D", "title": "요청", "body": "문의·사고·조치 기록", "detail": "어디까지 처리됐는가"}
+      ],
+      "mapCaption": "공간은 업무 영역을 설명하는 개념도입니다. 실제 매장 배치나 자동 수집 범위를 뜻하지 않습니다.",
+      "boundary": "각 업무는 고유한 입력과 확인 범위를 가집니다. 모든 영역의 자동 연결·분석이나 전체 자동 개선을 제공한다는 뜻은 아닙니다.",
+      "source": "제품 상세 원본 1·4·5·6·7쪽. F02/F03/F04/F05/F07/F08/F09의 현재 범위와 제한은 docs/product-detail/source_pack.md 참조."
+    },
+    {
+      "number": 2,
+      "kind": "workflow",
+      "section": "인력 영역을 자세히 보기",
+      "title": ["계획이 확정되기까지,", "판단의 경로를 따라갑니다."],
+      "summary": "가능 시간과 필요한 인원에서 출발해 규칙 기반 초안을 만듭니다. 운영자는 빈자리와 예상 인건비를 살피고 근무표를 확정합니다.",
+      "features": ["F03", "F04"],
+      "mapCaption": "B · 인력 영역의 업무 경로",
+      "route": [
+        {"code": "01", "actor": "직원·운영자", "title": "입력 확인", "body": "가능 시간 · 필요 인원", "detail": "배정에 필요한 직원 정보"},
+        {"code": "02", "actor": "시스템", "title": "규칙 기반 초안", "body": "근무표 초안 · 미충족 자리", "detail": "예상 인건비를 함께 확인"},
+        {"code": "03", "actor": "운영자", "title": "검토 후 확정", "body": "부족한 자리와 배치를 검토", "detail": "확정 여부는 사람이 결정"},
+        {"code": "04", "actor": "직원·운영자", "title": "실제 기록 확인", "body": "출퇴근·정정 기록을 남김", "detail": "근태 정정도 사람이 확정"}
+      ],
+      "takeaway": "계획과 실제 기록을 남겨, 다음 검토의 근거로 삼습니다.",
+      "boundary": "규칙 기반 초안이며, 근태 정정 확정이나 급여 지급은 자동 처리하지 않습니다. 근태 기록을 다음 근무표에 자동 반영하는 연결은 개발 중입니다.",
+      "source": "제품 상세 원본 5쪽. F03 generate_schedule.py / improve_scheduling.py, test_schedule_api_pg.py. F04 operations.py, test_employee_operations_api_pg.py. docs/product-detail/source_pack.md 참조."
+    },
+    {
+      "number": 3,
+      "kind": "improvement",
+      "section": "같은 업무의 다음 회차",
+      "title": ["한 번의 처리에서,", "다음 계획의 근거로."],
+      "summary": "마이파이소가 향하는 Agentic 운영은 처리 결과를 다시 살펴 개선안을 준비하는 방식입니다. 같은 업무를 다음 회차에 더 잘 판단하도록 돕습니다.",
+      "features": [],
+      "mapCaption": "같은 영역을 다시 살피는 운영",
+      "currentLabel": "현재 · 업무 안에 남는 기록",
+      "records": [
+        {"title": "계획의 기록", "body": "근무표 초안과 채우지 못한 자리"},
+        {"title": "실제의 기록", "body": "확정한 배치와 출퇴근·정정 내역"}
+      ],
+      "exampleTitle": "같은 빈자리가\n반복된다면?",
+      "exampleBody": "목표 예시: 미충족 기록을 바탕으로 인력 배치 개선안을 준비합니다.",
+      "targetLabel": "다음 회차 · 목표 설계",
+      "route": [
+        {"code": "01", "title": "기록을 비교", "status": "평가 구성요소 일부 구현"},
+        {"code": "02", "title": "개선안을 검토", "status": "개선 제안 로직 일부 구현"},
+        {"code": "03", "title": "다음 계획을 보완", "status": "자동 재적용 연결 개발 중"}
+      ],
+      "linkLabel": "점선 경로: 자동 호출과 다음 근무표 재적용 연결은 개발 중",
+      "control": "운영 방침·권한·필요한 실행 승인은 사람이 정합니다.",
+      "boundary": "개선 제안·평가 구성요소는 일부 구현됐습니다. 전체 업무의 자동 개선, 모델 자동 재학습, 승인 없는 정책·권한 변경을 뜻하지 않습니다.",
+      "source": "제품 상세 원본 2·5쪽. improve_scheduling.py / improve_matching.py, test_declared_surface_has_a_runtime_path.py, test_runtime_trajectory_eval_canary_pg.py. docs/product-detail/source_pack.md의 Agentic 근거와 한계 기준."
+    }
+  ]
+}

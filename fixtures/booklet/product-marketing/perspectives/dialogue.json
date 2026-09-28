@@ -1,0 +1,71 @@
+{
+  "schema": "cal.marketing-perspective/v1",
+  "id": "dialogue",
+  "version": "0.1",
+  "product": "마이파이소",
+  "issued_on": "2026-09-28",
+  "pages": [
+    {
+      "number": 1,
+      "kind": "cover",
+      "section": "도입 전 대화",
+      "question_marker": "Q",
+      "answer_marker": "A",
+      "title": ["모든 일을", "직접 확인해야 할까요?"],
+      "answer": ["어디부터 볼지,", "함께 정리해요."],
+      "summary": "매장과 본사에 필요한 운영 기록을 모으고, 확인할 일과 업무 초안을 정리합니다. 마이파이소는 사람이 판단할 근거를 준비하는 AI 운영 도구입니다.",
+      "boundary": "지금은 기록·계산·초안을 제공합니다. 전체 자동 개선 루프의 연결은 개발 중입니다.",
+      "source": "docs/product-detail/source_pack.md: F01 운영 신호의 규칙 기반 우선순위, AST 읽기 전용 질문, HQ 기준 배포 및 수행 구분, Agentic 근거와 한계. fixtures/booklet/product-marketing/content.json 1쪽."
+    },
+    {
+      "number": 2,
+      "kind": "workflow",
+      "section": "근무표를 놓고 하는 대화",
+      "question_marker": "Q",
+      "answer_marker": "A",
+      "title": ["AI가 결정까지 하나요?"],
+      "answer": ["초안을 만들고,", "확정은 사람에게 맡겨요."],
+      "summary": "근무표를 예로 들면 이렇게 나뉩니다.",
+      "exchanges": [
+        {
+          "question": "초안은 무엇을 보고 만드나요?",
+          "answer": "직원별 가능 시간과 필요한 인원, 배정에 필요한 직원 정보를 규칙에 따라 대조해 근무 초안을 만듭니다."
+        },
+        {
+          "question": "사람은 무엇을 확인하나요?",
+          "answer": "근무표 초안과 채우지 못한 자리, 예상 인건비를 함께 봅니다. 운영자가 초안을 검토한 뒤 확정합니다."
+        },
+        {
+          "question": "근무가 끝난 뒤에도 쓰나요?",
+          "answer": "출퇴근 기록과 근태 정정을 확인할 수 있습니다. 계획과 실제 기록은 다음 검토에 쓸 근거로 남습니다."
+        }
+      ],
+      "boundary": "근태 정정 확정과 급여 지급은 자동 처리하지 않습니다. 기록을 다음 근무표에 자동 반영하는 연결은 개발 중입니다.",
+      "features": ["F03", "F04"],
+      "source": "docs/product-detail/source_pack.md: F03 generate_schedule.py 및 test_schedule_api_pg.py, F04 operations.py 및 test_employee_operations_api_pg.py. fixtures/booklet/product-marketing/content.json 2쪽."
+    },
+    {
+      "number": 3,
+      "kind": "improvement",
+      "section": "기록 다음의 대화",
+      "question_marker": "Q",
+      "answer_marker": "A",
+      "title": ["기록이 쌓이면", "무엇이 달라지나요?"],
+      "answer": ["다음 판단에 쓸", "근거가 남아요."],
+      "summary": "오늘의 기록을 읽고, 결과를 평가하고, 다음 개선안을 준비하는 것. 마이파이소가 지향하는 Agentic 운영입니다.",
+      "exchanges": [
+        {
+          "question": "빈자리가 반복된다면요?",
+          "answer": "빈자리 기록은 다음 인력 배치를 검토할 때 참고할 단서가 됩니다. 이를 읽고 개선안을 준비하는 흐름을 지향합니다."
+        },
+        {
+          "question": "운영 방침도 알아서 바꾸나요?",
+          "answer": "운영 방침과 권한, 필요한 실행 승인은 사람이 정합니다. Agent는 허용된 범위의 감지·계산·초안·후속 확인을 맡는 방향입니다."
+        }
+      ],
+      "boundary_title": "다음 근무표가 저절로 바뀌는 단계는 아직 아닙니다.",
+      "boundary": "개선 제안·평가 구성요소는 일부 구현됐습니다. 제안을 자동으로 호출하고 다음 업무에 재적용하는 연결은 개발 중입니다.",
+      "source": "docs/product-detail/source_pack.md: Agentic 근거와 한계, improve_scheduling.py 및 improve_matching.py, test_declared_surface_has_a_runtime_path.py, test_runtime_trajectory_eval_canary_pg.py. fixtures/booklet/product-marketing/content.json 3쪽."
+    }
+  ]
+}

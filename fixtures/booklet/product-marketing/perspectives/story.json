@@ -1,0 +1,72 @@
+{
+  "schema": "cal.marketing-perspective/v1",
+  "id": "story",
+  "version": "0.1",
+  "product": "마이파이소",
+  "issued_on": "2026-09-28",
+  "pages": [
+    {
+      "number": 1,
+      "kind": "cover",
+      "phase": "문 열기 전",
+      "title": ["문을 열기 전,", "무엇부터 볼까요?"],
+      "summary": "가능 시간과 필요한 인원을 정리하고, 근무 초안의 빈자리와 예상 인건비를 확인합니다. 마이파이소는 오늘의 검토에 필요한 근거를 모읍니다.",
+      "takeaway": "오늘의 결정은 운영자가 내립니다.",
+      "imageCaption": "운영 장면 예시 · 생성 이미지",
+      "boundary": "기록·계산·초안 기능을 제공합니다. 개선 제안·평가 구성요소는 일부 구현됐으며, 전체 자동 개선 루프의 연결은 개발 중입니다.",
+      "features": ["F03"],
+      "source": "제품 상세 원본 1·5쪽. 규칙 기반 근무 초안과 미충족 자리: generate_schedule.py, test_schedule_api_pg.py. docs/product-detail/source_pack.md의 Agentic 근거와 한계 기준."
+    },
+    {
+      "number": 2,
+      "kind": "workflow",
+      "phase": "근무를 정할 때",
+      "title": ["배정 전에, 빈자리부터 확인합니다."],
+      "summary": "규칙 기반 초안은 검토의 시작입니다. 운영자는 채워지지 않은 자리와 예상 인건비를 함께 보고 근무를 확정합니다.",
+      "imageCaption": "운영 장면 예시 · 생성 이미지",
+      "steps": [
+        {
+          "label": "준비",
+          "title": "가능 시간을 모으고",
+          "body": "직원별 가능 시간과 시간대별 필요 인원, 배정에 필요한 정보를 정리합니다."
+        },
+        {
+          "label": "초안",
+          "title": "남은 자리를 확인하고",
+          "body": "시스템이 만든 근무 초안에서 미충족 자리와 예상 인건비를 검토합니다."
+        },
+        {
+          "label": "확정",
+          "title": "사람이 결정합니다",
+          "body": "운영자가 검토 후 확정합니다. 이후 출퇴근 기록과 근태 정정도 확인합니다."
+        }
+      ],
+      "boundary": "근태 정정 확정과 급여 지급은 자동 처리하지 않습니다. 근태 기록을 다음 근무표에 자동 반영하는 연결은 개발 중입니다.",
+      "features": ["F03", "F04"],
+      "source": "제품 상세 원본 5쪽. F03: generate_schedule.py, test_schedule_api_pg.py. F04: operations.py, test_employee_operations_api_pg.py. docs/product-detail/source_pack.md 참조."
+    },
+    {
+      "number": 3,
+      "kind": "improvement",
+      "phase": "하루가 끝난 뒤",
+      "title": ["하루의 끝에, 무엇을 남길까요?"],
+      "summary": "채우지 못한 자리, 출퇴근 기록, 처리 결과. 오늘 남긴 근거는 다음 판단에 쓰입니다. Agentic 운영은 이 경험을 다음 개선안으로 잇는 방향을 지향합니다.",
+      "imageCaption": "운영 장면 예시 · 생성 이미지",
+      "panels": [
+        {
+          "label": "오늘 남기는 것",
+          "title": "다시 살펴볼 근거",
+          "body": "근무 계획과 실제 출퇴근 기록을 다음 검토에 활용합니다. 무엇이 달랐는지 사람이 확인할 수 있습니다."
+        },
+        {
+          "label": "다음에 연결할 목표",
+          "title": "다음 배치의 개선안",
+          "body": "빈자리 기록을 바탕으로 인력 배치 개선안을 준비하는 것이 목표입니다. 다음 근무표 자동 반영은 개발 중입니다."
+        }
+      ],
+      "boundary": "개선 제안·평가 구성요소는 일부 구현됐습니다. 제안을 자동으로 호출하고 다음 업무에 재적용하는 연결은 개발 중입니다. 운영 방침·권한·필요한 실행 승인은 사람이 정합니다.",
+      "features": ["F03", "F04"],
+      "source": "제품 상세 원본 2·5쪽. Agentic 상세 설계 5.6, improve_scheduling.py, improve_matching.py, test_declared_surface_has_a_runtime_path.py, test_runtime_trajectory_eval_canary_pg.py. docs/product-detail/source_pack.md의 Agentic 근거와 한계 기준."
+    }
+  ]
+}

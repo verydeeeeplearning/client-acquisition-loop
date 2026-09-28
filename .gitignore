@@ -32,6 +32,7 @@ secrets/
 /output/pdf/product-detail/
 /output/pdf/product-marketing-proof/
 /output/pdf/product-marketing-variants/
+/output/pdf/product-marketing-perspectives/
 /output/playwright/marketing-flywheel*
 runs/
 logs/

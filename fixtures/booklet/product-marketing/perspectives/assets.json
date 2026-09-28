@@ -1,0 +1,20 @@
+{
+  "schema": "cal.marketing-perspective-assets/v1",
+  "issued_on": "2026-09-28",
+  "assets": {
+    "cafe": {"path":"master/packs/cafe_restaurant/scenes/GCAF/before-v1-266f3848db70.jpg", "type":"generated_scene", "reuse":"Existing six-page booklet asset", "screen_free_review":"2026-09-28 original viewed; blank paper and inactive phone, no product UI"},
+    "retail": {"path":"master/packs/retail/scenes/GRET/photos-v1-ee09f5ac64f9.jpg", "type":"generated_scene", "reuse":"Existing six-page booklet asset", "screen_free_review":"2026-09-28 original viewed; blank paper and stock, no product UI"},
+    "map": {
+      "path":"assets/marketing-perspectives/operations-map-v1.png",
+      "type":"generated_concept_illustration",
+      "tool":"built-in image_gen.imagegen",
+      "transparent_background":true,
+      "size":[1536,1024],
+      "mode":"RGBA",
+      "sha256":"09f3def348ef366bae21d73758e6f447e092787fff3e43b51cf58a516363ebd9",
+      "original_path":"C:/Users/aquap/.codex/generated_images/01a0e339-36ac-7213-86b5-ac2aa8789e23/exec-222af887-41d2-4a92-a988-1c3c292cb241.png",
+      "prompt":"Use case: stylized-concept. Asset type: a single editorial illustration for a Korean small-business operations product brochure, a new 'operating map' concept. Create an elegant detailed axonometric cutaway miniature of a small business's whole operation, landscape 3:2 composition, isolated on a genuinely transparent background. Not a screenshot, not software UI, not a product mockup. The miniature should form one coherent open-plan physical space with four easily distinguishable areas: front service counter with blank paper request slips, staff planning desk with blank paper schedule sheets, a small stockroom with unlabelled boxes and shelves, and a simple management meeting table with blank folders. Use clean architectural model forms, crisp readable edges, mostly white and light neutral surfaces, muted forest-green furniture accents and a few natural warm wood and cool pale-blue accents. Daylight studio lighting with a restrained natural contact shadow within the object only. Elevated three-quarter/isometric view, entire model visible with generous transparent margins, no artificial perspective drama, all objects identifiable. This image is a conceptual illustration, not evidence of a real customer's premises. No people, hands, animals, mascots, faces, logos, brands, text, letters, numbers, labels, arrows, connector lines, charts, glowing effects, gradients in background, computers, tablets, phones, screens, devices or interface panels. No separate floating islands, no floating spheres, no magic or futuristic machines. One unified miniature business floor plan, spacious enough for Korean annotation labels to be added outside the illustration later.",
+      "review":"No text, screens, people or third-party brands; a concept model rather than an implemented system or customer site. Alpha extrema 0..254 confirmed."
+    }
+  }
+}
