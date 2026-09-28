@@ -71,7 +71,7 @@ function factValueIssues(fact, kinds, at, now) {
 }
 
 // campaignId and mode limit nextWork to one campaign, like the worker's claimJob.
-export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, sixPage = createBookletService({ dataDir, env, clock }), orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
+export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, productDetailRenderer = null, sixPage = createBookletService({ dataDir, env, clock }), orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
   requireValue(['hermes', 'worker'].includes(executor), 'Unknown preparation executor', 'INVALID_INPUT');
   const now = () => new Date(clock());
   let masterLoad = null;
@@ -493,8 +493,20 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       const files = await Promise.all(filePaths.map(async file => ({ ...file, name: path.basename(file.path), sha256: hash(await fs.readFile(file.path)) })));
       const errors = [...(check?.errors ?? [])];
       if ((rendered?.files?.pages?.length ?? 0) !== 6 || !rendered?.files?.pdf) errors.push({ rule: 'RENDER_FILES', where: 'render', msg: 'Expected six page images and one PDF' });
+      let catalogue = null;
+      if (productDetailRenderer && errors.length === 0) {
+        try {
+          const guide = await limit(() => productDetailRenderer({ mode: config.mode, cacheDir: path.join(dataDir, 'product-guides'), browserExecutable: env.CAL_BROWSER_EXECUTABLE }));
+          const companionFiles = guide.files?.filter(file => ['catalogue_pdf', 'catalogue_html'].includes(file.kind)) ?? [];
+          requireValue(guide.role === 'common' && guide.layout?.passed === true && guide.layout.pdf_pages === 10 && companionFiles.length === 2 && new Set(companionFiles.map(file => file.kind)).size === 2, 'Expected a verified ten-page common product guide', 'PRODUCT_DETAIL_INVALID');
+          files.push(...companionFiles.map(({name,kind,mime,path:file,sha256}) => ({name,kind,mime,path:file,sha256})));
+          catalogue = { role: 'common', format: 'product-detail-10p', version: guide.version, fingerprint: guide.fingerprint, reused: Boolean(guide.reused) };
+        } catch (error) {
+          errors.push({ rule: 'PRODUCT_DETAIL_INVALID', where: 'product-detail', msg: error.message });
+        }
+      }
       const passed = check?.ok === true && errors.length === 0;
-      render = { passed, problems: errors, instructions: errors.map(error => `${error.where}: ${error.rule} ${error.msg}`), pdf_pages: rendered?.files?.pages?.length ?? 0, font: null, files, rendered_at: iso(now()) };
+      render = { passed, problems: errors, instructions: errors.map(error => `${error.where}: ${error.rule} ${error.msg}`), pdf_pages: rendered?.files?.pages?.length ?? 0, font: null, files, ...(catalogue ? { catalogue } : {}), rendered_at: iso(now()) };
       check = { ...check, ok: passed, errors };
     }
     const output = await checkpoint(job, async tx => {

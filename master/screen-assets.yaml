@@ -2,7 +2,7 @@ schema: cal.master.screen_assets/v1
 version: "0.1"
 title: 화면 자산 등록부
 written_on: 2026-09-28
-state_note: 비어 있다. StoreManager 저장소의 중립 데모 데이터로 다시 캡처한 화면만 등록한다
+state_note: 중립 가상 데이터의 제품 UI 16종을 등록했다. 세부 캡처·소스 대조 근거는 fixtures/booklet/product-detail/에 있다. 운영 사용 승인은 별도다.
 preamble:
   - 책자와 장면 데모에 실제 제품 화면을 쓰려면 이 등록부에 먼저 올린다. 등록되지 않은 단계는 디자인 체계로 만든 예시 화면을 쓴다.
   - 기존 캡처 화면은 특정 회사의 이름과 색상을 쓰므로 등록하지 않는다(시스템 설계 7.3). 중립 재캡처 일정은 사용자 결정 사항이다.
@@ -11,4 +11,308 @@ rules:
   - 중립 브랜드 확인을 통과한 화면만 등록한다. 제품 브랜드만 보이고 특정 회사의 이름, 로고, 색상이 없어야 한다.
   - 제공 중인 기능의 화면만 등록한다. 개발 예정 기능은 예시 화면을 쓴다.
   - 파일은 assets/screens/ 아래에 두고 SHA-256을 적는다. 운영 모드에서는 승인된 화면만 쓴다.
-assets: []
+assets:
+  - id: SA01
+    title: 오늘
+    feature_ids:
+      - F01
+    file: assets/screens/product-today.png
+    sha256: 0d19c016ab824862653906e6834e76e75ae118a85bb3735c0445c41c25fd4554
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA02
+    title: 승인 검토함
+    feature_ids:
+      - APR
+    file: assets/screens/product-approvals.png
+    sha256: f59a85ad63643f64965cba1831822ecd9512b4cff501386dc57a05fafc4d1eb4
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA03
+    title: 오늘
+    feature_ids:
+      - AST
+    file: assets/screens/product-assistant.png
+    sha256: f6e9620170485ba3ab3bb4ba281887fc38497eee3874c9bb7957df1bb6c0e0aa
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA04
+    title: 본사 점검 기준 작성
+    feature_ids:
+      - HQ
+    file: assets/screens/product-standards.png
+    sha256: 30a5930dc2a1e9f4a9b307b49ea3329efd24c1621dd2acb17a7eab8784890e4f
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA05
+    title: 체크리스트 현황
+    feature_ids:
+      - F02
+    file: assets/screens/product-checklist.png
+    sha256: 89170e879305a309df397c182756e54ec8833245c1fd49144d543c192e77ad19
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA06
+    title: 업무 지시
+    feature_ids:
+      - TSK
+    file: assets/screens/product-tasks.png
+    sha256: 61b32afd781871eea59b28039906bdc4f018f3f8a4d3b0b48843199c45b747e6
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA07
+    title: 근무표 확정
+    feature_ids:
+      - F03
+    file: assets/screens/product-schedule.png
+    sha256: 35701f32f765c455b498bcae8e0fa880f415851ec99a954c9fe3662c91831db0
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA08
+    title: 근태 정정
+    feature_ids:
+      - F04
+    file: assets/screens/product-attendance.png
+    sha256: 6521507268711f797f50ea290ee18589a326dfab42596c469cb1e82041725d4a
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA09
+    title: 마진 분석
+    feature_ids:
+      - F05
+    file: assets/screens/product-margin.png
+    sha256: 584ca3105b18e8011b5d2c9414b34ae6c5d3d90c5183f55ef18780fae67bec99
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA10
+    title: 재고·발주
+    feature_ids:
+      - F07
+    file: assets/screens/product-inventory.png
+    sha256: 1b11d8f7805ee0f449359fb3600747ca0b081fe035271d84a0d424ea7cd8cc21
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA11
+    title: 고객 문의
+    feature_ids:
+      - F08
+    file: assets/screens/product-inquiries.png
+    sha256: 56d82e1a654afd6ab179084c047f278385802a00d66c5c4fd404ca5270ecdf5e
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA12
+    title: 사고 현황
+    feature_ids:
+      - F09
+    file: assets/screens/product-incidents.png
+    sha256: 4b8d5f36f32e5bbf1dd6547269f70465a5808be5d9e9b9b78cd2cd566afc2c4c
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA13
+    title: 캠페인
+    feature_ids:
+      - F10
+    file: assets/screens/product-campaigns.png
+    sha256: bf112846c3405d57cb9a3475cccb21676fa41301d04a14a91df37b8ba7df4adc
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA14
+    title: 지원사업
+    feature_ids:
+      - F06
+    file: assets/screens/product-grants.png
+    sha256: 7c0f31c6a5cd77e319dd344cfb189d547f7f5f1189842a6c0bd2376394903d6e
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA15
+    title: 등록 진행
+    feature_ids:
+      - ONB
+    file: assets/screens/product-onboarding.png
+    sha256: 1525ec7942d8a012f87b637d403f9d72e93b80e8f1496ca6aa5e68b607be9436
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.
+  - id: SA16
+    title: 이용 종료·자료 반환
+    feature_ids:
+      - SUP
+    file: assets/screens/product-data-return.png
+    sha256: 319e156c3be0acf0c633e5ef9e74b11dfebba6e940813e93ee5f3e7e03d16329
+    capture:
+      repository: https://github.com/verydeeeeplearning/storemanager
+      commit: 2fb2894e37c73446129f5a00a3304fd9831323e3
+      captured_on: 2026-09-28
+      data: neutral_demo_data
+    neutral_brand_check:
+      result: passed
+      checked_by: Codex
+      checked_on: 2026-09-28
+      notes: 중립 가상 입력과 원본 UI 캡처다. 고객사 탐색 레일을 제외했다. 실제 백엔드·외부 실행 검증이 아니다.
+    approval:
+      status: draft
+      note: 제품 공통 상세 자료 검토용 캡처. 운영 발송 승인과 별개다.

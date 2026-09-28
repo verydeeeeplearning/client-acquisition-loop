@@ -1,0 +1,7 @@
+{
+  "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+  "normalization": "CRLF to LF",
+  "excluded_generated_file": "web/next-env.d.ts",
+  "checked_files": 639,
+  "digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394"
+}

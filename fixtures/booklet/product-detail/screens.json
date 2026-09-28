@@ -1,0 +1,418 @@
+[
+  {
+    "id": "SA01",
+    "name": "today",
+    "title": "오늘",
+    "feature_ids": [
+      "F01"
+    ],
+    "file": "assets/screens/product-today.png",
+    "sha256": "0d19c016ab824862653906e6834e76e75ae118a85bb3735c0445c41c25fd4554",
+    "route": "/today",
+    "role": "owner",
+    "selector": ".pos-main",
+    "clip": {
+      "x": 72,
+      "y": 0,
+      "width": 1128,
+      "height": 800
+    },
+    "captured_at": "2026-09-28T04:39:04.431Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA02",
+    "name": "approvals",
+    "title": "승인 검토함",
+    "feature_ids": [
+      "APR"
+    ],
+    "file": "assets/screens/product-approvals.png",
+    "sha256": "f59a85ad63643f64965cba1831822ecd9512b4cff501386dc57a05fafc4d1eb4",
+    "route": "/notifications/approvals",
+    "role": "owner",
+    "selector": ".pos-main table",
+    "clip": {
+      "x": 92,
+      "y": 254,
+      "width": 888,
+      "height": 284
+    },
+    "captured_at": "2026-09-28T04:39:07.558Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA03",
+    "name": "assistant",
+    "title": "오늘",
+    "feature_ids": [
+      "AST"
+    ],
+    "file": "assets/screens/product-assistant.png",
+    "sha256": "f6e9620170485ba3ab3bb4ba281887fc38497eee3874c9bb7957df1bb6c0e0aa",
+    "route": "/today",
+    "role": "owner",
+    "selector": ".asst-panel",
+    "clip": {
+      "x": 376,
+      "y": 652.203125,
+      "width": 420,
+      "height": 263.796875
+    },
+    "captured_at": "2026-09-28T04:39:08.912Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA04",
+    "name": "standards",
+    "title": "본사 점검 기준 작성",
+    "feature_ids": [
+      "HQ"
+    ],
+    "file": "assets/screens/product-standards.png",
+    "sha256": "30a5930dc2a1e9f4a9b307b49ea3329efd24c1621dd2acb17a7eab8784890e4f",
+    "route": "/ops/standards",
+    "role": "owner",
+    "selector": ".pos-main",
+    "clip": {
+      "x": 72,
+      "y": 0,
+      "width": 748,
+      "height": 800
+    },
+    "captured_at": "2026-09-28T04:39:11.030Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA05",
+    "name": "checklist",
+    "title": "체크리스트 현황",
+    "feature_ids": [
+      "F02"
+    ],
+    "file": "assets/screens/product-checklist.png",
+    "sha256": "89170e879305a309df397c182756e54ec8833245c1fd49144d543c192e77ad19",
+    "route": "/ops/checklist-status",
+    "role": "owner",
+    "selector": ".pos-main table",
+    "clip": {
+      "x": 109,
+      "y": 455.984375,
+      "width": 764,
+      "height": 151.5
+    },
+    "captured_at": "2026-09-28T04:39:14.556Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA06",
+    "name": "tasks",
+    "title": "업무 지시",
+    "feature_ids": [
+      "TSK"
+    ],
+    "file": "assets/screens/product-tasks.png",
+    "sha256": "61b32afd781871eea59b28039906bdc4f018f3f8a4d3b0b48843199c45b747e6",
+    "route": "/ops/tasks",
+    "role": "owner",
+    "selector": ".pos-main",
+    "clip": {
+      "x": 72,
+      "y": 0,
+      "width": 748,
+      "height": 800
+    },
+    "captured_at": "2026-09-28T04:39:19.859Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA07",
+    "name": "schedule",
+    "title": "근무표 확정",
+    "feature_ids": [
+      "F03"
+    ],
+    "file": "assets/screens/product-schedule.png",
+    "sha256": "35701f32f765c455b498bcae8e0fa880f415851ec99a954c9fe3662c91831db0",
+    "route": "/ops/schedule",
+    "role": "owner",
+    "selector": ".sched-draft table",
+    "clip": {
+      "x": 109,
+      "y": 432.578125,
+      "width": 1054,
+      "height": 269.5
+    },
+    "captured_at": "2026-09-28T04:39:22.831Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA08",
+    "name": "attendance",
+    "title": "근태 정정",
+    "feature_ids": [
+      "F04"
+    ],
+    "file": "assets/screens/product-attendance.png",
+    "sha256": "6521507268711f797f50ea290ee18589a326dfab42596c469cb1e82041725d4a",
+    "route": "/ops/attendance",
+    "role": "owner",
+    "selector": ".pos-main",
+    "clip": {
+      "x": 72,
+      "y": 0,
+      "width": 748,
+      "height": 800
+    },
+    "captured_at": "2026-09-28T04:39:31.033Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA09",
+    "name": "margin",
+    "title": "마진 분석",
+    "feature_ids": [
+      "F05"
+    ],
+    "file": "assets/screens/product-margin.png",
+    "sha256": "584ca3105b18e8011b5d2c9414b34ae6c5d3d90c5183f55ef18780fae67bec99",
+    "route": "/store/margin",
+    "role": "owner",
+    "selector": ".margin-board-rank",
+    "clip": {
+      "x": 92,
+      "y": 462.6875,
+      "width": 708,
+      "height": 139.5
+    },
+    "captured_at": "2026-09-28T04:39:38.887Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA10",
+    "name": "inventory",
+    "title": "재고·발주",
+    "feature_ids": [
+      "F07"
+    ],
+    "file": "assets/screens/product-inventory.png",
+    "sha256": "1b11d8f7805ee0f449359fb3600747ca0b081fe035271d84a0d424ea7cd8cc21",
+    "route": "/store/inventory",
+    "role": "owner",
+    "selector": ".pos-main",
+    "clip": {
+      "x": 72,
+      "y": 0,
+      "width": 748,
+      "height": 800
+    },
+    "captured_at": "2026-09-28T04:39:44.131Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA11",
+    "name": "inquiries",
+    "title": "고객 문의",
+    "feature_ids": [
+      "F08"
+    ],
+    "file": "assets/screens/product-inquiries.png",
+    "sha256": "56d82e1a654afd6ab179084c047f278385802a00d66c5c4fd404ca5270ecdf5e",
+    "route": "/store/inquiries",
+    "role": "owner",
+    "selector": ".pos-main table",
+    "clip": {
+      "x": 92,
+      "y": 240.5,
+      "width": 708,
+      "height": 220
+    },
+    "captured_at": "2026-09-28T04:39:49.537Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA12",
+    "name": "incidents",
+    "title": "사고 현황",
+    "feature_ids": [
+      "F09"
+    ],
+    "file": "assets/screens/product-incidents.png",
+    "sha256": "4b8d5f36f32e5bbf1dd6547269f70465a5808be5d9e9b9b78cd2cd566afc2c4c",
+    "route": "/store/incidents",
+    "role": "owner",
+    "selector": ".pos-main table",
+    "clip": {
+      "x": 92,
+      "y": 240.5,
+      "width": 708,
+      "height": 220
+    },
+    "captured_at": "2026-09-28T04:39:54.301Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA13",
+    "name": "campaigns",
+    "title": "캠페인",
+    "feature_ids": [
+      "F10"
+    ],
+    "file": "assets/screens/product-campaigns.png",
+    "sha256": "bf112846c3405d57cb9a3475cccb21676fa41301d04a14a91df37b8ba7df4adc",
+    "route": "/store/campaigns",
+    "role": "owner",
+    "selector": ".pending-wiring:has-text(\"발송안을 만들 수 있습니다.\")",
+    "clip": {
+      "x": 92,
+      "y": 458.59375,
+      "width": 708,
+      "height": 96.5
+    },
+    "captured_at": "2026-09-28T04:39:59.606Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA14",
+    "name": "grants",
+    "title": "지원사업",
+    "feature_ids": [
+      "F06"
+    ],
+    "file": "assets/screens/product-grants.png",
+    "sha256": "7c0f31c6a5cd77e319dd344cfb189d547f7f5f1189842a6c0bd2376394903d6e",
+    "route": "/store/grants",
+    "role": "owner",
+    "selector": ".pos-main table",
+    "clip": {
+      "x": 92,
+      "y": 264.5,
+      "width": 708,
+      "height": 127
+    },
+    "captured_at": "2026-09-28T04:40:04.455Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA15",
+    "name": "onboarding",
+    "title": "등록 진행",
+    "feature_ids": [
+      "ONB"
+    ],
+    "file": "assets/screens/product-onboarding.png",
+    "sha256": "1525ec7942d8a012f87b637d403f9d72e93b80e8f1496ca6aa5e68b607be9436",
+    "route": "/onboarding",
+    "role": "owner",
+    "selector": ".pos-main",
+    "clip": {
+      "x": 72,
+      "y": 0,
+      "width": 748,
+      "height": 800
+    },
+    "captured_at": "2026-09-28T04:40:08.742Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  },
+  {
+    "id": "SA16",
+    "name": "data-return",
+    "title": "이용 종료·자료 반환",
+    "feature_ids": [
+      "SUP"
+    ],
+    "file": "assets/screens/product-data-return.png",
+    "sha256": "319e156c3be0acf0c633e5ef9e74b11dfebba6e940813e93ee5f3e7e03d16329",
+    "route": "/settings/data-return",
+    "role": "owner",
+    "selector": ".pos-main fieldset",
+    "clip": {
+      "x": 111,
+      "y": 302.09375,
+      "width": 670,
+      "height": 459.5
+    },
+    "captured_at": "2026-09-28T04:40:12.660Z",
+    "commit": "2fb2894e37c73446129f5a00a3304fd9831323e3",
+    "data_mode": "neutral_fixture_upstream",
+    "source_ui_modified": false,
+    "source_digest": "aad417b26482631143996e83d4a6a1e6f4c78680a25490a7ba2e50805682f394",
+    "fixture": "fixtures/booklet/product-detail/upstream.mjs",
+    "fixture_sha256": "f1ad870e295e966e4898c21b29fecd23c5add3a3dd060862f312a6922d29f249"
+  }
+]

@@ -82,8 +82,8 @@ test('demo copy may use only the company name and product name slots', async () 
 });
 
 test('the screen asset registry accepts only neutral recaptures of provided features', async () => {
-  assert.deepEqual(master.screen_assets, [], 'the registry starts empty');
-  const check = async mutate => { const input = await files(); mutate(input); return codes(inspectMaster(input)); };
+  assert.deepEqual(codes(inspectMaster(await files())), [], 'registered repository captures satisfy the contract');
+  const check = async mutate => { const input = await files(); input.screen_assets.assets = []; mutate(input); return codes(inspectMaster(input)); };
   assert.deepEqual(await check(input => { input.screen_assets.assets.push(asset()); }), []);
   assert.ok((await check(input => { const item = asset(); delete item.neutral_brand_check; input.screen_assets.assets.push(item); })).includes('SCHEMA'));
   assert.ok((await check(input => { input.screen_assets.assets.push(asset({ neutral_brand_check: { result: 'failed', checked_by: '테스트 사용자', checked_on: '2026-10-01' } })); })).includes('SCHEMA'));
@@ -95,6 +95,7 @@ test('the screen asset registry accepts only neutral recaptures of provided feat
 
   // A registered recapture replaces the example screen of the step that names it.
   const input = await files();
+  input.screen_assets.assets = [];
   input.screen_assets.assets.push(asset());
   input.demos.cafe_restaurant.demos.find(item => item.card === 'B3').steps[0].asset = 'SA01';
   const withAsset = buildMaster(input);
@@ -103,7 +104,7 @@ test('the screen asset registry accepts only neutral recaptures of provided feat
   assert.equal(model.steps[0].example_label, null);
   assert.equal(model.steps[1].asset, null);
   assert.deepEqual(usableMaster(withAsset, { mode: 'fixture' }).screen_assets.map(item => item.id), ['SA01']);
-  assert.equal((await loadMaster()).screen_assets.length, 0);
+  assert.deepEqual((await loadMaster()).screen_assets, master.screen_assets, 'isolated fixtures do not modify the real registry');
 });
 
 test('the demo moves between steps, returns to the start and reports its events', async t => {

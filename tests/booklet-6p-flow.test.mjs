@@ -42,10 +42,10 @@ function sixPage(renderPasses = () => true) {
   };
 }
 
-async function readyAtWrite(t, renderPasses, sender) {
+async function readyAtWrite(t, renderPasses, sender, prepOptions = {}) {
   const service = sixPage(renderPasses);
   const ctx = await seedBooklet(t, {
-    prepOptions: { sixPage: service },
+    prepOptions: { sixPage: service, ...prepOptions },
     configure: config => { config.releases.proposal_format = 'booklet-6p'; if (sender) { config.booklet = { sender }; config.delivery.initial_user_check_sends = 10; } },
   });
   await ctx.service.drain({ send: false });
@@ -185,4 +185,45 @@ test('six-page outreach packages one checked version and queues the clickable li
   assert.equal(message.status, 'awaiting_user_check');
   assert.match(message.payload.html, new RegExp(`<a href="http://127\\.0\\.0\\.1:4318/p/${pack.token}">`));
   assert.match(message.payload.text, new RegExp(`http://127\\.0\\.0\\.1:4318/p/${pack.token}`));
+});
+
+test('an opted-in six-page pack includes the common product guide without personalization', async t => {
+  const calls = [];
+  const productDetailRenderer = async options => {
+    calls.push(options);
+    await fs.mkdir(options.cacheDir, { recursive: true });
+    const files = [];
+    for (const [name, kind, mime] of [['product-detail.pdf','catalogue_pdf','application/pdf'],['product-detail.html','catalogue_html','text/html']]) {
+      const target = path.join(options.cacheDir, name);
+      await fs.writeFile(target, 'common guide fixture');
+      const { createHash } = await import('node:crypto');
+      files.push({name,kind,mime,path:target,sha256:createHash('sha256').update('common guide fixture').digest('hex')});
+    }
+    return {role:'common',version:'1.0',fingerprint:'a'.repeat(64),reused:true,layout:{passed:true,pdf_pages:10},files};
+  };
+  const {ctx,claim,draft} = await readyAtWrite(t, undefined, {company:'테스트 회사',contact:'ops@example.test'}, {productDetailRenderer});
+  const saved = await ctx.prep.saveBookletProfile({claim_id:claim.claim_id,profile:draft.profile});
+  const rendered = await ctx.prep.renderBooklet({claim_id:saved.next_claim.claim_id});
+  assert.equal(rendered.layout.passed,true);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].company,undefined);
+  assert.equal(calls[0].role,undefined);
+  const reviewed = await ctx.prep.recordReview({claim_id:rendered.next_claim.claim_id,booklet_version:1,verdict:'pass',lenses:passLenses});
+  await ctx.prep.saveEmailDraft({claim_id:reviewed.next_claim.claim_id,draft:emailDraft});
+  await ctx.prep.markReady({claim_id:reviewed.next_claim.claim_id});
+  const pack=(await ctx.db.query('SELECT * FROM packs')).rows[0];
+  assert.equal(pack.manifest.catalogue.role,'common');
+  assert.equal(pack.manifest.catalogue.format,'product-detail-10p');
+  assert.equal(pack.manifest.files.filter(f=>f.kind==='booklet_page').length,6);
+  assert.equal(pack.manifest.files.filter(f=>f.kind==='catalogue_pdf').length,1);
+  assert.equal(pack.manifest.files.filter(f=>f.kind==='catalogue_html').length,1);
+});
+
+test('an invalid common guide cannot produce a passing six-page render', async t => {
+  const {ctx,claim,draft} = await readyAtWrite(t, undefined, undefined, {productDetailRenderer:async()=>({role:'common',layout:{passed:false,pdf_pages:9},files:[]})});
+  const saved=await ctx.prep.saveBookletProfile({claim_id:claim.claim_id,profile:draft.profile});
+  const rendered=await ctx.prep.renderBooklet({claim_id:saved.next_claim.claim_id});
+  assert.equal(rendered.layout.passed,false);
+  assert.equal(rendered.next_stage,'booklet_write');
+  assert.ok(rendered.layout.instructions.some(text=>text.includes('PRODUCT_DETAIL_INVALID')));
 });

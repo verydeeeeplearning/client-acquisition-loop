@@ -446,7 +446,7 @@ async function launch(executablePath) {
 
 // Renders any document built from `.page` sections: HTML, one PNG per page, a PDF and
 // an overview sheet, plus the layout checks. Booklets and catalogues share it.
-export async function renderDocument({ html, expectedPages, outputDir, name, kinds, browserExecutable, overview = true, fontFamily }) {
+export async function renderDocument({ html, expectedPages, outputDir, name, kinds, browserExecutable, overview = true, fontFamily, pageSize = { width: 1080, height: 1440 } }) {
   await fs.mkdir(outputDir, { recursive: true });
   const files = [];
   const write = async (file, kind, mime, body) => { const full = path.join(outputDir, file); await fs.writeFile(full, body); files.push({ name: file, kind, mime, path: full, sha256: sha256(body) }); };
@@ -454,7 +454,7 @@ export async function renderDocument({ html, expectedPages, outputDir, name, kin
   const browser = await launch(browserExecutable);
   let problems = [], layout = [];
   try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1440 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: pageSize.width, height: pageSize.height }, deviceScaleFactor: 1 });
     await page.goto(pathToFileURL(path.join(outputDir, `${name}.html`)).href);
     await page.evaluate(() => document.fonts.ready);
     const fontLoaded = await page.evaluate(family => document.fonts.check(`600 62px "${family}"`, '가'), fontFamily);
@@ -469,11 +469,11 @@ export async function renderDocument({ html, expectedPages, outputDir, name, kin
       return { page: index + 1, content_bottom: Math.round(Math.max(...bottoms)), footer_top: Math.round(footTop) };
     }));
     for (let index = 0; index < count; index++) await write(`${name}-page-${two(index + 1)}.png`, kinds.page, 'image/png', await page.locator('.page').nth(index).screenshot());
-    await write(`${name}.pdf`, kinds.pdf, 'application/pdf', await page.pdf({ width: '1080px', height: '1440px', printBackground: true, preferCSSPageSize: true }));
+    await write(`${name}.pdf`, kinds.pdf, 'application/pdf', await page.pdf({ width: `${pageSize.width}px`, height: `${pageSize.height}px`, printBackground: true, preferCSSPageSize: true }));
     if (overview) {
       const sheet = await browser.newPage({ viewport: { width: 1192, height: 1100 }, deviceScaleFactor: 1 });
       const images = [];
-      for (const file of files.filter(item => item.kind === kinds.page)) images.push(`<img style="width:360px;height:480px;display:block" src="data:image/png;base64,${(await fs.readFile(file.path)).toString('base64')}">`);
+      for (const file of files.filter(item => item.kind === kinds.page)) images.push(`<img style="width:360px;height:${360 * pageSize.height / pageSize.width}px;display:block" src="data:image/png;base64,${(await fs.readFile(file.path)).toString('base64')}">`);
       await sheet.setContent(`<body style="margin:0;background:#D6D6D6"><div style="display:grid;grid-template-columns:repeat(3,360px);gap:24px;padding:32px">${images.join('')}</div></body>`, { waitUntil: 'load' });
       await write(`${name}-overview.png`, kinds.overview, 'image/png', await sheet.screenshot({ fullPage: true }));
     }

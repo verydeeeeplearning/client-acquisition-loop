@@ -29,6 +29,7 @@ secrets/
 # an unanchored pattern also ignored the packages/runtime/ source modules.
 /runtime/
 /output/pdf/smb-general/
+/output/pdf/product-detail/
 runs/
 logs/
 backups/
