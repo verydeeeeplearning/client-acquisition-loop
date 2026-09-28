@@ -1,0 +1,71 @@
+{
+  "draft_id": "draft-d3718abb-8d50-4ef4-9d67-54fd74227a78",
+  "draft_version": 4,
+  "industry_id": "fitness",
+  "card_id": "GFIT",
+  "version": 1,
+  "status": "approved",
+  "approval_note": "2026-09-28 업종별 범용 책자 작성 요청과 판단 위임에 따라 Codex가 운동 기구·시설의 이상 접수와 조치 확인, 제공 기능, 장면 3장과 6쪽 배치를 검토해 재사용 카드로 승인했다. 특정 고객사 사실이나 사용자 직접 시각 검수, 발송 승인을 뜻하지 않는다.",
+  "reviewed_warnings": [
+    {
+      "path": "GFIT ir.approved_values[1].source",
+      "text": "파일럿 준비 2주와 운영 6주",
+      "other_card": "B3",
+      "reason": "단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다."
+    },
+    {
+      "path": "GFIT ir.pages[0].descriptor",
+      "text": "프랜차이즈와 센터를 위한 AI 운영 담당자",
+      "other_card": "B3",
+      "reason": "서비스 설명은 업종별 사업장 낱말을 적용하는 고정 공통 문구다."
+    },
+    {
+      "path": "GFIT ir.pages[3].steps[1].screen.sub",
+      "text": "파이소 표시 · 대표님 검토",
+      "other_card": "CR1",
+      "reason": "대표님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GFIT ir.pages[3].steps[2].screen.meta",
+      "text": "대표님 배정 · 확인 항목",
+      "other_card": "CR1",
+      "reason": "대표님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GFIT ir.pages[5].headline[0]",
+      "text": "센터 1곳에서 8주 동안",
+      "other_card": "CR1",
+      "reason": "단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다."
+    },
+    {
+      "path": "GFIT ir.pages[5].metrics_title",
+      "text": "파일럿 동안 확인할 기록",
+      "other_card": "CR1",
+      "reason": "파일럿 기록 제목은 공통이며, 기록 항목은 업종의 대표 업무별로 구분했다."
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "file": "scenes/GFIT/before-v1-00b488412721.jpg",
+      "sha256": "00b4884127219d8041407cf143b6346d46f990e0c02872f7f1a503cbe845053c"
+    },
+    {
+      "key": "after",
+      "file": "scenes/GFIT/after-v1-6ede2fb22a85.jpg",
+      "sha256": "6ede2fb22a85497bcbc545c8c69e8d8956df58c94a2112a72ff1906c9d8296b7"
+    },
+    {
+      "key": "photos",
+      "file": "scenes/GFIT/photos-v1-ddc26dfa2c5f.jpg",
+      "sha256": "ddc26dfa2c5fd42df605e317681878b47de95e7ee81032f559a4de62703f5356"
+    }
+  ],
+  "preview_run_ids": [
+    "run-2e06dee249deb8e66018a37c",
+    "run-10dc7e6cada77a441af3f667",
+    "run-5893ac90fd6b9b36bff9c5de"
+  ],
+  "card_sha256": "464810a85ba17abadd506d98c32fdabc3fdc4578d0cdaa2a2b9c2d693fc9982e",
+  "approved_at": "2026-09-28T02:01:38.996Z"
+}

@@ -104,3 +104,17 @@ test('a supplied account link renders a scannable QR image and a clickable text 
   assert.ok(!html.includes('[QR 코드 자리]'));
   assert.ok(!html.includes('[기능 설명 링크]'));
 });
+
+test('a general booklet can show next steps without an invented contact link or QR', async () => {
+  const ir = await readJson('fixtures/booklet/golden/EB1-hufshs.ir.json');
+  ir.pages[5].qr = null;
+  ir.pages[5].link = null;
+  ir.pages[5].cta_detail = '적용 업무와 담당자를 함께 확인합니다.';
+  ir.pages[5].contact_note = '운영 조건은 시작 전에 협의합니다.';
+  const { html } = buildBookletHtml(ir, { font: 'AAAA', images: placeholderImages(ir), theme: brandTheme(ir.company.brand_design) });
+  assert.ok(html.includes(ir.pages[5].cta_detail));
+  assert.ok(html.includes(ir.pages[5].contact_note));
+  assert.ok(!html.includes('class="qr"'));
+  assert.ok(!html.includes('[QR 코드 자리]'));
+  assert.ok(!html.includes('[기능 설명 링크]'));
+});

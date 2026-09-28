@@ -14,7 +14,7 @@
   {
     "path": "CR1 ir.pages[4].qa[0].q",
     "text": "근무자가 앱을 설치해야 합니까?",
-    "other_card": "EB1",
+    "other_card": "GCAF",
     "reason": "설치 부담 질문은 업종 공통이다. 이 카드에서는 편의점 근무자의 이용 경로를 묻는다."
   },
   {
@@ -22,5 +22,29 @@
     "text": "설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.",
     "other_card": "EB1",
     "reason": "브라우저 초대 방식은 공통 제공 기능이다. 이 카드는 본사나 원장 대신 점주님이 근무자를 초대한다."
+  },
+  {
+    "path": "CR1 ir.approved_values[1].source",
+    "text": "소매 프레임 7장 준비 2주와 운영 6주",
+    "other_card": "GBEA",
+    "reason": "준비 2주와 운영 6주는 업종 공통으로 승인된 파일럿 기간이다."
+  },
+  {
+    "path": "CR1 ir.pages[2].callouts[2].text",
+    "text": "근무표 확정 전에 남은 확인 항목",
+    "other_card": "GBEA",
+    "reason": "남은 항목 확인은 공통 구조지만 CR1은 편의점 교대 근무표를, GBEA는 도구·공간 준비를 다룬다."
+  },
+  {
+    "path": "CR1 ir.pages[3].steps[2].screen.meta",
+    "text": "점주 배정 · 확인 항목",
+    "other_card": "GBEA",
+    "reason": "담당자가 배정한 할 일을 현장에서 확인하는 공통 승인 구조다."
+  },
+  {
+    "path": "CR1 ir.pages[5].metrics_title",
+    "text": "파일럿 동안 비교할 기록",
+    "other_card": "GBEA",
+    "reason": "파일럿 기록 제목은 공통이며 CR1의 실제 기록 항목은 근무 시간·정정 요청·교대 할 일로 구분된다."
   }
 ]

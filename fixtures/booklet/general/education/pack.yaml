@@ -1,0 +1,12 @@
+schema: cal-booklet-pack/v0.1
+industry_id: education
+label: 교육
+frame: docs/master/frames/education-v0.2.md
+count_unit: 곳
+site_nouns:
+  franchise_headquarters: 분원
+  franchisee: 분원
+  independent_business: 학원
+descriptor_noun: 학원
+cards:
+  - EB1

@@ -1,0 +1,12 @@
+schema: cal-booklet-pack/v0.1
+industry_id: beauty_wellness
+label: 뷰티·웰니스
+frame: docs/master/frames/beauty_wellness-v0.2.md
+count_unit: 곳
+site_nouns:
+  franchise_headquarters: 매장
+  franchisee: 매장
+  independent_business: 매장
+descriptor_noun: 매장
+cards:
+  - GBEA

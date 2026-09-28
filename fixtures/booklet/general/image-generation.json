@@ -1,0 +1,233 @@
+[
+  {
+    "industry": "cafe_restaurant",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/cafe_restaurant/scenes/before.jpg",
+    "prompt": "Create a photorealistic editorial scene image for a Korean SMB operations booklet, landscape 3:2 aspect ratio, high detail. Eye-level three-quarter desk view, main objects in center-left, bright neutral daylight, calm believable everyday materials and crisp visible objects. This is the BEFORE scene of a before/after pair; keep a stable simple composition for a later edit. Absolutely no people, faces, body parts or hands, no reflections of people, no animals or mascots, no logos, no brand names, no readable letters, numbers, signage or watermarks. Papers may have subtle empty grids only; devices have dark blank screens. Do not create a collage, UI screenshot, graphic border or decorative text. Scene: A small independent cafe and casual food shop opening-preparation counter: stainless worktop, clean unbranded cups and food storage containers, a few scattered blank check sheets with faint boxes, capped pen, a dark-screen phone, coffee equipment and a service shelf in the background. The check sheets and objects show an unfinished handover, but everything is sanitary. No food spoilage.",
+    "source_file": "exec-69536799-7723-4fa4-a1be-f99b4a7d1493.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "cafe_restaurant",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/cafe_restaurant/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-a601fe92-418c-426c-8ed3-12435e095462.png",
+    "referenced_file": "exec-69536799-7723-4fa4-a1be-f99b4a7d1493.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "cafe_restaurant",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/cafe_restaurant/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: a closer view of a blank opening/closing checklist and an unbranded dark phone on the same counter; right panel: the clean preparation worktop with cups and closed ingredient containers. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-d7be5174-5e0d-46ed-bd53-dc112f1f6e93.png",
+    "referenced_file": "exec-69536799-7723-4fa4-a1be-f99b4a7d1493.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "retail",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/retail/scenes/before.jpg",
+    "prompt": "Create a photorealistic editorial scene image for a Korean SMB operations booklet, landscape 3:2 aspect ratio, high detail. Eye-level three-quarter desk view, main objects in center-left, bright neutral daylight, calm believable everyday materials and crisp visible objects. This is the BEFORE scene of a before/after pair; keep a stable simple composition for a later edit. Absolutely no people, faces, body parts or hands, no reflections of people, no animals or mascots, no logos, no brand names, no readable letters, numbers, signage or watermarks. Papers may have subtle empty grids only; devices have dark blank screens. Do not create a collage, UI screenshot, graphic border or decorative text. Scene: A small generic neighborhood retail shop handover station beside shelving: unbranded household goods in plain packaging, a box awaiting shelf organization, two separate blank checklists with faint empty boxes, capped pen and dark-screen phone on the counter. Clear ordinary retail setting without any recognizable convenience store chain colors.",
+    "source_file": "exec-cc0aa18c-0c21-4669-a8e6-470fd30d7a98.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "retail",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/retail/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-abb77dab-f5f4-4f8a-af45-12b85c4725e0.png",
+    "referenced_file": "exec-cc0aa18c-0c21-4669-a8e6-470fd30d7a98.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "retail",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/retail/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: a blank handover note and unbranded dark phone on the same retail counter; right panel: the anonymous shelf goods and the box awaiting shelf organization. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-0f1cf447-cd8b-4dd2-a951-16abd1582d50.png",
+    "referenced_file": "exec-cc0aa18c-0c21-4669-a8e6-470fd30d7a98.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "fitness",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/fitness/scenes/before.jpg",
+    "prompt": "Create a photorealistic editorial scene image for a Korean SMB operations booklet, landscape 3:2 aspect ratio, high detail. Eye-level three-quarter desk view, main objects in center-left, bright neutral daylight, calm believable everyday materials and crisp visible objects. This is the BEFORE scene of a before/after pair; keep a stable simple composition for a later edit. Absolutely no people, faces, body parts or hands, no reflections of people, no animals or mascots, no logos, no brand names, no readable letters, numbers, signage or watermarks. Papers may have subtle empty grids only; devices have dark blank screens. Do not create a collage, UI screenshot, graphic border or decorative text. Scene: An empty small fitness studio reception counter facing a treadmill and exercise equipment. A plain yellow non-text hanging tag on one treadmill, a blank incident checklist with faint empty boxes, a capped pen and dark-screen phone on the reception counter. Equipment looks intact; no hazardous exercise or damage dramatization.",
+    "source_file": "exec-8588e66c-d907-497c-beb8-9872fecc9324.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "fitness",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/fitness/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-20590c1b-7e04-41b5-9658-52285205fbec.png",
+    "referenced_file": "exec-8588e66c-d907-497c-beb8-9872fecc9324.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "fitness",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/fitness/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: a blank incident checklist and unbranded dark phone on the same counter; right panel: an intact treadmill with the same plain yellow non-text tag. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-5337c712-3326-4e75-98a7-2ada1426be10.png",
+    "referenced_file": "exec-8588e66c-d907-497c-beb8-9872fecc9324.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "beauty_wellness",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/beauty_wellness/scenes/before.jpg",
+    "prompt": "Photorealistic editorial BEFORE scene for a Korean small-business operations booklet. Landscape 3:2, crisp bright neutral natural daylight, eye-level three-quarter desk view, stable composition with important props center-left and room visible. Natural materials, understated ordinary business interior. Absolutely no people, hands, body parts, human reflections, mascots, logos, readable letters, numbers or watermarks. Papers use empty grids only. Do not create a collage or UI screenshot. An empty modest hair salon preparation station with a spotless mirror reflecting only the empty room, combs, scissors, closed unbranded tool storage tray, folded towels, small blank cleaning checklist with empty boxes, capped pen and dark-screen phone. Avoid hair on the floor, mannequin heads, needles, medical devices, treatment scenes or people.",
+    "source_file": "exec-e842ce89-cde9-459e-a24a-ff3ca1d4a490.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "beauty_wellness",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/beauty_wellness/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-1260f03c-0dfc-4ee8-8db8-3fe35e0f38e7.png",
+    "referenced_file": "exec-e842ce89-cde9-459e-a24a-ff3ca1d4a490.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "beauty_wellness",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/beauty_wellness/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: the closed tool tray and plain combs; right panel: folded clean towels and the empty workstation mirror reflecting only the empty room. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-15dd2e09-fca5-4b19-98b5-cd6ef52d8aba.png",
+    "referenced_file": "exec-e842ce89-cde9-459e-a24a-ff3ca1d4a490.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "education",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/education/scenes/before.jpg",
+    "prompt": "Photorealistic editorial BEFORE scene for a Korean small-business operations booklet. Landscape 3:2, crisp bright neutral natural daylight, eye-level three-quarter desk view, stable composition with important props center-left and room visible. Natural materials, understated ordinary business interior. Absolutely no people, hands, body parts, human reflections, mascots, logos, readable letters, numbers or watermarks. Papers use empty grids only. Do not create a collage or UI screenshot. An empty neighborhood language and subject academy classroom preparation desk, blank-covered workbooks and teaching handouts, remote control, uncapped whiteboard markers resting in a tray, a projector in background, a few blank class-preparation checklists with empty boxes and a dark-screen phone. No student names, writing, faces or people.",
+    "source_file": "exec-8f6a73ff-58dd-413a-98fa-6f6323eca030.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "education",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/education/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-65629370-35f7-4e11-a843-6643dafb700f.png",
+    "referenced_file": "exec-8f6a73ff-58dd-413a-98fa-6f6323eca030.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "education",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/education/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: blank-covered teaching workbooks and blank preparation checklist; right panel: the empty classroom with tidy desks and blank whiteboard. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-aec9599d-e844-4d90-b5e9-5b51835f4b4d.png",
+    "referenced_file": "exec-8f6a73ff-58dd-413a-98fa-6f6323eca030.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "home_services",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/home_services/scenes/before.jpg",
+    "prompt": "Photorealistic editorial BEFORE scene for a Korean small-business operations booklet. Landscape 3:2, crisp bright neutral natural daylight, eye-level three-quarter desk view, stable composition with important props center-left and room visible. Natural materials, understated ordinary business interior. Absolutely no people, hands, body parts, human reflections, mascots, logos, readable letters, numbers or watermarks. Papers use empty grids only. Do not create a collage or UI screenshot. An empty small local laundry drop-off shop counter: a neutral unbranded fabric garment bag and a clean light sweater waiting for re-check, anonymous blank ticket slips, a folded note with faint empty boxes, capped pen and dark-screen phone; hanging garments and laundry equipment softly visible behind. No personal labels, readable laundry tags, logos or people.",
+    "source_file": "exec-8a9c67e7-afa2-44ef-8501-a2266519752d.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "home_services",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/home_services/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-fa2819eb-9d93-4c9c-bd32-f5e810fa6c92.png",
+    "referenced_file": "exec-8a9c67e7-afa2-44ef-8501-a2266519752d.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "home_services",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/home_services/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: the clean anonymous sweater and blank paper ticket; right panel: neutral garment bag and blank request check sheet. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-f081e6bd-2c35-489b-aa5c-9b9c9c27263f.png",
+    "referenced_file": "exec-8a9c67e7-afa2-44ef-8501-a2266519752d.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "professional_services",
+    "key": "before",
+    "output_file": "fixtures/booklet/general/professional_services/scenes/before.jpg",
+    "prompt": "Photorealistic editorial BEFORE scene for a Korean small-business operations booklet. Landscape 3:2, crisp bright neutral natural daylight, eye-level three-quarter desk view, stable composition with important props center-left and room visible. Natural materials, understated ordinary business interior. Absolutely no people, hands, body parts, human reflections, mascots, logos, readable letters, numbers or watermarks. Papers use empty grids only. Do not create a collage or UI screenshot. An empty small professional-services office shared preparation area: a meeting room table edge and reception side desk, a printer and neatly closed blank-cover folders in the background, loose blank internal room-setup checklists, capped pen, dark-screen phone, stationery tray. No client documents, case files, account figures, readable text, logos or people.",
+    "source_file": "exec-840e52b6-31ea-4dc7-9bfd-f745eb433564.png",
+    "referenced_file": null,
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "professional_services",
+    "key": "after",
+    "output_file": "fixtures/booklet/general/professional_services/scenes/after.jpg",
+    "prompt": "Edit this generated BEFORE scene into the matching AFTER scene for the same small-business operations booklet. Keep the exact camera position, composition, room, daylight, props, background and landscape 3:2 framing. Neatly stack the scattered check papers in one slim tray and replace the dark-screen phone with a small upright generic tablet in the same foreground work area, its screen showing only faint abstract grey rows and a few green/amber status dots, with absolutely NO letters, numbers or readable interface text. Keep the actual room work and equipment unchanged; no magically repaired machines or changed goods. In a fitness scene, keep the plain yellow equipment tag. This illustrates organized records awaiting a person's judgement, not autonomous action. No people, hands, bodies, faces, human reflections, logos, mascots, watermarks or new signage. Do not redesign the interior.",
+    "source_file": "exec-cb47c138-ce59-4143-af0e-39dfdddbeeae.png",
+    "referenced_file": "exec-840e52b6-31ea-4dc7-9bfd-f745eb433564.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  },
+  {
+    "industry": "professional_services",
+    "key": "photos",
+    "output_file": "fixtures/booklet/general/professional_services/scenes/photos.jpg",
+    "prompt": "Using the generated scene as the visual reference, create ONE paired photo sheet for two tiny scene thumbnails in a fictional chat illustration. Landscape 3:2 canvas, exactly two equal-width side-by-side photo panels separated only by a straight vertical seam at the midpoint, no border or caption. Preserve the interior style, materials, daylight and neutral props of the reference. left panel: blank internal preparation checklist and stationery; right panel: empty meeting space and generic printer, no client files. Both panels must be believable close photographs, not UI mockups. No people, faces, hands, body parts, human reflections, logos, brands, readable letters or numbers, no marks resembling a company logo, no watermark. No real customer materials.",
+    "source_file": "exec-63c1c191-526b-4f28-97e5-cdbbacf11588.png",
+    "referenced_file": "exec-840e52b6-31ea-4dc7-9bfd-f745eb433564.png",
+    "generator": "built-in image_gen",
+    "reviewed_by": "Codex",
+    "review_note": "생성 결과를 시각 검토했다. 식별 가능한 사람·브랜드·개인정보가 없고 제품 화면과 구분되는 예시 장면이다."
+  }
+]

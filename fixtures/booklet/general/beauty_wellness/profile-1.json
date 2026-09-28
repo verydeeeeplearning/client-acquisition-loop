@@ -1,0 +1,55 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "is_fictional": true,
+  "note": "특정 고객사가 아닌 업종 공통본이다. 색과 업무 상황은 편집용 예시다.",
+  "values": {
+    "brand": {
+      "value": "뷰티·웰니스",
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "observed_note": {
+      "value": "헤어·피부·네일 매장의 도구·공간 점검",
+      "text": "예를 들어, 도구 정리와 공간 점검을 말로만 확인하고 교대하는 상황입니다.",
+      "fact_ids": [
+        "F2"
+      ]
+    }
+  },
+  "brand_design": {
+    "colors": [
+      {
+        "hex": "#895C75",
+        "role": "primary",
+        "fact_ids": [
+          "F3"
+        ],
+        "where": "고객 브랜드가 아닌 일반본 편집 색"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "brand_name",
+      "value": "뷰티·웰니스",
+      "text": "뷰티·웰니스은 실제 고객사가 아닌 공통 자료 또는 가상 재사용 예시다.",
+      "source_url": "https://example.org/cal/general/beauty_wellness"
+    },
+    {
+      "id": "F2",
+      "kind": "operating_example",
+      "value": "헤어·피부·네일 매장의 도구·공간 점검",
+      "text": "예를 들어, 도구 정리와 공간 점검을 말로만 확인하고 교대하는 상황입니다.",
+      "source_url": "https://example.org/cal/general/beauty_wellness"
+    },
+    {
+      "id": "F3",
+      "kind": "brand_color",
+      "value": "#895C75",
+      "text": "공통본의 편집용 가상 색은 #895C75다.",
+      "source_url": "https://example.org/cal/general/beauty_wellness"
+    }
+  ]
+}

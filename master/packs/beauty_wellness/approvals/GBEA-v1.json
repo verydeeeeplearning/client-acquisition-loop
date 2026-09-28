@@ -1,0 +1,71 @@
+{
+  "draft_id": "draft-a3644ed2-a225-46b4-8cde-476aa32e003d",
+  "draft_version": 4,
+  "industry_id": "beauty_wellness",
+  "card_id": "GBEA",
+  "version": 1,
+  "status": "approved",
+  "approval_note": "2026-09-28 업종별 범용 책자 작성 요청과 판단 위임에 따라 Codex가 헤어·피부·네일 매장의 도구·공간 점검, 제공 기능, 장면 3장과 6쪽 배치를 검토해 재사용 카드로 승인했다. 특정 고객사 사실이나 사용자 직접 시각 검수, 발송 승인을 뜻하지 않는다.",
+  "reviewed_warnings": [
+    {
+      "path": "GBEA ir.approved_values[1].source",
+      "text": "파일럿 준비 2주와 운영 6주",
+      "other_card": "B3",
+      "reason": "단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다."
+    },
+    {
+      "path": "GBEA ir.pages[0].descriptor",
+      "text": "프랜차이즈와 매장을 위한 AI 운영 담당자",
+      "other_card": "B3",
+      "reason": "서비스 설명은 업종별 사업장 낱말을 적용하는 고정 공통 문구다."
+    },
+    {
+      "path": "GBEA ir.pages[2].callouts[2].text",
+      "text": "마감 전에 남은 준비 확인",
+      "other_card": "CR1",
+      "reason": "남은 항목을 확인하는 공통 표현이며, 이 카드의 대상은 헤어·피부·네일 매장의 도구·공간 점검다."
+    },
+    {
+      "path": "GBEA ir.pages[3].steps[1].screen.sub",
+      "text": "파이소 표시 · 원장님 검토",
+      "other_card": "CR1",
+      "reason": "원장님이 판단·배정하고 스태프이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GBEA ir.pages[3].steps[2].screen.meta",
+      "text": "원장님 배정 · 확인 항목",
+      "other_card": "CR1",
+      "reason": "원장님이 판단·배정하고 스태프이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GBEA ir.pages[5].metrics_title",
+      "text": "파일럿 동안 확인할 기록",
+      "other_card": "CR1",
+      "reason": "파일럿 기록 제목은 공통이며, 기록 항목은 업종의 대표 업무별로 구분했다."
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "file": "scenes/GBEA/before-v1-cf2b39cd6e8d.jpg",
+      "sha256": "cf2b39cd6e8ded2b0ca6ee04a6c2031761b80c8244a949061b1fdf8167d33dcc"
+    },
+    {
+      "key": "after",
+      "file": "scenes/GBEA/after-v1-1df6cc6a2743.jpg",
+      "sha256": "1df6cc6a2743e5ecf49281c54b75bdfe299e4233bd5dde4eb33e16bb3422b3b6"
+    },
+    {
+      "key": "photos",
+      "file": "scenes/GBEA/photos-v1-f8d41d581c0a.jpg",
+      "sha256": "f8d41d581c0ae3c6ab29d424ab25e9e986c66b26dadcdcec6572117b9ecf32fc"
+    }
+  ],
+  "preview_run_ids": [
+    "run-16709de46d40e4013c2930d4",
+    "run-08b101e55e742cb3b0159a42",
+    "run-513725458390e03585e8047c"
+  ],
+  "card_sha256": "db9f7710e2dd559fd85f2719f0be9ad0eea3a5dd8d60bc3278cc73d6d3fb6c88",
+  "approved_at": "2026-09-28T02:01:39.066Z"
+}

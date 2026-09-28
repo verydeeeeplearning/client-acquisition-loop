@@ -30,7 +30,7 @@ export async function proveRetailDraft({ dataDir = path.join(root, 'runtime/book
     const run = await booklet.previewBooklet({ draft_id: draft.draft_id, card_id: 'CR1', profile });
     previews.push({ name: profileNames[index], run_id: run.run_id, errors: run.check.errors, warnings: run.check.warnings, pdf: run.files.pdf, pages: run.files.pages });
   }
-  return { draft_id: draft.draft_id, draft_version: version, approved: false, scenes, previews };
+  return { draft_id: draft.draft_id, draft_version: version, approved: false, validation: draft.validation, scenes, previews };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

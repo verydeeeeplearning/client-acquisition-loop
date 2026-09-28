@@ -1,0 +1,417 @@
+schema: cal-booklet-card/v0.1
+id: GRET
+industry_id: retail
+segment_id: convenience_store
+segment_variants:
+  - health_beauty_goods
+  - fresh_food
+  - fashion_living
+perspective: independent_business
+status: approved
+version: 1
+approval_note: 2026-09-28 업종별 범용 책자 작성 요청과 판단 위임에 따라 Codex가 교대 인계와 진열·마감 확인, 제공 기능, 장면 3장과 6쪽 배치를 검토해 재사용 카드로 승인했다. 특정 고객사 사실이나 사용자 직접 시각 검수, 발송 승인을 뜻하지 않는다.
+source:
+  frame: docs/master/frames/retail-v0.2.md
+  catalogue: fixtures/booklet/general/catalog.json
+features_used:
+  - F01
+  - F02
+  - TSK
+  - ONB
+scenes:
+  before: scenes/GRET/before-v1-9f506ec4b448.jpg
+  after: scenes/GRET/after-v1-7b0c74b6ed72.jpg
+  photos: scenes/GRET/photos-v1-ee09f5ac64f9.jpg
+slots:
+  brand:
+    label: 자료 대상
+    required: true
+  site:
+    label: 사업장 낱말
+  observed_note:
+    label: 확인한 운영 상황
+    needs_text: true
+derive:
+  SITE:
+    fn: coalesce
+    args:
+      - $site
+      - $pack.site_default
+  rows:
+    - store: A{SITE}
+      reason: 진열 확인 인계
+      action: 다음 근무자 배정
+    - store: A{SITE}
+      reason: 마감 사진 확인
+      action: 완료 기록 확인
+  rows_brief:
+    fn: pick
+    args:
+      - $rows
+      - - store
+        - reason
+  rows_items:
+    fn: pick
+    args:
+      - $rows
+      - store: store
+        item: reason
+  footer:
+    $if: $is_fictional
+    $then: 마이파이소 · 업종 공통 안내
+    $else: "{sender.company}"
+ir:
+  schema: booklet-6p-ir/v0.1-draft
+  status:
+    $if: $is_fictional
+    $then: renderer_test_fictional
+    $else: sample_real_company
+  structure: docs/customer-booklet-6p-structure-v0.1.md
+  master:
+    concept_charter: docs/master/concept-charter-v0.1.md
+    feature_ledger: docs/master/feature-ledger-v0.1.md
+    frame: docs/master/frames/retail-v0.2.md
+  terms:
+    site: "{SITE}"
+    tabs:
+      - 오늘
+      - 업무
+      - "{SITE}"
+      - 설정
+    descriptor_noun: 매장
+    avoid: []
+  company:
+    name: "{brand}"
+    is_fictional: "{=is_fictional}"
+    entity_role: "{=card.perspective}"
+    industry_id: "{=card.industry_id}"
+    segment_id: "{=card.segment_id}"
+    facts: "{=facts}"
+    brand_design:
+      $if: $brand_colors
+      $then:
+        colors: "{=brand_colors}"
+        logo: null
+        note: 일반본의 색은 편집용 가상 색이다. 실제 고객 자료는 확인된 공식 색을 사용한다.
+      $else: null
+  personalization:
+    - $slot: brand
+      label: 자료 대상
+    - $slot: site
+      label: 사업장 낱말
+    - $slot: observed_note
+      label: 운영 상황
+      value: "{=slots.observed_note.text}"
+  approved_values:
+    - phrase: 매장 1곳
+      source: 업종 프레임의 운영자 단독 파일럿 범위. 전문 서비스는 적합성 검토 범위다.
+    - phrase: 8주
+      source: 파일럿 준비 2주와 운영 6주
+    - phrase: 2주
+      source: 파일럿 준비 기간
+    - phrase: 6주
+      source: 파일럿 운영 기간
+    - phrase: 무상
+      source: 독립 운영자 자료의 승인된 파일럿 조건
+  sender: "{=sender}"
+  cards:
+    hero: "{=card.id}"
+  features_used: "{=card.features_used}"
+  assets:
+    mascot:
+      id: R6
+      file: "{=assets.shared.R6}"
+      status: 브랜드 가이드 확정 전 시안
+    scenes:
+      before: "{=assets.scenes.before}"
+      after: "{=assets.scenes.after}"
+      photos: "{=assets.scenes.photos}"
+      photos_crops:
+        size:
+          - 1400
+          - 933
+        left:
+          - 0
+          - 0
+          - 700
+          - 933
+        right:
+          - 700
+          - 0
+          - 1400
+          - 933
+        meaning:
+          left: 진열 확인 인계
+          right: 마감 사진 확인
+      generator: OpenAI 이미지 생성
+    review:
+      - asset: before
+        depicts_customer_product: false
+        status: pending
+        human_check: 사람·브랜드·읽을 수 있는 글자와 제공 범위를 넘는 표현이 없는지 확인
+      - asset: after
+        depicts_customer_product: false
+        status: pending
+        human_check: 사람·브랜드·읽을 수 있는 글자와 제공 범위를 넘는 표현이 없는지 확인
+      - asset: photos
+        depicts_customer_product: false
+        status: pending
+        human_check: 사람·브랜드·읽을 수 있는 글자와 제공 범위를 넘는 표현이 없는지 확인
+  chrome:
+    wordmark: 마이파이소
+    context: "{brand} · 업종 공통 안내"
+    footer: "{footer}"
+  pages:
+    - number: 1
+      role: promise
+      headline:
+        - 교대 때 남은 할 일을
+        - 다음 근무자에게 이어줍니다.
+      emphasis: ""
+      mascot:
+        slot: brand_lockup
+        asset: R6
+      descriptor: 프랜차이즈와 매장을 위한 AI 운영 담당자
+      support:
+        $if: $is_fictional
+        $then: 진열 확인과 마감 업무를 교대할 때 적용하는 운영 예시입니다.
+        $else: "{brand}의 교대 인계와 진열·마감 확인를 확인합니다."
+      cta: 이어받을 교대 업무를 함께 고릅니다.
+      visual:
+        kind: phone
+        example_label: 예시 화면 · 가상 데이터
+        screen:
+          kind: overview
+          app_title: 오늘
+          org: "{brand}"
+          card_title: 오늘 교대 인계
+          standard: 점주님 확인 전
+          total: 6
+          pending_cells:
+            - 2
+            - 5
+          done_label: 완료
+          pending_label: 인계 대기
+          rows: "{=rows_brief}"
+    - number: 2
+      role: pain
+      headline:
+        - 인계 내용이 흩어지면
+        - 지난 근무자에게 다시 묻게 됩니다.
+      emphasis: ""
+      mascot: null
+      observed:
+        $if: $observed_note
+        $then:
+          text: "{=slots.observed_note.text}"
+          evidence_ids: "{=slots.observed_note.fact_ids}"
+        $else:
+          text: 예를 들어, 진열 확인은 메모에 남고 마감 사진은 대화방에 남는 상황입니다.
+          evidence_ids: []
+      visual:
+        kind: scene
+        scene: before
+        example_label: 예시 장면 · 가상 상황
+        screen:
+          kind: group_chat
+          title: 오늘 교대 인계
+          notice: "[공지] 담당 업무의 확인 결과를 남겨 주세요."
+          messages:
+            - from: A{SITE}
+              photo: left
+            - from: A{SITE}
+              text: 남은 진열 확인은 누구에게 인계하나요.
+            - from: A{SITE}
+              text: 메모와 마감 사진을 다시 찾아보겠습니다.
+            - from: A{SITE}
+              photo: right
+      captions_title: 교대 시점에 다시 확인하는 일
+      captions:
+        - icon: photo_call
+          text: 남은 진열 확인을 다시 질문
+        - icon: customer
+          text: 담당자가 정해지지 않은 마감
+        - icon: calendar
+          text: 완료 기록 없이 끝난 인계
+    - number: 3
+      role: after
+      headline:
+        - 남은 일과 완료 기록이
+        - 같은 목록에 표시됩니다.
+      emphasis: 같은 목록에 표시됩니다
+      mascot:
+        slot: guide
+        asset: R6
+      guide:
+        name: 파이소 · 마이파이소의 오늘 브리핑 기능
+        text: 파이소가 끝나지 않은 할 일과 확인할 기록을 표시합니다. 다음 담당자와 우선순위는 점주님이 정합니다.
+      visual:
+        kind: scene_with_phone
+        scene: after
+        scene_label: 예시 장면
+        example_label: 예시 화면 · 가상 데이터
+        screen:
+          kind: status
+          title: 오늘 교대 인계
+          standard: 점주님 확인 전
+          stats:
+            - label: 등록 항목
+              value: "6"
+            - label: 완료
+              value: "4"
+              tone: done
+            - label: 인계 대기
+              value: "2"
+              tone: wait
+          list_title: 확인할 기록
+          rows: "{=rows_brief}"
+          progress:
+            label: 처리 확인
+            done: 4
+            total: 6
+            due: 담당자 확인 전
+          action: 확인할 기록 검토
+      callouts:
+        - n: 1
+          target: stats
+          text: 완료와 인계 대기 상태 구분
+        - n: 2
+          target: list
+          text: 다음 근무자가 확인할 일
+        - n: 3
+          target: progress
+          text: 교대 전에 남은 항목 확인
+    - number: 4
+      role: method
+      headline:
+        - 남은 일을 확인해 배정하고,
+        - 다음 근무자가 이어받습니다.
+      emphasis: ""
+      mascot:
+        slot: step_actor
+        asset: R6
+      context: 점주님이 교대 할 일을 배정하면 근무자가 확인과 완료 기록을 남깁니다.
+      example_label: 예시 화면 · 가상 데이터
+      steps:
+        - n: 1
+          actor: 파이소
+          actor_sub: 오늘 브리핑
+          actor_kind: mascot
+          caption: 끝나지 않은 교대 할 일 표시
+          screen:
+            kind: brief
+            title: 오늘 브리핑
+            time: 오늘 09:00
+            headline: 오늘 교대 인계
+            rows: "{=rows_items}"
+        - n: 2
+          actor: 점주님
+          actor_kind: hq
+          caption: 우선순위와 다음 담당자 결정
+          screen:
+            kind: approval
+            title: 담당 업무 확인
+            badge: 확인 대기
+            sub: 파이소 표시 · 점주님 검토
+            stores: "{=rows}"
+            buttons:
+              - 보류
+              - 배정
+        - n: 3
+          actor: 근무자
+          actor_kind: store
+          caption: 인계 내용을 확인하고 기록
+          screen:
+            kind: checklist
+            title: 오늘 할 일
+            badge: 완료
+            task: 오늘 교대 인계
+            meta: 점주님 배정 · 확인 항목
+            items:
+              - 진열 상태 확인
+              - 인계할 내용 기록
+              - 마감 사진 등록
+      support: 본사 공지가 필요한 매장은 점주님이 내용을 확인해 할 일로 등록합니다.
+    - number: 5
+      role: reassure
+      headline:
+        - 판매·발주 시스템을 유지하고,
+        - 교대 인계부터 시작합니다.
+      emphasis: ""
+      mascot:
+        slot: app_tile
+        asset: R6
+      coexist:
+        - kind: chat
+          title: 점포 시스템·POS
+          text: 판매와 발주는 기존 방식 유지
+        - kind: app
+          title: 마이파이소
+          text: 교대 할 일과 확인·완료 기록
+      qa_title: 도입 전에 확인할 질문
+      qa:
+        - q: 재고나 판매 기록을 옮겨야 합니까?
+          a: 판매·발주는 기존 시스템에서 처리합니다. 파일럿에는 교대 할 일과 확인 결과만 기록합니다.
+        - q: 가맹 매장도 이용할 수 있습니까?
+          a: 점주님이 외부 앱 사용 범위를 먼저 확인합니다. 초대 링크로 시작하며 보관 범위는 사전에 정합니다.
+      answer_mark: A
+    - number: 6
+      role: start
+      headline:
+        - 매장 1곳에서 8주 동안
+        - 교대 인계 기록을 확인합니다.
+      emphasis: ""
+      mascot:
+        slot: signoff
+        asset: R6
+      timeline:
+        - name: 준비
+          duration: 2주
+          weeks: 2
+        - name: 운영
+          duration: 6주
+          weeks: 6
+      conditions:
+        - 무상
+        - 매장 1곳의 교대 업무
+        - 외부 앱 사용 범위 확인
+      metrics_title: 파일럿 동안 확인할 기록
+      metrics:
+        - icon: calendar_check
+          text: 교대 할 일 완료율
+        - icon: phone
+          text: 미완료 인계의 경과 시간
+        - icon: clock
+          text: 재확인 요청 건수
+      cta: |-
+        이어받을 교대 업무를
+        함께 고릅니다.
+      cta_detail: 인계할 항목과 다음 담당자, 완료를 확인할 방법을 정합니다.
+      contact_note: 적용할 업무·담당자·정보 범위는 시작 전에 협의합니다.
+      qr:
+        $if: $is_fictional
+        $then: null
+        $else:
+          label: 예시 화면 체험
+          placeholder: "[QR 코드 자리]"
+      link:
+        $if: $is_fictional
+        $then: null
+        $else:
+          label: 기능 설명 자료
+          placeholder: "[기능 설명 링크]"
+      footer:
+        $if: $is_fictional
+        $then: "{footer}"
+        $else: "{footer} · {sender.contact}"
+reviewed_phrases:
+  - where: GRET ir.approved_values[1].source
+    text: 파일럿 준비 2주와 운영 6주
+    other_card: B3
+    reason: 단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다.
+    reviewed_by: operator
+  - where: GRET ir.pages[0].descriptor
+    text: 프랜차이즈와 매장을 위한 AI 운영 담당자
+    other_card: B3
+    reason: 서비스 설명은 업종별 사업장 낱말을 적용하는 고정 공통 문구다.
+    reviewed_by: operator

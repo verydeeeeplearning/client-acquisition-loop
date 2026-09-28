@@ -1,0 +1,12 @@
+schema: cal-booklet-pack/v0.1
+industry_id: retail
+label: 소매
+frame: docs/master/frames/retail-v0.2.md
+count_unit: 곳
+site_nouns:
+  franchise_headquarters: 매장
+  franchisee: 매장
+  independent_business: 매장
+descriptor_noun: 편의점
+cards:
+  - CR1

@@ -1,0 +1,403 @@
+schema: cal-booklet-card/v0.1
+id: GPRO
+industry_id: professional_services
+segment_id: office_operations_review
+segment_variants: []
+perspective: independent_business
+status: draft
+version: 1
+approval_note: 업종 적합성 보류를 유지하는 내부 운영 검토용 초안이다.
+source:
+  frame: docs/master/frames/professional_services-v0.2.md
+  catalogue: fixtures/booklet/general/catalog.json
+features_used:
+  - F01
+  - F02
+  - TSK
+  - ONB
+scenes:
+  before: scenes/GPRO/before.jpg
+  after: scenes/GPRO/after.jpg
+  photos: scenes/GPRO/photos.jpg
+slots:
+  brand:
+    label: 자료 대상
+    required: true
+  site:
+    label: 사업장 낱말
+  observed_note:
+    label: 확인한 운영 상황
+    needs_text: true
+derive:
+  SITE:
+    fn: coalesce
+    args:
+      - $site
+      - $pack.site_default
+  rows:
+    - store: A{SITE}
+      reason: 회의 공간 준비 확인
+      action: 내부 담당자 배정
+    - store: A{SITE}
+      reason: 공용 장비 점검 대기
+      action: 확인 결과 기록
+  rows_brief:
+    fn: pick
+    args:
+      - $rows
+      - - store
+        - reason
+  rows_items:
+    fn: pick
+    args:
+      - $rows
+      - store: store
+        item: reason
+  footer:
+    $if: $is_fictional
+    $then: 마이파이소 · 내부 운영 검토용
+    $else: "{sender.company}"
+ir:
+  schema: booklet-6p-ir/v0.1-draft
+  status:
+    $if: $is_fictional
+    $then: renderer_test_fictional
+    $else: sample_real_company
+  structure: docs/customer-booklet-6p-structure-v0.1.md
+  master:
+    concept_charter: docs/master/concept-charter-v0.1.md
+    feature_ledger: docs/master/feature-ledger-v0.1.md
+    frame: docs/master/frames/professional_services-v0.2.md
+  terms:
+    site: "{SITE}"
+    tabs:
+      - 오늘
+      - 업무
+      - "{SITE}"
+      - 설정
+    avoid:
+      - 매장
+  company:
+    name: "{brand}"
+    is_fictional: "{=is_fictional}"
+    entity_role: "{=card.perspective}"
+    industry_id: "{=card.industry_id}"
+    segment_id: "{=card.segment_id}"
+    facts: "{=facts}"
+    brand_design:
+      $if: $brand_colors
+      $then:
+        colors: "{=brand_colors}"
+        logo: null
+        note: 일반본의 색은 편집용 가상 색이다. 실제 고객 자료는 확인된 공식 색을 사용한다.
+      $else: null
+  personalization:
+    - $slot: brand
+      label: 자료 대상
+    - $slot: site
+      label: 사업장 낱말
+    - $slot: observed_note
+      label: 운영 상황
+      value: "{=slots.observed_note.text}"
+  approved_values:
+    - phrase: 사무소 1곳
+      source: 업종 프레임의 운영자 단독 파일럿 범위. 전문 서비스는 적합성 검토 범위다.
+    - phrase: 8주
+      source: 파일럿 준비 2주와 운영 6주
+    - phrase: 2주
+      source: 파일럿 준비 기간
+    - phrase: 6주
+      source: 파일럿 운영 기간
+    - phrase: 무상
+      source: 독립 운영자 자료의 승인된 파일럿 조건
+  sender: "{=sender}"
+  cards:
+    hero: "{=card.id}"
+  features_used: "{=card.features_used}"
+  assets:
+    mascot:
+      id: R6
+      file: "{=assets.shared.R6}"
+      status: 브랜드 가이드 확정 전 시안
+    scenes:
+      before: "{=assets.scenes.before}"
+      after: "{=assets.scenes.after}"
+      photos: "{=assets.scenes.photos}"
+      photos_crops:
+        size:
+          - 1400
+          - 933
+        left:
+          - 0
+          - 0
+          - 700
+          - 933
+        right:
+          - 700
+          - 0
+          - 1400
+          - 933
+        meaning:
+          left: 회의 공간 준비 확인
+          right: 공용 장비 점검 대기
+      generator: OpenAI 이미지 생성
+    review:
+      - asset: before
+        depicts_customer_product: false
+        status: pending
+        human_check: 사람·브랜드·읽을 수 있는 글자와 제공 범위를 넘는 표현이 없는지 확인
+      - asset: after
+        depicts_customer_product: false
+        status: pending
+        human_check: 사람·브랜드·읽을 수 있는 글자와 제공 범위를 넘는 표현이 없는지 확인
+      - asset: photos
+        depicts_customer_product: false
+        status: pending
+        human_check: 사람·브랜드·읽을 수 있는 글자와 제공 범위를 넘는 표현이 없는지 확인
+  chrome:
+    wordmark: 마이파이소
+    context: "{brand} · 내부 운영 검토용"
+    footer: "{footer}"
+  pages:
+    - number: 1
+      role: promise
+      headline:
+        - 공용 공간과 내부 준비를
+        - 담당자의 확인 기록으로 남깁니다.
+      emphasis: ""
+      mascot:
+        slot: brand_lockup
+        asset: R6
+      descriptor: 소규모 팀을 위한 내부 운영 확인 도구
+      support:
+        $if: $is_fictional
+        $then: 전문 서비스의 고객 업무가 아닌 내부 운영을 검토하는 자료입니다.
+        $else: "{brand}의 사무소 공용 공간과 내부 준비 업무의 적용 검토를 확인합니다."
+      cta: 공용 공간의 준비 업무로 적용 범위를 검토합니다.
+      visual:
+        kind: phone
+        example_label: 예시 화면 · 가상 데이터
+        screen:
+          kind: overview
+          app_title: 오늘
+          org: "{brand}"
+          card_title: 공용 공간 준비 확인
+          standard: 내부 운영 예시
+          total: 6
+          pending_cells:
+            - 2
+            - 5
+          done_label: 완료
+          pending_label: 확인 필요
+          rows: "{=rows_brief}"
+    - number: 2
+      role: pain
+      headline:
+        - 내부 준비가 말로만 오가면
+        - 완료 여부를 다시 묻게 됩니다.
+      emphasis: ""
+      mascot: null
+      observed:
+        $if: $observed_note
+        $then:
+          text: "{=slots.observed_note.text}"
+          evidence_ids: "{=slots.observed_note.fact_ids}"
+        $else:
+          text: 예를 들어, 회의 공간과 공용 장비의 준비 여부를 따로 묻는 상황입니다.
+          evidence_ids: []
+      visual:
+        kind: scene
+        scene: before
+        example_label: 예시 장면 · 가상 상황
+        screen:
+          kind: group_chat
+          title: 공용 공간 준비 확인
+          notice: "[공지] 담당 업무의 확인 결과를 남겨 주세요."
+          messages:
+            - from: A{SITE}
+              photo: left
+            - from: A{SITE}
+              text: 회의 공간과 공용 장비는 준비됐나요.
+            - from: A{SITE}
+              text: 담당자에게 완료 여부를 확인하겠습니다.
+            - from: A{SITE}
+              photo: right
+      captions_title: 내부 준비에서 먼저 확인할 지점
+      captions:
+        - icon: photo_call
+          text: 준비 담당자가 정해졌는지 확인
+        - icon: customer
+          text: 공용 장비의 상태를 재확인
+        - icon: calendar
+          text: 끝난 준비의 기록을 다시 질문
+    - number: 3
+      role: after
+      headline:
+        - 남은 내부 준비와 완료 기록을
+        - 같은 목록에서 확인합니다.
+      emphasis: 같은 목록에서 확인합니다
+      mascot:
+        slot: guide
+        asset: R6
+      guide:
+        name: 파이소 · 마이파이소의 오늘 브리핑 기능
+        text: 파이소가 내부 준비의 미완료 항목을 표시합니다. 적용할 업무와 담당자는 대표님이 판단합니다.
+      visual:
+        kind: scene_with_phone
+        scene: after
+        scene_label: 예시 장면
+        example_label: 예시 화면 · 가상 데이터
+        screen:
+          kind: status
+          title: 공용 공간 준비 확인
+          standard: 내부 운영 예시
+          stats:
+            - label: 등록 항목
+              value: "6"
+            - label: 완료
+              value: "4"
+              tone: done
+            - label: 확인 필요
+              value: "2"
+              tone: wait
+          list_title: 확인할 기록
+          rows: "{=rows_brief}"
+          progress:
+            label: 처리 확인
+            done: 4
+            total: 6
+            due: 담당자 확인 전
+          action: 확인할 기록 검토
+      callouts:
+        - n: 1
+          target: stats
+          text: 내부 준비의 확인 상태 구분
+        - n: 2
+          target: list
+          text: 공용 공간과 장비의 할 일
+        - n: 3
+          target: progress
+          text: 남은 준비 기록 확인
+    - number: 4
+      role: method
+      headline:
+        - 대표님이 업무를 배정하고,
+        - 담당자가 준비 상태를 남깁니다.
+      emphasis: ""
+      mascot:
+        slot: step_actor
+        asset: R6
+      context: 대표님이 내부 준비 항목을 정하면 담당자가 체크와 확인 결과를 남깁니다.
+      example_label: 예시 화면 · 가상 데이터
+      steps:
+        - n: 1
+          actor: 파이소
+          actor_sub: 오늘 브리핑
+          actor_kind: mascot
+          caption: 미완료 내부 준비 항목 표시
+          screen:
+            kind: brief
+            title: 오늘 브리핑
+            time: 오늘 09:00
+            headline: 공용 공간 준비 확인
+            rows: "{=rows_items}"
+        - n: 2
+          actor: 대표님
+          actor_kind: hq
+          caption: 적용할 업무와 담당자 결정
+          screen:
+            kind: approval
+            title: 담당 업무 확인
+            badge: 확인 대기
+            sub: 파이소 표시 · 대표님 검토
+            stores: "{=rows}"
+            buttons:
+              - 보류
+              - 배정
+        - n: 3
+          actor: 담당자
+          actor_kind: store
+          caption: 고객 자료 없이 준비 결과 기록
+          screen:
+            kind: checklist
+            title: 오늘 할 일
+            badge: 완료
+            task: 공용 공간 준비 확인
+            meta: 대표님 배정 · 확인 항목
+            items:
+              - 회의 공간 준비
+              - 공용 장비 상태 확인
+              - 내부 준비 완료 기록
+      support: 이 자료는 내부 운영 검토용이며 고객 사건·계약·문서 처리는 포함하지 않습니다.
+    - number: 5
+      role: reassure
+      headline:
+        - 전문 업무 도구는 유지하고,
+        - 공용 공간의 준비만 검토합니다.
+      emphasis: ""
+      mascot:
+        slot: app_tile
+        asset: R6
+      coexist:
+        - kind: chat
+          title: 전문 업무·협업 도구
+          text: 고객 업무와 문서는 기존 방식 유지
+        - kind: app
+          title: 마이파이소
+          text: 공용 공간과 내부 준비 확인
+      qa_title: 도입 전에 확인할 질문
+      qa:
+        - q: 고객 업무도 관리합니까?
+          a: 고객 문서·계약·사건 처리는 포함하지 않습니다. 사무소 공용 공간과 내부 준비만 검토합니다.
+        - q: 어떤 조건에서 시작합니까?
+          a: 적용 가능한 업무를 먼저 확인합니다. 초대 링크로 시험하며 사진·보관 범위는 사전에 정합니다.
+      answer_mark: A
+    - number: 6
+      role: start
+      headline:
+        - 사무소 1곳의 내부 준비로
+        - 적용 가능성을 먼저 확인합니다.
+      emphasis: ""
+      mascot:
+        slot: signoff
+        asset: R6
+      timeline:
+        - name: 준비
+          duration: 2주
+          weeks: 2
+        - name: 운영
+          duration: 6주
+          weeks: 6
+      conditions:
+        - 적합성 확인 후 시작
+        - 고객 자료 입력 제외
+        - 사무소 1곳의 내부 준비
+      metrics_title: 적합성 검토 후 확인할 기록
+      metrics:
+        - icon: calendar_check
+          text: 내부 준비 완료율
+        - icon: phone
+          text: 미완료 항목의 경과 시간
+        - icon: clock
+          text: 재확인 요청 건수
+      cta: |-
+        공용 공간의 준비 업무로
+        적용 범위를 검토합니다.
+      cta_detail: 고객 자료가 없는 내부 업무를 고르고, 적합성을 먼저 확인합니다.
+      contact_note: 적용할 업무·담당자·정보 범위는 시작 전에 협의합니다.
+      qr:
+        $if: $is_fictional
+        $then: null
+        $else:
+          label: 예시 화면 체험
+          placeholder: "[QR 코드 자리]"
+      link:
+        $if: $is_fictional
+        $then: null
+        $else:
+          label: 기능 설명 자료
+          placeholder: "[기능 설명 링크]"
+      footer:
+        $if: $is_fictional
+        $then: "{footer}"
+        $else: "{footer} · {sender.contact}"

@@ -1,0 +1,55 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "is_fictional": true,
+  "note": "범용 카드 재사용을 검사하는 가상 고객이다.",
+  "values": {
+    "brand": {
+      "value": "가상다온매장",
+      "fact_ids": [
+        "F1"
+      ]
+    },
+    "observed_note": {
+      "value": "세탁 매장의 재처리 요청과 인수 확인",
+      "text": "예를 들어, 손님 요청은 메모에 남고 확인한 경위는 말로 전달되는 상황입니다.",
+      "fact_ids": [
+        "F2"
+      ]
+    }
+  },
+  "brand_design": {
+    "colors": [
+      {
+        "hex": "#406A62",
+        "role": "primary",
+        "fact_ids": [
+          "F3"
+        ],
+        "where": "고객 브랜드가 아닌 일반본 편집 색"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "brand_name",
+      "value": "가상다온매장",
+      "text": "가상다온매장은 실제 고객사가 아닌 공통 자료 또는 가상 재사용 예시다.",
+      "source_url": "https://example.org/cal/general/home_services"
+    },
+    {
+      "id": "F2",
+      "kind": "operating_example",
+      "value": "세탁 매장의 재처리 요청과 인수 확인",
+      "text": "예를 들어, 손님 요청은 메모에 남고 확인한 경위는 말로 전달되는 상황입니다.",
+      "source_url": "https://example.org/cal/general/home_services"
+    },
+    {
+      "id": "F3",
+      "kind": "brand_color",
+      "value": "#406A62",
+      "text": "공통본의 편집용 가상 색은 #406A62다.",
+      "source_url": "https://example.org/cal/general/home_services"
+    }
+  ]
+}

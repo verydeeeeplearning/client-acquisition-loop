@@ -1,0 +1,12 @@
+schema: cal-booklet-pack/v0.1
+industry_id: professional_services
+label: 전문 서비스
+frame: docs/master/frames/professional_services-v0.2.md
+count_unit: 곳
+site_nouns:
+  franchise_headquarters: 사무소
+  franchisee: 사무소
+  independent_business: 사무소
+descriptor_noun: 사무소
+cards:
+  - GPRO

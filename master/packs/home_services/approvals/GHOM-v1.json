@@ -1,0 +1,59 @@
+{
+  "draft_id": "draft-d752e4f1-0f32-469c-8294-3b6ae2c61088",
+  "draft_version": 4,
+  "industry_id": "home_services",
+  "card_id": "GHOM",
+  "version": 1,
+  "status": "approved",
+  "approval_note": "2026-09-28 업종별 범용 책자 작성 요청과 판단 위임에 따라 Codex가 세탁 매장의 재처리 요청과 인수 확인, 제공 기능, 장면 3장과 6쪽 배치를 검토해 재사용 카드로 승인했다. 특정 고객사 사실이나 사용자 직접 시각 검수, 발송 승인을 뜻하지 않는다.",
+  "reviewed_warnings": [
+    {
+      "path": "GHOM ir.approved_values[1].source",
+      "text": "파일럿 준비 2주와 운영 6주",
+      "other_card": "B3",
+      "reason": "단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다."
+    },
+    {
+      "path": "GHOM ir.pages[0].descriptor",
+      "text": "프랜차이즈와 매장을 위한 AI 운영 담당자",
+      "other_card": "B3",
+      "reason": "서비스 설명은 업종별 사업장 낱말을 적용하는 고정 공통 문구다."
+    },
+    {
+      "path": "GHOM ir.pages[3].steps[2].screen.meta",
+      "text": "점주님 배정 · 확인 항목",
+      "other_card": "CR1",
+      "reason": "점주님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GHOM ir.pages[5].metrics_title",
+      "text": "파일럿 동안 확인할 기록",
+      "other_card": "CR1",
+      "reason": "파일럿 기록 제목은 공통이며, 기록 항목은 업종의 대표 업무별로 구분했다."
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "file": "scenes/GHOM/before-v1-00f7699356ad.jpg",
+      "sha256": "00f7699356ad5319bbb464e8f8367bd98b1fa2afc5e004e85db5f057ac3c2e45"
+    },
+    {
+      "key": "after",
+      "file": "scenes/GHOM/after-v1-c7810a0388d9.jpg",
+      "sha256": "c7810a0388d9014d1a526eae5b6975134bfcd3d5a1de6d85bd692298f21798af"
+    },
+    {
+      "key": "photos",
+      "file": "scenes/GHOM/photos-v1-6bddd1a78409.jpg",
+      "sha256": "6bddd1a78409dbdf43b4b57480380c7445fc96373a3ec22c7e49a01f474e8a98"
+    }
+  ],
+  "preview_run_ids": [
+    "run-690aa54dca1f2dc2616deab4",
+    "run-f03eae406a071b58440c11ce",
+    "run-5acfbe3c607e43faa075519b"
+  ],
+  "card_sha256": "78ac460e4649b9e0cafdfe9fd224a0d2dd49eaf915babe003f480bd61b53e732",
+  "approved_at": "2026-09-28T02:01:39.210Z"
+}

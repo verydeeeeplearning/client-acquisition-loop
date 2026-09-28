@@ -1,0 +1,83 @@
+{
+  "draft_id": "draft-49227ed1-6730-45a4-b205-a664eb8f517e",
+  "draft_version": 4,
+  "industry_id": "cafe_restaurant",
+  "card_id": "GCAF",
+  "version": 1,
+  "status": "approved",
+  "approval_note": "2026-09-28 업종별 범용 책자 작성 요청과 판단 위임에 따라 Codex가 개점·마감 점검과 준비 업무, 제공 기능, 장면 3장과 6쪽 배치를 검토해 재사용 카드로 승인했다. 특정 고객사 사실이나 사용자 직접 시각 검수, 발송 승인을 뜻하지 않는다.",
+  "reviewed_warnings": [
+    {
+      "path": "GCAF ir.approved_values[1].source",
+      "text": "파일럿 준비 2주와 운영 6주",
+      "other_card": "EB1",
+      "reason": "단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다."
+    },
+    {
+      "path": "GCAF ir.pages[0].descriptor",
+      "text": "프랜차이즈와 매장을 위한 AI 운영 담당자",
+      "other_card": "EB1",
+      "reason": "서비스 설명은 업종별 사업장 낱말을 적용하는 고정 공통 문구다."
+    },
+    {
+      "path": "GCAF ir.pages[2].callouts[2].text",
+      "text": "마감 전에 남은 일 확인",
+      "other_card": "CR1",
+      "reason": "남은 항목을 확인하는 공통 표현이며, 이 카드의 대상은 개점·마감 점검과 준비 업무다."
+    },
+    {
+      "path": "GCAF ir.pages[3].steps[1].screen.sub",
+      "text": "파이소 표시 · 사장님 검토",
+      "other_card": "CR1",
+      "reason": "사장님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GCAF ir.pages[3].steps[2].screen.meta",
+      "text": "사장님 배정 · 확인 항목",
+      "other_card": "CR1",
+      "reason": "사장님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다."
+    },
+    {
+      "path": "GCAF ir.pages[4].qa[0].q",
+      "text": "직원이 앱을 설치해야 합니까?",
+      "other_card": "EB1",
+      "reason": "초대 링크와 브라우저 이용은 ONB의 공통 제공 기능이며 실제 업종 역할에 맞춰 표현했다."
+    },
+    {
+      "path": "GCAF ir.pages[4].qa[0].a",
+      "text": "초대 링크로 휴대폰 브라우저에서 시작합니다. 점검한 항목과 필요한 사진을 남깁니다.",
+      "other_card": "EB1",
+      "reason": "초대 링크와 브라우저 이용은 ONB의 공통 제공 기능이며 실제 업종 역할에 맞춰 표현했다."
+    },
+    {
+      "path": "GCAF ir.pages[5].metrics_title",
+      "text": "파일럿 동안 확인할 기록",
+      "other_card": "CR1",
+      "reason": "파일럿 기록 제목은 공통이며, 기록 항목은 업종의 대표 업무별로 구분했다."
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "file": "scenes/GCAF/before-v1-266f3848db70.jpg",
+      "sha256": "266f3848db7018e55e9eca91b99cf4bc9a9b8916101589d93b31631a6367052f"
+    },
+    {
+      "key": "after",
+      "file": "scenes/GCAF/after-v1-2c575475c642.jpg",
+      "sha256": "2c575475c6421be41a17380cd4ed31b5e155b8501769aab84be823ee247ef8e0"
+    },
+    {
+      "key": "photos",
+      "file": "scenes/GCAF/photos-v1-d306b77fb1ad.jpg",
+      "sha256": "d306b77fb1ad71db5bb3606616506e9a21ab8f88213b1b120ab9b54f7b8254a6"
+    }
+  ],
+  "preview_run_ids": [
+    "run-19c5856205f8c9924f6706d8",
+    "run-71877ebc9070b5cf294bf8da",
+    "run-ac1a9d5c91367071c2e19535"
+  ],
+  "card_sha256": "0fbedcb2a6a56d17fe18ff033d1de61d7a1c6058b08d7d3d760e526cd3f6a13b",
+  "approved_at": "2026-09-28T02:01:38.847Z"
+}

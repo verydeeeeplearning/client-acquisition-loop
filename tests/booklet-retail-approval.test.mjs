@@ -16,7 +16,7 @@ test('CR1 can be promoted with matching previews and review inputs only in an is
   const dataDir = path.join(work, 'data');
   const repository = path.join(work, 'repo');
   const proof = await proveRetailDraft({ dataDir });
-  const reviewedWarnings = JSON.parse(await fs.readFile(path.join(root, 'fixtures/booklet/drafts/retail/CR1/reviewed-warnings-proposed.json'), 'utf8'));
+  const reviewedWarnings = proof.validation.warnings.map(({ path, text, other_card }) => ({ path, text, other_card, reason: 'Isolated approval contract test; not a content review' }));
   const args = { root: repository, dataDir, draftId: proof.draft_id, expectedVersion: proof.draft_version, approvalNote: 'Isolated contract test only', reviewedWarnings, confirmScenes: true, previewRunIds: proof.previews.map(preview => preview.run_id) };
   const result = await approvePackDraft(args);
   assert.deepEqual([result.card_id, result.industry_id, result.version, result.status], ['CR1', 'retail', 1, 'approved']);

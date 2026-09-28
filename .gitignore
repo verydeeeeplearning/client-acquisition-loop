@@ -28,6 +28,7 @@ secrets/
 # Runtime state lives outside the Git checkout. Anchor to the repository root:
 # an unanchored pattern also ignored the packages/runtime/ source modules.
 /runtime/
+/output/pdf/smb-general/
 runs/
 logs/
 backups/

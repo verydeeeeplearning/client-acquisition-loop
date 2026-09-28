@@ -6,11 +6,13 @@
 
 ## 현재 작업: 7단계
 
+추가 요청(2026-09-28): 업종별 공통 6쪽 책자 7종을 작성했다. GCAF·GRET·GFIT·GBEA·GEDU·GHOM은 제공 중 기능만 사용하는 독립 운영자용 승인 카드다. GPRO는 고객 업무를 제외한 내부 운영 검토용 초안이며 영업 대상 보류를 유지한다. 기존 EB1/B3/CR1은 보존했다. 출력은 `output/pdf/smb-general/`의 PDF 7개, 42쪽 합본과 `index.html`이다. 원본과 재현 방법은 [업종 공통 책자](../../fixtures/booklet/general/README.md)에 있다.
+
 - 6쪽 형식은 승인된 업종 카드 1개를 선택하고, 기록된 근거로 프로필을 저장하며, PNG 6장과 PDF의 동일 버전 검토 뒤 Outbox로 넘긴다. 발신 회사와 연락처가 비어 있으면 `mark_ready`에서 멈춘다. 업체별 자료 링크와 QR은 앱이 생성한다.
 - 형식별 후보 카드, 검토 기준, 메일 숫자 근거, 준비 완료 조건은 `packages/prep/booklet-formats.mjs`에 있다. `booklet-v1`과 `booklet-6p`의 공통 계약 테스트를 추가했다. Hermes Skills 3종을 두 형식에 맞게 갱신했다.
 - 사용자는 Mac mini 배포 전에 이 Windows PC에 Hermes를 설치해 로컬로 실행하기를 원한다. Windows Hermes `v0.21.5+3698.g6f7a799`를 별도 홈에 설치했고, 합성 fixture MCP의 업체 처리 13종과 팩 9종을 조회했다. 추가 판단 위임에 따라 기존 Codex 로그인을 연결한 뒤 `gpt-6-sol`이 CAL 도구 5종을 직접 호출해 승인된 CR1의 책자 PDF와 PNG 6장을 생성했다. CLI에서는 `--toolsets cal`, 모델에는 `mcp__cal__<도구>`를 사용한다. 실제 발송과 Mac mini 배포는 수행하지 않았다. [Windows 런북](../runbooks/hermes-windows-local.md)에 재실행 절차가 있다.
 - EB1/B3는 여전히 초안이다. C-R1은 사용자의 판단 위임에 따라 에이전트가 문구와 장면을 검토하고 `master/packs/retail/`에 승인했다. 승인 기록은 `approvals/CR1-v1.json`, 최신 근거 초안은 `draft-f9c57dbf-74b5-4047-b122-1e9ada83e62e` 버전 4다. 5쪽의 YAML 문구 누락을 수정한 뒤 가상 고객 3곳을 다시 렌더링했고 오류가 모두 0건이다. 승인 사유는 에이전트 검토이며 사용자의 직접 시각 검수로 표시하지 않았다. 실제 발신 정보는 여전히 추정하지 않는다. CU 후보 2곳은 가맹점주 운영 여부가 미확인이므로 실제 고객 프로필로 쓰지 않았다. [후보 조사](../../fixtures/booklet/drafts/retail/CR1/candidate-stores.md)에 남은 사실 확인 항목이 있다.
-- 최신 Node 24.21.0 `npm run check`는 419건 모두 통과했다. 이번 변경의 소매 재사용·MCP 브라우저 시험 2건도 통과했다. 이전 전체 브라우저 검사는 15건 모두 통과했다. Hermes 모델은 Node 24에서도 두 번째 가상 고객의 PNG 6장과 PDF를 생성했다. 동시 게시 중 불완전한 로컬 아티팩트 파일을 읽는 경합은 6단계에서 원자적 게시로 수정했다.
+- 최신 Node 24.21.0 `npm run check`는 422건 모두 통과했다. 관련 렌더링·MCP 브라우저 시험 7건도 통과했다. 업종 공통본은 고객 정보 3종씩 21개 실행과 PDF 42쪽을 검증했다. 이전 전체 브라우저 검사는 15건 모두 통과했다. Hermes 모델은 Node 24에서도 가상 고객의 PNG 6장과 PDF를 생성했다. 동시 게시 중 불완전한 로컬 아티팩트 파일을 읽는 경합은 6단계에서 원자적 게시로 수정했다.
 
 ## 1. 먼저 읽을 문서
 

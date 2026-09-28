@@ -8,4 +8,6 @@ site_nouns:
   franchisee: 매장
   independent_business: 매장
 descriptor_noun: 매장
-cards: [B3]
+cards:
+  - B3
+  - GCAF

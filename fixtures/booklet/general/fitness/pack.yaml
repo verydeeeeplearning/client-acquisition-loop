@@ -1,0 +1,12 @@
+schema: cal-booklet-pack/v0.1
+industry_id: fitness
+label: 피트니스
+frame: docs/master/frames/fitness-v0.2.md
+count_unit: 곳
+site_nouns:
+  franchise_headquarters: 센터
+  franchisee: 센터
+  independent_business: 센터
+descriptor_noun: 센터
+cards:
+  - GFIT

@@ -1,0 +1,36 @@
+{
+  "schema": "cal-booklet-profile/v0.1",
+  "is_fictional": true,
+  "note": "범용 카드 재사용을 검사하는 가상 고객이다.",
+  "values": {
+    "brand": {
+      "value": "가상늘봄사무소",
+      "fact_ids": [
+        "F1"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "brand_name",
+      "value": "가상늘봄사무소",
+      "text": "가상늘봄사무소은 실제 고객사가 아닌 공통 자료 또는 가상 재사용 예시다.",
+      "source_url": "https://example.org/cal/general/professional_services"
+    },
+    {
+      "id": "F2",
+      "kind": "operating_example",
+      "value": "사무소 공용 공간과 내부 준비 업무의 적용 검토",
+      "text": "예를 들어, 회의 공간과 공용 장비의 준비 여부를 따로 묻는 상황입니다.",
+      "source_url": "https://example.org/cal/general/professional_services"
+    },
+    {
+      "id": "F3",
+      "kind": "brand_color",
+      "value": "#53636F",
+      "text": "공통본의 편집용 가상 색은 #53636F다.",
+      "source_url": "https://example.org/cal/general/professional_services"
+    }
+  ]
+}

@@ -34,7 +34,7 @@ test('the booklet service previews a customer booklet into the data folder and r
   const booklet = createBookletService({ dataDir, renderer, clock: () => now });
   const profile = await readJson('fixtures/booklet/profiles/hufshs.json');
 
-  assert.deepEqual((await booklet.listPacks()).packs.map(pack => pack.industry_id), ['cafe_restaurant', 'education', 'retail']);
+  assert.deepEqual((await booklet.listPacks()).packs.map(pack => pack.industry_id), ['beauty_wellness', 'cafe_restaurant', 'education', 'fitness', 'home_services', 'professional_services', 'retail']);
   assert.equal((await booklet.getCard({ card_id: 'CR1' })).card.status, 'approved');
   assert.equal((await booklet.getCard({ card_id: 'EB1' })).pack.site_noun, '분원');
   assert.equal((await booklet.validateProfile({ card_id: 'EB1', profile })).ok, true);
