@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { FilePackDraftRepository } from '../packages/booklet/infrastructure/file-pack-repository.mjs';
 import { approvePackDraft } from '../packages/booklet/infrastructure/pack-approval.mjs';
+import { YamlPackRepository } from '../packages/booklet/infrastructure/yaml-pack-repository.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 
@@ -55,6 +56,14 @@ test('operator approval writes an approved version and retains the preview basis
   const record = JSON.parse(await fs.readFile(path.join(ctx.packDir, 'approvals', 'EB1-v2.json'), 'utf8'));
   assert.equal(record.draft_id, ctx.draft.draft_id);
   assert.deepEqual(record.preview_run_ids, [ctx.runId]);
+  assert.equal(record.scenes.length, 3);
+  await new YamlPackRepository({ root: ctx.root }).snapshot(['EB1']);
+  const oldCard = await fs.readFile(path.join(ctx.packDir, 'cards', 'EB1.yaml'));
+  const oldApproval = await fs.readFile(path.join(ctx.packDir, 'approvals', 'EB1-v2.json'));
+  await approvePackDraft({ root: ctx.root, dataDir: ctx.dataDir, draftId: ctx.draft.draft_id, expectedVersion: 1, approvalNote: '교육 카드 새 버전 검토', reviewedWarnings, confirmScenes: true, previewRunIds: [ctx.runId] });
+  assert.deepEqual(await fs.readFile(path.join(ctx.packDir, 'history', 'EB1', 'v2.yaml')), oldCard);
+  assert.deepEqual(await fs.readFile(path.join(ctx.packDir, 'approvals', 'EB1-v2.json')), oldApproval);
+  await new YamlPackRepository({ root: ctx.root }).snapshot(['EB1']);
 });
 
 test('a changed draft version cannot be approved', async t => {

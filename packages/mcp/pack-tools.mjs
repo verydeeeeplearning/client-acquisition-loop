@@ -1,6 +1,7 @@
 // Pack tools (booklet MCP plan, phase 3): industry packs, cards and customer booklet previews. They need no claim and no
 // database, write only preview runs in the data folder, and change no account, card approval or master content.
 import { BookletError } from '../booklet/domain/errors.mjs';
+import { CARD_ID } from '../booklet/domain/card-draft.mjs';
 
 export const PACK_TOOL_NAMES = Object.freeze(['list_packs', 'get_card', 'validate_profile', 'preview_booklet', 'get_run', 'save_card_draft', 'generate_scene_image', 'register_scene_image', 'propose_pack_change']);
 
@@ -8,7 +9,7 @@ const record = (properties, required = Object.keys(properties)) => ({ type: 'obj
 const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 // A preview writes a run folder, and the same input returns the same run.
 const preview = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const cardId = { type: 'string', minLength: 1, maxLength: 16, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$', description: 'list_packs가 표시하는 카드 ID(예: EB1)' };
+const cardId = { type: 'string', minLength: 2, maxLength: 16, pattern: CARD_ID.source, description: 'list_packs가 표시하는 카드 ID(예: EB1)' };
 const profile = { type: 'object', description: 'get_card의 profile_format을 따르는 고객 정보(cal-booklet-profile/v0.1)' };
 const runId = { type: 'string', pattern: '^run-[0-9a-f]{24}$', description: 'preview_booklet이 반환한 실행 ID' };
 const draftId = { type: 'string', pattern: '^draft-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' };

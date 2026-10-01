@@ -6,8 +6,10 @@ import { LaunchdService } from '../../integrations/macos/launchd.mjs';
 import { HermesSync } from '../../integrations/hermes/sync.mjs';
 import { hostEnvironment } from '../../integrations/macos/worker-launcher.mjs';
 import { AssetResolver } from '../../packages/booklet/infrastructure/asset-resolver.mjs';
+import { verifyFixedProductBrochure } from '../../packages/booklet/product-brochure/render.mjs';
+import { requireValue } from '../../packages/core/util.mjs';
 
-export async function doctorBookletAssets({ release, root, config, proposalFormat }) {
+export async function doctorBookletAssets({ release, root, config, proposalFormat, campaign }) {
   if (proposalFormat !== 'booklet-6p') return { checked: false };
   const storeManagerRoot = config.assets?.storemanager_root ?? path.join(root, 'vendor', 'storemanager');
   const assets = new AssetResolver({ root: release, storeManagerRoot });
@@ -20,7 +22,14 @@ export async function doctorBookletAssets({ release, root, config, proposalForma
       finally { await handle.close(); }
     } catch (error) { throw Object.assign(new Error(`Six-page booklet asset is unreadable: ${file} (${error.message})`), { code: 'BOOKLET_ASSET_MISSING' }); }
   }
-  return { checked: true, storemanager_root: storeManagerRoot };
+  let brochure;
+  if (campaign) {
+    const version = campaign.booklet?.product_brochure_version, sha256 = campaign.booklet?.product_brochure_sha256;
+    requireValue(version && /^[a-f0-9]{64}$/.test(sha256 ?? ''), 'The six-page campaign requires its fixed product brochure pin', 'PRODUCT_BROCHURE_REQUIRED');
+    const verified = await verifyFixedProductBrochure({ root: release, version, pdfSha256: sha256 });
+    brochure = { version, sha256, pages: verified.manifest.pages };
+  }
+  return { checked: true, storemanager_root: storeManagerRoot, ...(brochure ? { brochure } : {}) };
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -80,7 +89,7 @@ export async function main(argv = process.argv.slice(2)) {
     const release = await currentRelease(root) ?? path.resolve(config.paths.checkout);
     if (command === 'doctor') {
       const campaign = await readJson(path.resolve(root, config.paths.campaign_config));
-      await doctorBookletAssets({ release, root, config, proposalFormat: campaign.releases?.proposal_format });
+      await doctorBookletAssets({ release, root, config, proposalFormat: campaign.releases?.proposal_format, campaign });
     }
     const result = await run(process.execPath, [path.join(release, 'scripts/cli.mjs'), command === 'doctor' ? 'check' : command, '--config', path.resolve(root, config.paths.campaign_config)], { cwd: release, env: { ...hostEnvironment(config), CAL_RUNTIME_ROOT: root, CAL_DATA_DIR: path.join(root, 'data') } });
     console.log(result); return result;
@@ -102,7 +111,7 @@ export async function main(argv = process.argv.slice(2)) {
       web = await webModule.createWebAdapter({ config });
     } else web = { ensureCompatible: async () => ({ mode: 'headless_local', public_delivery: false }), verify: async evidence => { if (evidence.mode !== 'headless_local') throw new Error('Publication mode changed during recovery'); } };
     const runner = (command, args, options = {}) => run(command, args, { ...options, env: { ...(options.env ?? executionEnvironment), PATH: executionEnvironment.PATH } });
-    const manager = new DeploymentManager({ root, checkout: path.resolve(config.paths.checkout), db, service, hermes, web, runner, npmCommand, hermesVersion: hermesInfo.version, npmVersion: config.dependencies.npm_exact_version, drainTimeoutMs: config.deployment.drain_timeout_seconds * 1000 });
+    const manager = new DeploymentManager({ root, checkout: path.resolve(config.paths.checkout), db, service, hermes, web, runner, npmCommand, hermesVersion: hermesInfo.version, npmVersion: config.dependencies.npm_exact_version, drainTimeoutMs: config.deployment.drain_timeout_seconds * 1000, validateTarget: release => doctorBookletAssets({ release, root, config, proposalFormat: campaign.releases?.proposal_format, campaign }) });
     const result = command === 'recover' ? await manager.recover() : await manager.deploy({ rollbackSha: command === 'rollback' ? argv[1] : undefined });
     console.log(JSON.stringify(result, null, 2)); return result;
   } finally { await db.close(); }

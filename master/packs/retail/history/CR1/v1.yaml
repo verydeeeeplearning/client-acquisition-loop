@@ -1,0 +1,410 @@
+schema: cal-booklet-card/v0.1
+id: CR1
+industry_id: retail
+segment_id: convenience_store
+perspective: franchisee
+status: approved
+version: 1
+approval_note: 2026-09-28 사용자 판단 위임에 따라 Codex가 문구와 장면 3장을 검토해 재사용 카드로 승인했다. YAML 문구 누락을 수정하고 가상 고객 3곳을 재렌더링했다. 사용자 직접 시각 검수나 고객 발송 승인은 아니다.
+source:
+  frame: docs/master/frames/retail-v0.2.md
+features_used:
+  - F03
+  - F04
+  - F01
+  - TSK
+  - ONB
+scenes:
+  before: scenes/CR1/before-v1-59e455a03ae2.jpg
+  after: scenes/CR1/after-v1-d1d5ae5e96b0.jpg
+  photos: scenes/CR1/photos-v1-3616fde50b7c.jpg
+slots:
+  brand:
+    label: 매장 이름
+    required: true
+  site:
+    label: 사업장 낱말
+  opening_hours:
+    label: 영업시간
+    needs_text: true
+derive:
+  SITE:
+    fn: coalesce
+    args:
+      - $site
+      - $pack.site_default
+  pending_cells:
+    fn: grid_positions
+    args:
+      - 12
+      - - 0.17
+        - 0.58
+  rows:
+    - store: A{SITE}
+      reason: 교대 변경 확인
+      action: 점주 확인
+    - store: A{SITE}
+      reason: 출근 기록 정정
+      action: 근무자 확인
+  rows_brief:
+    fn: pick
+    args:
+      - $rows
+      - - store
+        - reason
+  rows_items:
+    fn: pick
+    args:
+      - $rows
+      - store: store
+        item: reason
+  footer:
+    $if: $is_fictional
+    $then: 가상 고객사 예시 · {sender.company}
+    $else: "{sender.company}"
+ir:
+  schema: booklet-6p-ir/v0.1-draft
+  status:
+    $if: $is_fictional
+    $then: renderer_test_fictional
+    $else: sample_real_company
+  structure: docs/customer-booklet-6p-structure-v0.1.md
+  master:
+    concept_charter: docs/master/concept-charter-v0.1.md
+    feature_ledger: docs/master/feature-ledger-v0.1.md
+    frame: docs/master/frames/retail-v0.2.md
+  terms:
+    site: "{SITE}"
+    tabs:
+      - 오늘
+      - 근무
+      - "{SITE}"
+      - 설정
+    descriptor_noun: "{pack.descriptor_noun}"
+    avoid: []
+  company:
+    name: "{brand}"
+    is_fictional: "{=is_fictional}"
+    entity_role: "{=card.perspective}"
+    industry_id: "{=card.industry_id}"
+    segment_id: "{=card.segment_id}"
+    facts: "{=facts}"
+    brand_design:
+      $if: $brand_colors
+      $then:
+        colors: "{=brand_colors}"
+        logo: null
+        note: 고객 브랜드 색은 제품 화면 밖 자료 층에만 사용한다. 로고는 승인 전에는 사용하지 않는다.
+      $else: null
+  personalization:
+    - $slot: brand
+      label: 매장 이름
+    - $slot: site
+      label: 사업장 낱말
+    - $slot: opening_hours
+      label: 영업시간
+  approved_values:
+    - phrase: 매장 1곳
+      source: 소매 프레임 7장 C-R1 파일럿 범위
+    - phrase: 8주
+      source: 소매 프레임 7장 준비 2주와 운영 6주
+    - phrase: 2주
+      source: 소매 프레임 7장 준비 기간
+    - phrase: 6주
+      source: 소매 프레임 7장 운영 기간
+    - phrase: 무상 · 가맹점주 부담 없음
+      source: 사용자 승인 가격 조건
+  sender: "{=sender}"
+  cards:
+    hero: "{=card.id}"
+  features_used: "{=card.features_used}"
+  assets:
+    mascot:
+      id: R6
+      file: "{=assets.shared.R6}"
+      status: 브랜드 가이드 확정 전 시안
+    scenes:
+      before: "{=assets.scenes.before}"
+      after: "{=assets.scenes.after}"
+      photos: "{=assets.scenes.photos}"
+      photos_crops:
+        size:
+          - 1400
+          - 933
+        left:
+          - 0
+          - 0
+          - 700
+          - 933
+        right:
+          - 700
+          - 0
+          - 1400
+          - 933
+        meaning:
+          left: 교대 변경을 묻는 근무자의 휴대폰
+          right: 점주가 확인하는 종이 근무표
+      generator: OpenAI 이미지 생성
+      review: 고객 상품 외형이 없는 중립 장면. 사용자 검토 필요
+    review:
+      - asset: before
+        depicts_customer_product: false
+        status: pending
+        human_check: 종이 근무표의 글자가 읽히지 않는지 확인
+      - asset: after
+        depicts_customer_product: false
+        status: pending
+        human_check: 화면이 실제 제공 기능의 확정 동작을 넘어서지 않는지 확인
+      - asset: photos
+        depicts_customer_product: false
+        status: pending
+        human_check: 두 장면의 실제 브랜드 표시가 없는지 확인
+  chrome:
+    wordmark: 마이파이소
+    context: "{brand} 점주 제안"
+    footer: "{footer}"
+  pages:
+    - number: 1
+      role: promise
+      mascot:
+        slot: brand_lockup
+        asset: R6
+      headline:
+        - 근무표와 예상 인건비를 함께 보고
+        - 점주님이 확정합니다.
+      emphasis: 점주님이 확정합니다.
+      support:
+        $if: $opening_hours
+        $then: "{brand}의 {opening_hours} 영업 교대를 확인합니다."
+      cta: 회신 메일로 화면 시연 일정을 알려 주세요.
+      visual:
+        kind: phone
+        example_label: 예시 화면 · 가상 데이터
+        screen:
+          kind: overview
+          app_title: 오늘
+          org: "{brand}"
+          card_title: 다음 주 교대 확인
+          standard: 점주 확정 전
+          total: 12
+          pending_cells: "{=pending_cells}"
+          done_label: 확인 완료
+          pending_label: 점주 확인
+          rows: "{=rows_brief}"
+      descriptor: 프랜차이즈와 {pack.descriptor_noun|을/를} 위한 AI 운영 담당자
+    - number: 2
+      role: pain
+      mascot: null
+      headline:
+        - 교대 변경을 종이 근무표에 옮기는 동안
+        - 예상 근무 시간이 다시 달라집니다.
+      emphasis: ""
+      observed:
+        $if: $opening_hours
+        $then:
+          text: "{=slots.opening_hours.text}"
+          evidence_ids: "{=slots.opening_hours.fact_ids}"
+      visual:
+        kind: scene
+        scene: before
+        example_label: 예시 장면 · 가상 상황
+        screen:
+          kind: group_chat
+          title: "{SITE} 교대 확인"
+          notice: "[공지] 다음 주 근무 가능 시간을 확인해 주세요."
+          messages:
+            - from: A{SITE}
+              photo: left
+            - from: A{SITE}
+              text: 화요일 저녁 교대를 바꿔야 합니다.
+            - from: A{SITE}
+              text: 종이 근무표에는 아직 반영되지 않았습니다.
+            - from: A{SITE}
+              photo: right
+      captions_title: 근무 변경 때 반복될 수 있는 일
+      captions:
+        - icon: photo_call
+          text: 종이 근무표를 다시 고치는 점주님
+        - icon: customer
+          text: 다음 교대 근무자에게 다시 묻는 시간
+        - icon: calendar
+          text: 월말에야 확인하는 예상 시간과 기록 시간의 차이
+    - number: 3
+      role: after
+      mascot:
+        slot: guide
+        asset: R6
+      headline:
+        - 변경된 교대와 예상 인건비 차이가
+        - 먼저 표시됩니다.
+      emphasis: 먼저 표시됩니다.
+      guide:
+        name: 파이소 · 마이파이소의 오늘 브리핑 기능
+        text: 파이소가 교대 변경에 따른 예상 인건비 차이를 표시하고, 근무표 확정은 점주님이 판단합니다.
+      visual:
+        kind: scene_with_phone
+        scene: after
+        scene_label: 예시 장면
+        example_label: 예시 화면 · 가상 데이터
+        screen:
+          kind: status
+          title: 다음 주 교대 확인
+          standard: 점주 확정 전
+          stats:
+            - label: 예상 인건비
+              value: 변경 확인
+            - label: 확인 완료
+              value: "10"
+              tone: done
+            - label: 점주 확인
+              value: "2"
+              tone: wait
+          list_title: 확인할 기록
+          rows: "{=rows_brief}"
+          progress:
+            label: 교대 확인
+            done: 10
+            total: 12
+            due: 근무표 확정 전
+          action: 변경 기록 검토
+      callouts:
+        - n: 1
+          target: stats
+          text: 근무 변경 뒤 예상 인건비 확인
+        - n: 2
+          target: list
+          text: 점주님이 확인할 변경과 정정 기록
+        - n: 3
+          target: progress
+          text: 근무표 확정 전에 남은 확인 항목
+    - number: 4
+      role: method
+      mascot:
+        slot: step_actor
+        asset: R6
+      headline:
+        - 파이소가 표시하고, 점주님이 확정하고,
+        - 근무자가 확인합니다.
+      emphasis: ""
+      context: 근무 가능 시간과 예상 인건비를 함께 보고 점주님이 다음 주 근무표를 확정합니다.
+      example_label: 예시 화면 · 가상 데이터
+      steps:
+        - n: 1
+          actor: 파이소
+          actor_sub: 오늘 브리핑
+          actor_kind: mascot
+          caption: 교대 변경과 인건비 차이 표시
+          screen:
+            kind: brief
+            title: 오늘 브리핑
+            time: 오늘 09:00
+            headline: 점주 확인이 필요한 근무 기록
+            rows: "{=rows_items}"
+        - n: 2
+          actor: 점주님
+          actor_kind: hq
+          caption: 근무표를 확인하고 확정
+          screen:
+            kind: approval
+            title: 교대 변경 확인
+            badge: 점주 확인
+            sub: 파이소 표시 · 점주님 검토
+            stores: "{=rows}"
+            buttons:
+              - 보류
+              - 확정
+        - n: 3
+          actor: 근무자
+          actor_kind: store
+          caption: 확정 근무표와 오늘 할 일 확인
+          screen:
+            kind: checklist
+            title: 오늘 교대 할 일
+            badge: 완료
+            task: 근무표 확인
+            meta: 점주 배정 · 확인 항목
+            items:
+              - 확정 근무표 확인
+              - 출근 기록
+              - 오늘 할 일 확인
+      support: 점주님이 근무표를 확정한 뒤 근무자가 휴대폰으로 확인합니다.
+    - number: 5
+      role: reassure
+      mascot:
+        slot: app_tile
+        asset: R6
+      headline:
+        - 본사 점포 시스템의 발주와 판매 기록은
+        - 그대로 유지하고 시작합니다.
+      emphasis: 그대로 유지하고
+      coexist:
+        - kind: chat
+          title: 기존 점포 시스템
+          text: 발주와 판매 기록은 그대로 처리
+        - kind: app
+          title: 마이파이소
+          text: 근무표, 출근 기록과 교대 할 일만 기록
+      qa_title: 도입 전에 확인할 질문
+      qa:
+        - q: 근무자가 앱을 설치해야 합니까?
+          a: 설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.
+        - q: 근무자 정보는 어디까지 보관합니까?
+          a: 파일럿에는 근무표와 출근 기록에 필요한 정보만 입력하고, 보관 범위는 시작 전에 확인합니다.
+      answer_mark: A
+    - number: 6
+      role: start
+      mascot:
+        slot: signoff
+        asset: R6
+      headline:
+        - 매장 1곳에서 8주 동안
+        - 근무 기록을 먼저 확인합니다.
+      emphasis: ""
+      timeline:
+        - name: 준비
+          duration: 2주
+          weeks: 2
+        - name: 운영
+          duration: 6주
+          weeks: 6
+      conditions:
+        - 무상 · 가맹점주 부담 없음
+        - 외부 앱 사용을 확인한 매장 1곳
+        - 근무표와 출퇴근 기록 확인
+      metrics_title: 파일럿 동안 비교할 기록
+      metrics:
+        - icon: calendar_check
+          text: 예상 근무 시간과 기록 시간의 차이
+        - icon: phone
+          text: 출퇴근 정정 요청 건수
+        - icon: clock
+          text: 교대 할 일 완료율
+      cta: 회신 메일로 화면 시연 일정을 알려 주세요.
+      qr:
+        label: 예시 화면 체험
+        placeholder: "[QR 코드 자리]"
+      link:
+        label: 기능 설명 자료
+        placeholder: "[기능 설명 링크]"
+      footer: "{footer} · {sender.contact}"
+reviewed_phrases:
+  - where: CR1 ir.company.brand_design.$then.note
+    text: 고객 브랜드 색은 제품 화면 밖 자료 층에만 사용한다. 로고는 승인 전에는 사용하지 않는다.
+    other_card: B3
+    reason: 브랜드 색의 적용 범위와 로고 사용 제한은 업종과 무관한 공통 안전 규칙이다.
+    reviewed_by: operator
+  - where: CR1 ir.pages[1].captions_title
+    text: 근무 변경 때 반복될 수 있는 일
+    other_card: B3
+    reason: 이 카드의 반복 장면은 편의점 교대 근무표와 출근 기록이며, B3의 신메뉴 기준 적용과 대상 업무가 다르다.
+    reviewed_by: operator
+  - where: CR1 ir.pages[4].qa[0].q
+    text: 근무자가 앱을 설치해야 합니까?
+    other_card: EB1
+    reason: 설치 부담 질문은 업종 공통이다. 이 카드에서는 편의점 근무자의 이용 경로를 묻는다.
+    reviewed_by: operator
+  - where: CR1 ir.pages[4].qa[0].a
+    text: 설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.
+    other_card: EB1
+    reason: 브라우저 초대 방식은 공통 제공 기능이다. 이 카드는 본사나 원장 대신 점주님이 근무자를 초대한다.
+    reviewed_by: operator

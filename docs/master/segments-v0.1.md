@@ -17,6 +17,19 @@
 | 카페·음식점(cafe_restaurant) | 일반 식당 | general_restaurant | 한식, 분식, 중식, 일식, 서양식, 기타 외국식 | 아니요 | korean_food |
 | 카페·음식점(cafe_restaurant) | 간편식·배달 | quick_delivery | 패스트푸드, 치킨, 피자 | 아니요 | 없음 |
 | 카페·음식점(cafe_restaurant) | 주점 | pub_bar | 주점 | 아니요 | 없음 |
+| 소매(retail) | 편의점 | convenience_store |  | 예 | 없음 |
+| 소매(retail) | 뷰티·건강 상품 | health_beauty_goods |  | 예 | 없음 |
+| 소매(retail) | 식품 소매 | fresh_food |  | 예 | 없음 |
+| 소매(retail) | 패션·생활 소매 | fashion_living |  | 예 | 없음 |
+| 피트니스(fitness) | 헬스·PT | gym_pt |  | 예 | 없음 |
+| 피트니스(fitness) | 그룹 스튜디오 | group_studio |  | 예 | 없음 |
+| 뷰티·웰니스(beauty_wellness) | 헤어 | hair |  | 예 | 없음 |
+| 뷰티·웰니스(beauty_wellness) | 피부 | skin_care |  | 예 | 없음 |
+| 뷰티·웰니스(beauty_wellness) | 네일 | nail |  | 예 | 없음 |
+| 교육(education) | 외국어 학원 | foreign_language_academy |  | 예 | 없음 |
+| 교육(education) | 교과 학원 | subject_academy |  | 예 | 없음 |
+| 생활 서비스(home_services) | 세탁소 | laundry_inhouse |  | 예 | 없음 |
+| 생활 서비스(home_services) | 세탁편의점 | laundry_pickup |  | 예 | 없음 |
 
 v0.1 카드는 커피·음료와 제과·디저트를 기준 장면으로 작성했다. 나머지 세부 업종은 카드의 '세부 업종 변형'으로 장면을 바꾼다.
 

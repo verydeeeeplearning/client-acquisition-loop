@@ -37,6 +37,8 @@ test('Hermes sync reconciles owned IDs, preserves profile and user pauses, creat
   };
   const sync = new HermesSync({ root, hostConfig: '/host config.json', platform: 'darwin', arch: 'arm64', runner, config: { deployment_role: 'mac_mini_production_worker', hermes: { binary: path.resolve('hermes'), required_version: 'Hermes fixture', profile_name: 'client-acquisition' }, dependencies: { node_binary: '/node' }, paths: { campaign_config: 'campaign.json' } } });
   const campaign=JSON.parse(await fs.readFile(path.join(root,'campaign.json'),'utf8'));
+  campaign.releases.proposal_format='category-v1';
+  delete campaign.booklet;
   campaign.monthly_research={...campaign.monthly_research,enabled:false};
   await fs.writeFile(path.join(root,'campaign.json'),JSON.stringify(campaign));
   const first = await sync.sync(), second = await sync.sync();

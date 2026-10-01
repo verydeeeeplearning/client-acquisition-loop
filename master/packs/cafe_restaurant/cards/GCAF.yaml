@@ -9,8 +9,7 @@ segment_variants:
   - pub
 perspective: independent_business
 status: approved
-version: 1
-approval_note: 2026-09-28 업종별 범용 책자 작성 요청과 판단 위임에 따라 Codex가 개점·마감 점검과 준비 업무, 제공 기능, 장면 3장과 6쪽 배치를 검토해 재사용 카드로 승인했다. 특정 고객사 사실이나 사용자 직접 시각 검수, 발송 승인을 뜻하지 않는다.
+version: 4
 source:
   frame: docs/master/frames/cafe_restaurant-v0.2.md
   catalogue: fixtures/booklet/general/catalog.json
@@ -197,8 +196,8 @@ ir:
     - number: 2
       role: pain
       headline:
-        - 교대가 바뀔 때마다
-        - 끝낸 점검을 다시 묻게 됩니다.
+        - 교대 기록이 나뉘어 있으면
+        - 끝낸 점검을 다시 묻게 될 수 있습니다.
       emphasis: ""
       mascot: null
       observed:
@@ -281,7 +280,7 @@ ir:
           text: 빠진 사진과 준비 항목 확인
         - n: 3
           target: progress
-          text: 마감 전에 남은 일 확인
+          text: 남은 점검 확인
     - number: 4
       role: method
       headline:
@@ -349,12 +348,12 @@ ir:
         - kind: app
           title: 마이파이소
           text: 개점·마감 점검과 완료 기록
-      qa_title: 도입 전에 확인할 질문
+      qa_title: 기존 방식과 비교하기
       qa:
-        - q: 직원이 앱을 설치해야 합니까?
-          a: 초대 링크로 휴대폰 브라우저에서 시작합니다. 점검한 항목과 필요한 사진을 남깁니다.
-        - q: 사진이 점검을 대신 판단합니까?
-          a: 점검 기준과 사진의 적합 여부는 사람이 판단합니다. 보관 범위와 삭제 절차는 시작 전에 정합니다.
+        - q: 기존 방식과 무엇이 다릅니까?
+          a: 교대 인계와 기록 찾기가 수월하면 기존 방식으로 충분합니다. 재확인이 반복되면 담당·완료 상태를 마이파이소에 모읍니다.
+        - q: 직원 이용과 사진 보관은요?
+          a: 앱 설치 없이 초대 링크로 브라우저에서 시작합니다. 사진은 사장님이 판단하고, 보관 위치·삭제 절차는 파일럿 합의서에 정합니다.
       answer_mark: A
     - number: 6
       role: start
@@ -405,44 +404,87 @@ ir:
         $if: $is_fictional
         $then: "{footer}"
         $else: "{footer} · {sender.contact}"
+approval_note: 2026-10-01 사용자 새 버전 보완 승인 후 Codex가 가상 고객 3종의 실제 렌더·문구·장면과 변경된 쪽을 검토했다. 이전 승인 원문·기록·이미지를 보존하고 대안 비교·조건부 문제 표현·역할과 예시 일치를 보완했다. 사용자 직접 시각 검수나 발송 승인이 아니다.
 reviewed_phrases:
-  - where: GCAF ir.approved_values[1].source
-    text: 파일럿 준비 2주와 운영 6주
-    other_card: EB1
-    reason: 단독 운영자 파일럿의 공통 승인 범위와 준비 2주·운영 6주 조건을 사용한다.
+  - where: GCAF ir.pages[0].support.$else
+    text: "{brand}의 개점·마감 점검과 준비 업무를 확인합니다."
+    other_card: GBEA
+    reason: 카페의 개점·마감 점검과 준비 업무를 말하며 뷰티의 시술·도구 업무를 차용하지 않는다.
     reviewed_by: operator
-  - where: GCAF ir.pages[0].descriptor
-    text: 프랜차이즈와 매장을 위한 AI 운영 담당자
-    other_card: EB1
-    reason: 서비스 설명은 업종별 사업장 낱말을 적용하는 고정 공통 문구다.
+  - where: GCAF ir.pages[0].cta
+    text: 먼저 확인할 점검을 함께 정합니다.
+    other_card: GEDU
+    reason: 업종 공통 협의 절차이며 여기서는 수업이 아닌 개점·마감 점검을 고른다.
     reviewed_by: operator
-  - where: GCAF ir.pages[2].callouts[2].text
-    text: 마감 전에 남은 일 확인
-    other_card: CR1
-    reason: 남은 항목을 확인하는 공통 표현이며, 이 카드의 대상은 개점·마감 점검과 준비 업무다.
+  - where: GCAF ir.pages[1].visual.screen.messages[1].text
+    text: 마감 점검은 어디까지 끝났나요.
+    other_card: GBEA
+    reason: 마감 완료 문의는 카페 교대의 예시이며 실제 고객의 대화나 관찰 사실로 표시하지 않는다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[2].guide.text
+    text: 파이소가 남은 점검과 확인할 기록을 표시합니다. 사진의 내용과 추가 조치는 사장님이 판단합니다.
+    other_card: GBEA
+    reason: 남은 일 표시와 사람의 사진 판단이라는 공통 제공 기능을 카페 사장님의 역할로 표현한다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[2].callouts[0].text
+    text: 완료와 재확인 상태 구분
+    other_card: GBEA
+    reason: 완료·재확인 상태 구분은 화면의 4/2 항목과 일치하는 공통 점검 기능이다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[2].callouts[1].text
+    text: 빠진 사진과 준비 항목 확인
+    other_card: GEDU
+    reason: 사진 미등록·개점 준비의 카페 예시이며 교재나 학생 정보가 아니다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[3].context
+    text: 사장님이 개점·마감 항목을 정하면 직원이 체크와 사진으로 결과를 남깁니다.
+    other_card: GPRO
+    reason: 카페 사장님이 개점·마감 항목을 배정하고 직원이 기록하며 사건·고객 서류를 처리하지 않는다.
     reviewed_by: operator
   - where: GCAF ir.pages[3].steps[1].screen.sub
     text: 파이소 표시 · 사장님 검토
-    other_card: CR1
-    reason: 사장님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다.
+    other_card: GBEA
+    reason: 사람이 판단·배정하는 공통 역할 구조이며 여기서는 카페 사장님이다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[3].steps[2].caption
+    text: 체크와 사진으로 완료 기록
+    other_card: GBEA
+    reason: 카페 직원이 개점 준비·마감 완료를 체크와 사진으로 기록하는 제공 기능이다.
     reviewed_by: operator
   - where: GCAF ir.pages[3].steps[2].screen.meta
     text: 사장님 배정 · 확인 항목
-    other_card: CR1
-    reason: 사장님이 판단·배정하고 직원이 기록하는 공통 승인 구조를 표현한다.
+    other_card: GBEA
+    reason: 사장님 배정은 카페의 승인 구조이며 뷰티 원장 역할을 혼용하지 않는다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[4].coexist[0].text
+    text: 주문과 결제는 기존 방식 유지
+    other_card: GBEA
+    reason: 기존 POS·주문·결제 도구를 유지한다는 공통 경계이며 자동 연동을 약속하지 않는다.
     reviewed_by: operator
   - where: GCAF ir.pages[4].qa[0].q
-    text: 직원이 앱을 설치해야 합니까?
-    other_card: EB1
-    reason: 초대 링크와 브라우저 이용은 ONB의 공통 제공 기능이며 실제 업종 역할에 맞춰 표현했다.
+    text: 기존 방식과 무엇이 다릅니까?
+    other_card: CR1
+    reason: 기존 도구와 도입 판단을 비교하는 업종 공통 질문이며 카페에서는 개점·마감 점검 기록을 비교한다.
     reviewed_by: operator
   - where: GCAF ir.pages[4].qa[0].a
-    text: 초대 링크로 휴대폰 브라우저에서 시작합니다. 점검한 항목과 필요한 사진을 남깁니다.
-    other_card: EB1
-    reason: 초대 링크와 브라우저 이용은 ONB의 공통 제공 기능이며 실제 업종 역할에 맞춰 표현했다.
-    reviewed_by: operator
-  - where: GCAF ir.pages[5].metrics_title
-    text: 파일럿 동안 확인할 기록
+    text: 교대 인계와 기록 찾기가 수월하면 기존 방식으로 충분합니다. 재확인이 반복되면 담당·완료 상태를 마이파이소에 모읍니다.
     other_card: CR1
-    reason: 파일럿 기록 제목은 공통이며, 기록 항목은 업종의 대표 업무별로 구분했다.
+    reason: 기록 찾기와 재확인 반복은 공통 도입 기준이지만 이 카드의 기록은 개점·마감 점검이며 근무표·인건비를 주장하지 않는다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[4].qa[1].a
+    text: 앱 설치 없이 초대 링크로 브라우저에서 시작합니다. 사진은 사장님이 판단하고, 보관 위치·삭제 절차는 파일럿 합의서에 정합니다.
+    other_card: CR1
+    reason: 초대 링크·사람의 사진 판단·시작 전 보관/삭제 협의는 공통 안전 경계다. 여기서는 카페 사장님의 점검 사진이며 학생이나 보호자 정보를 다루지 않는다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[5].metrics[2].text
+    text: 미완료 점검의 경과 시간
+    other_card: GBEA
+    reason: 미완료 업무 경과 시간은 카페 점검에서 확인할 기록이며 개선 수치를 보장하지 않는다.
+    reviewed_by: operator
+  - where: GCAF ir.pages[5].cta
+    text: |-
+      먼저 확인할 점검을
+      함께 정합니다.
+    other_card: GEDU
+    reason: 파일럿 업무를 함께 고르는 공통 요청이며 여기서는 개점·마감 점검이다.
     reviewed_by: operator

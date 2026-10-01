@@ -50,6 +50,34 @@ industries:
           ftc_categories:
             - 주점
           base_scene: false
+    - id: retail
+      label: 소매
+      subsegments:
+        - {id: convenience_store, label: 편의점, ftc_categories: [], base_scene: true}
+        - {id: health_beauty_goods, label: 뷰티·건강 상품, ftc_categories: [], base_scene: true}
+        - {id: fresh_food, label: 식품 소매, ftc_categories: [], base_scene: true}
+        - {id: fashion_living, label: 패션·생활 소매, ftc_categories: [], base_scene: true}
+    - id: fitness
+      label: 피트니스
+      subsegments:
+        - {id: gym_pt, label: 헬스·PT, ftc_categories: [], base_scene: true}
+        - {id: group_studio, label: 그룹 스튜디오, ftc_categories: [], base_scene: true}
+    - id: beauty_wellness
+      label: 뷰티·웰니스
+      subsegments:
+        - {id: hair, label: 헤어, ftc_categories: [], base_scene: true}
+        - {id: skin_care, label: 피부, ftc_categories: [], base_scene: true}
+        - {id: nail, label: 네일, ftc_categories: [], base_scene: true}
+    - id: education
+      label: 교육
+      subsegments:
+        - {id: foreign_language_academy, label: 외국어 학원, ftc_categories: [], base_scene: true}
+        - {id: subject_academy, label: 교과 학원, ftc_categories: [], base_scene: true}
+    - id: home_services
+      label: 생활 서비스
+      subsegments:
+        - {id: laundry_inhouse, label: 세탁소, ftc_categories: [], base_scene: true}
+        - {id: laundry_pickup, label: 세탁편의점, ftc_categories: [], base_scene: true}
   notes:
     - v0.1 카드는 커피·음료와 제과·디저트를 기준 장면으로 작성했다. 나머지 세부 업종은 카드의 '세부 업종 변형'으로 장면을 바꾼다.
     - 시스템 설계 5.2의 값 예시 `korean_food`(한식)는 업종 조사의 분류를 따라 `general_restaurant`의 별칭으로 둔다. 공정위 정보공개서 업종 가운데 '기타 외식'은 세부 업종을 정하지 않고 확인 불가로 남긴다.

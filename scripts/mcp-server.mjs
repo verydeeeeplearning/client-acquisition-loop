@@ -22,7 +22,7 @@ export async function main(argv = process.argv.slice(2), { env = process.env, in
   // Loaded after console is redirected: the runtime and Orchard modules print progress.
   const { createServiceFromEnv } = await import('../packages/runtime/bootstrap.mjs');
   const { createCalMcpServer } = await import('../packages/mcp/index.mjs');
-  const service = await createServiceFromEnv({ env, configPath: opt.config, dataDir: opt['data-dir'] });
+  const service = await createServiceFromEnv({ env, configPath: opt.config, releasePath: opt.release, accountsPath: opt.accounts, dataDir: opt['data-dir'] });
   try {
     const server = await createCalMcpServer({ db: service.db, config: service.config, dataDir: service.dataDir, env, log: message => process.stderr.write(`${message}\n`) });
     await server.serve({ input, output });

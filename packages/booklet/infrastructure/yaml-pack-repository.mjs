@@ -2,6 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { BookletError } from '../domain/errors.mjs';
+import { CARD_ID } from '../domain/card-draft.mjs';
+import { hash } from '../../core/util.mjs';
+import { PACK_FINGERPRINT_VERSION } from '../../master/release.mjs';
 
 export const PACK_SCHEMA = 'cal-booklet-pack/v0.1';
 export const CARD_SCHEMA = 'cal-booklet-card/v0.1';
@@ -75,6 +78,7 @@ export class YamlPackRepository {
   }
 
   async loadCard(cardId) {
+    if (!CARD_ID.test(cardId ?? '')) throw new BookletError('CARD_NOT_FOUND', `Unknown card: ${cardId}`);
     for (const industryId of await this.industryIds()) {
       const pack = await this.loadPack(industryId);
       if (!pack.cards.includes(cardId)) continue;
@@ -89,5 +93,41 @@ export class YamlPackRepository {
       return { pack, card, assets: { scenes } };
     }
     throw new BookletError('CARD_NOT_FOUND', `Unknown card: ${cardId}`, { card_id: cardId });
+  }
+
+  // Capture the exact approved objects and scene bytes together; unrelated draft cards are not read or hashed.
+  async snapshot(cardIds) {
+    const inputs = [], entries = new Map();
+    for (const cardId of [...new Set(cardIds)].sort()) {
+      const loaded = await this.loadCard(cardId);
+      const dir = path.join(this.base, loaded.card.industry_id);
+      const cardFile = path.join(dir, 'cards', `${cardId}.yaml`);
+      const packFile = path.join(dir, 'pack.yaml');
+      const cardBytes = await fs.readFile(cardFile), packBytes = await fs.readFile(packFile);
+      const card = parse(cardBytes.toString('utf8')), pack = parse(packBytes.toString('utf8'));
+      const projection = Object.fromEntries(['schema', 'industry_id', 'label', 'frame', 'count_unit', 'site_nouns', 'descriptor_noun'].filter(key => pack[key] !== undefined).map(key => [key, pack[key]]));
+      if (hash(card) !== hash(loaded.card) || !pack.cards.includes(cardId) || hash(projection) !== hash(Object.fromEntries(Object.keys(projection).map(key => [key, loaded.pack[key]])))) throw new BookletError('PACK_RELEASE_CHANGED', 'Pack inputs changed during capture');
+      if (card.status !== 'approved') throw new BookletError('CARD_NOT_APPROVED', `Card ${cardId} is not approved`);
+      const approvalFile = path.join(dir, 'approvals', `${cardId}-v${card.version}.json`);
+      const approvalBytes = await fs.readFile(approvalFile);
+      const approval = JSON.parse(approvalBytes);
+      if (approval.status !== 'approved' || approval.card_id !== cardId || approval.industry_id !== card.industry_id || approval.version !== card.version || approval.card_sha256 !== hash(cardBytes)) throw new BookletError('PACK_APPROVAL_CHANGED', `Approval does not certify the bytes of ${cardId}`);
+      const scenes = [], sceneBytes = new Map();
+      for (const key of Object.keys(loaded.assets.scenes).sort()) {
+        const file = loaded.assets.scenes[key];
+        const real = await fs.realpath(path.resolve(this.root, file));
+        const relative = path.relative(await fs.realpath(dir), real);
+        if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new BookletError('PACK_PATH_OUTSIDE', `Scene ${cardId}/${key} resolves outside its pack`);
+        const bytes = await fs.readFile(real);
+        const record = approval.scenes?.find(scene => scene.key === key);
+        if (!record || record.file !== card.scenes[key] || record.sha256 !== hash(bytes)) throw new BookletError('PACK_APPROVAL_CHANGED', `Approval does not certify scene ${cardId}/${key}`);
+        scenes.push({ key, path: file, sha256: hash(bytes) });
+        sceneBytes.set(key, bytes);
+      }
+      if (scenes.length !== 3 || approval.scenes.length !== 3) throw new BookletError('PACK_APPROVAL_CHANGED', `Three certified scenes are required for ${cardId}`);
+      inputs.push({ card_id: cardId, card_version: card.version, industry_id: card.industry_id, pack_path: this.relative(packFile), pack: projection, card_path: this.relative(cardFile), card, card_sha256: hash(cardBytes), approval_path: this.relative(approvalFile), approval, approval_sha256: hash(approvalBytes), scenes });
+      entries.set(cardId, { ...loaded, pack: projection, card, sceneBytes });
+    }
+    return { version: PACK_FINGERPRINT_VERSION, inputs, content_hash: hash({ version: PACK_FINGERPRINT_VERSION, inputs }), entries };
   }
 }

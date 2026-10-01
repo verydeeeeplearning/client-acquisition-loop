@@ -1,0 +1,137 @@
+{
+  "draft_id": "draft-4faf11db-dcfe-4e7b-b3ac-963bba7f8bdc",
+  "draft_version": 1,
+  "industry_id": "cafe_restaurant",
+  "card_id": "GCAF",
+  "version": 3,
+  "status": "approved",
+  "approval_note": "2026-10-01 사용자 새 버전 보완 승인 후 Codex가 가상 고객 3종의 실제 렌더·문구·장면과 변경된 5쪽을 검토했다. 이전 승인 원문·기록·이미지를 보존하고 대안 비교 및 CR1 문구/예시 일치를 보완했다. 사용자 직접 시각 검수나 발송 승인이 아니다.",
+  "reviewed_warnings": [
+    {
+      "path": "GCAF ir.pages[0].support.$else",
+      "text": "{brand}의 개점·마감 점검과 준비 업무를 확인합니다.",
+      "other_card": "GBEA",
+      "reason": "카페의 개점·마감 점검과 준비 업무를 말하며 뷰티의 시술·도구 업무를 차용하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[0].cta",
+      "text": "먼저 확인할 점검을 함께 정합니다.",
+      "other_card": "GEDU",
+      "reason": "업종 공통 협의 절차이며 여기서는 수업이 아닌 개점·마감 점검을 고른다."
+    },
+    {
+      "path": "GCAF ir.pages[1].headline[1]",
+      "text": "끝낸 점검을 다시 묻게 됩니다.",
+      "other_card": "GFIT",
+      "reason": "교대 인계에서 끝낸 점검을 재확인하는 일반적 업무 문제이며 회원 응대 기록을 주장하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[1].visual.screen.messages[1].text",
+      "text": "마감 점검은 어디까지 끝났나요.",
+      "other_card": "GBEA",
+      "reason": "마감 완료 문의는 카페 교대의 예시이며 실제 고객의 대화나 관찰 사실로 표시하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[2].guide.text",
+      "text": "파이소가 남은 점검과 확인할 기록을 표시합니다. 사진의 내용과 추가 조치는 사장님이 판단합니다.",
+      "other_card": "GBEA",
+      "reason": "남은 일 표시와 사람의 사진 판단이라는 공통 제공 기능을 카페 사장님의 역할로 표현한다."
+    },
+    {
+      "path": "GCAF ir.pages[2].callouts[0].text",
+      "text": "완료와 재확인 상태 구분",
+      "other_card": "GBEA",
+      "reason": "완료·재확인 상태 구분은 화면의 4/2 항목과 일치하는 공통 점검 기능이다."
+    },
+    {
+      "path": "GCAF ir.pages[2].callouts[1].text",
+      "text": "빠진 사진과 준비 항목 확인",
+      "other_card": "GEDU",
+      "reason": "사진 미등록·개점 준비의 카페 예시이며 교재나 학생 정보가 아니다."
+    },
+    {
+      "path": "GCAF ir.pages[2].callouts[2].text",
+      "text": "마감 전에 남은 일 확인",
+      "other_card": "GBEA",
+      "reason": "마감 전 남은 점검을 확인하는 공통 업무 흐름으로 카페에 적용된다."
+    },
+    {
+      "path": "GCAF ir.pages[3].context",
+      "text": "사장님이 개점·마감 항목을 정하면 직원이 체크와 사진으로 결과를 남깁니다.",
+      "other_card": "GPRO",
+      "reason": "카페 사장님이 개점·마감 항목을 배정하고 직원이 기록하며 사건·고객 서류를 처리하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[3].steps[1].screen.sub",
+      "text": "파이소 표시 · 사장님 검토",
+      "other_card": "GBEA",
+      "reason": "사람이 판단·배정하는 공통 역할 구조이며 여기서는 카페 사장님이다."
+    },
+    {
+      "path": "GCAF ir.pages[3].steps[2].caption",
+      "text": "체크와 사진으로 완료 기록",
+      "other_card": "GBEA",
+      "reason": "카페 직원이 개점 준비·마감 완료를 체크와 사진으로 기록하는 제공 기능이다."
+    },
+    {
+      "path": "GCAF ir.pages[3].steps[2].screen.meta",
+      "text": "사장님 배정 · 확인 항목",
+      "other_card": "GBEA",
+      "reason": "사장님 배정은 카페의 승인 구조이며 뷰티 원장 역할을 혼용하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[4].coexist[0].text",
+      "text": "주문과 결제는 기존 방식 유지",
+      "other_card": "GBEA",
+      "reason": "기존 POS·주문·결제 도구를 유지한다는 공통 경계이며 자동 연동을 약속하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[4].qa[0].q",
+      "text": "기존 방식과 무엇이 다릅니까?",
+      "other_card": "CR1",
+      "reason": "기존 도구와 도입 판단을 비교하는 업종 공통 질문이며 카페에서는 개점·마감 점검 기록을 비교한다."
+    },
+    {
+      "path": "GCAF ir.pages[4].qa[0].a",
+      "text": "교대 인계와 기록 찾기가 수월하면 기존 방식으로 충분합니다. 재확인이 반복되면 담당·완료 상태를 마이파이소에 모읍니다.",
+      "other_card": "CR1",
+      "reason": "기록 찾기와 재확인 반복은 공통 도입 기준이지만 이 카드의 기록은 개점·마감 점검이며 근무표·인건비를 주장하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[5].metrics[2].text",
+      "text": "미완료 점검의 경과 시간",
+      "other_card": "GBEA",
+      "reason": "미완료 업무 경과 시간은 카페 점검에서 확인할 기록이며 개선 수치를 보장하지 않는다."
+    },
+    {
+      "path": "GCAF ir.pages[5].cta",
+      "text": "먼저 확인할 점검을\n함께 정합니다.",
+      "other_card": "GEDU",
+      "reason": "파일럿 업무를 함께 고르는 공통 요청이며 여기서는 개점·마감 점검이다."
+    }
+  ],
+  "scenes": [
+    {
+      "key": "before",
+      "file": "scenes/GCAF/before-v1-266f3848db70.jpg",
+      "sha256": "266f3848db7018e55e9eca91b99cf4bc9a9b8916101589d93b31631a6367052f"
+    },
+    {
+      "key": "after",
+      "file": "scenes/GCAF/after-v1-2c575475c642.jpg",
+      "sha256": "2c575475c6421be41a17380cd4ed31b5e155b8501769aab84be823ee247ef8e0"
+    },
+    {
+      "key": "photos",
+      "file": "scenes/GCAF/photos-v1-d306b77fb1ad.jpg",
+      "sha256": "d306b77fb1ad71db5bb3606616506e9a21ab8f88213b1b120ab9b54f7b8254a6"
+    }
+  ],
+  "preview_run_ids": [
+    "run-c84a71bffe0a9f8553c60e9b",
+    "run-670592ccaa42f42ee6c0ee3a",
+    "run-2adaeff9272837b0d650c1a6"
+  ],
+  "card_sha256": "c64ab21ab021645cd080200bbe7112f67cda231b26bb907cb9589a1a37cc0d12",
+  "approved_at": "2026-10-01T03:02:26.415Z"
+}

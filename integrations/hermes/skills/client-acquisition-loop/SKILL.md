@@ -4,6 +4,8 @@ description: Run and inspect the installed headless multi-company acquisition wo
 ---
 <!-- cal-owned:client-acquisition-loop -->
 
+Booklet work contract 3 uses CAL MCP for research, classify, Orchard, writing, rendering, review and outreach. The worker owns enrichment, publication, Outbox and Inbox; it does not replace Hermes by completing its claimed stages. Agent schedules recover classify separately and count distinct customers, not stage transitions. For booklet-6p, save only the grounded customer profile; reuse approved pack inputs and the fixed ten-page PDF. Feedback aggregates observations and records approval-inbox proposals, never automatic six-page material experiments. Read status.preparation_readiness to distinguish shared-input failures from customer-profile repairs.
+
 Use the installed profile scripts, with the Hermes profile Python interpreter:
 
 - `python scripts/client-acquisition-workflow.py` enqueues the current acquisition batch. The installed launchd worker processes company jobs with bounded specialist role agents and deterministic publication/delivery gates.

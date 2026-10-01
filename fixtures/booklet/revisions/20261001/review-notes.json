@@ -1,0 +1,33 @@
+{
+  "reviewer": "Codex operator review following the user's explicit new-version authorization, not direct human visual inspection",
+  "GCAF": {
+    "GCAF ir.pages[0].support.$else": "카페의 개점·마감 점검과 준비 업무를 말하며 뷰티의 시술·도구 업무를 차용하지 않는다.",
+    "GCAF ir.pages[0].cta": "업종 공통 협의 절차이며 여기서는 수업이 아닌 개점·마감 점검을 고른다.",
+    "GCAF ir.pages[1].headline[1]": "교대 기록이 나뉜 조건에서 점검을 재확인할 수 있음을 말하며 모든 교대의 반복 빈도나 회원 응대 기록을 주장하지 않는다.",
+    "GCAF ir.pages[1].visual.screen.messages[1].text": "마감 완료 문의는 카페 교대의 예시이며 실제 고객의 대화나 관찰 사실로 표시하지 않는다.",
+    "GCAF ir.pages[2].guide.text": "남은 일 표시와 사람의 사진 판단이라는 공통 제공 기능을 카페 사장님의 역할로 표현한다.",
+    "GCAF ir.pages[2].callouts[0].text": "완료·재확인 상태 구분은 화면의 4/2 항목과 일치하는 공통 점검 기능이다.",
+    "GCAF ir.pages[2].callouts[1].text": "사진 미등록·개점 준비의 카페 예시이며 교재나 학생 정보가 아니다.",
+    "GCAF ir.pages[2].callouts[2].text": "개점·마감의 남은 점검을 확인하는 공통 기능이며 특정 마감 시점의 효율을 보장하지 않는다.",
+    "GCAF ir.pages[3].context": "카페 사장님이 개점·마감 항목을 배정하고 직원이 기록하며 사건·고객 서류를 처리하지 않는다.",
+    "GCAF ir.pages[3].steps[1].screen.sub": "사람이 판단·배정하는 공통 역할 구조이며 여기서는 카페 사장님이다.",
+    "GCAF ir.pages[3].steps[2].caption": "카페 직원이 개점 준비·마감 완료를 체크와 사진으로 기록하는 제공 기능이다.",
+    "GCAF ir.pages[3].steps[2].screen.meta": "사장님 배정은 카페의 승인 구조이며 뷰티 원장 역할을 혼용하지 않는다.",
+    "GCAF ir.pages[4].coexist[0].text": "기존 POS·주문·결제 도구를 유지한다는 공통 경계이며 자동 연동을 약속하지 않는다.",
+    "GCAF ir.pages[4].qa[0].q": "기존 도구와 도입 판단을 비교하는 업종 공통 질문이며 카페에서는 개점·마감 점검 기록을 비교한다.",
+    "GCAF ir.pages[4].qa[0].a": "기록 찾기와 재확인 반복은 공통 도입 기준이지만 이 카드의 기록은 개점·마감 점검이며 근무표·인건비를 주장하지 않는다.",
+    "GCAF ir.pages[4].qa[1].a": "초대 링크·사람의 사진 판단·시작 전 보관/삭제 협의는 공통 안전 경계다. 여기서는 카페 사장님의 점검 사진이며 학생이나 보호자 정보를 다루지 않는다.",
+    "GCAF ir.pages[5].metrics[2].text": "미완료 업무 경과 시간은 카페 점검에서 확인할 기록이며 개선 수치를 보장하지 않는다.",
+    "GCAF ir.pages[5].cta": "파일럿 업무를 함께 고르는 공통 요청이며 여기서는 개점·마감 점검이다."
+  },
+  "CR1": {
+    "CR1 ir.company.brand_design.$then.note": "제품 화면 밖 브랜드 색과 승인 전 로고 제한은 공통 안전 규칙이다.",
+    "CR1 ir.approved_values[1].source": "준비 2주·운영 6주는 승인된 공통 파일럿 조건이며 소매 프레임 출처를 유지한다.",
+    "CR1 ir.pages[1].captions_title": "편의점의 교대 근무표와 출근 기록 변경을 표현하며 메뉴 기준 적용과 다르다.",
+    "CR1 ir.pages[2].callouts[2].text": "근무표를 점주가 확정하기 전 남은 확인 항목이라는 소매 가맹점주 맥락이다.",
+    "CR1 ir.pages[3].steps[2].screen.meta": "점주 배정과 근무자 확인은 사람이 승인하는 공통 구조이며 편의점 역할에 맞다.",
+    "CR1 ir.pages[4].qa[0].q": "기존 도구와 도입 판단을 비교하는 공통 질문이며 편의점에서는 근무표와 변경·정정 기록을 비교한다.",
+    "CR1 ir.pages[4].qa[0].a": "기록 찾기와 확인 반복은 공통 도입 기준이지만 여기서는 교대 변경·출근 정정이며 카페의 사진 점검을 혼용하지 않는다.",
+    "CR1 ir.pages[5].metrics_title": "파일럿 기록 비교라는 공통 제목이며 실제 지표는 근무 시간·정정 요청·교대 할 일이다."
+  }
+}

@@ -2,10 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { BookletError } from '../domain/errors.mjs';
 
-// The Pretendard font ships in this repository (assets/fonts, with its license). The mascot belongs to the StoreManager
-// checkout and is not copied into this repository.
+// Pretendard and the unchanged R6 mascot ship with the package. An explicit
+// StoreManager root still overrides the bundled copy.
 export const DEFAULT_FONT = 'assets/fonts/PretendardVariable.woff2';
-export const DEFAULT_STOREMANAGER_ROOT = 'runtime/content-ideation-storemanager';
+export const DEFAULT_STOREMANAGER_ROOT = 'vendor/storemanager';
 const STOREMANAGER_FILES = {
   R6: 'archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png',
 };

@@ -4,8 +4,7 @@ industry_id: retail
 segment_id: convenience_store
 perspective: franchisee
 status: approved
-version: 1
-approval_note: 2026-09-28 사용자 판단 위임에 따라 Codex가 문구와 장면 3장을 검토해 재사용 카드로 승인했다. YAML 문구 누락을 수정하고 가상 고객 3곳을 재렌더링했다. 사용자 직접 시각 검수나 고객 발송 승인은 아니다.
+version: 3
 source:
   frame: docs/master/frames/retail-v0.2.md
 features_used:
@@ -26,6 +25,9 @@ slots:
     label: 사업장 낱말
   opening_hours:
     label: 영업시간
+    needs_text: true
+  observed_note:
+    label: 근무 기록 운영 상황
     needs_text: true
 derive:
   SITE:
@@ -170,9 +172,9 @@ ir:
         slot: brand_lockup
         asset: R6
       headline:
-        - 근무표와 예상 인건비를 함께 보고
-        - 점주님이 확정합니다.
-      emphasis: 점주님이 확정합니다.
+        - 교대 변경과 출근 기록을 모아
+        - 점주님이 근무표를 확정합니다.
+      emphasis: 점주님이 근무표를 확정합니다.
       support:
         $if: $opening_hours
         $then: "{brand}의 {opening_hours} 영업 교대를 확인합니다."
@@ -196,14 +198,19 @@ ir:
       role: pain
       mascot: null
       headline:
-        - 교대 변경을 종이 근무표에 옮기는 동안
-        - 예상 근무 시간이 다시 달라집니다.
+        - 교대 변경을 종이 근무표에 옮기다 보면
+        - 변경·정정 기록을 다시 확인할 수 있습니다.
       emphasis: ""
       observed:
-        $if: $opening_hours
+        $if: $observed_note
         $then:
-          text: "{=slots.opening_hours.text}"
-          evidence_ids: "{=slots.opening_hours.fact_ids}"
+          text: "{=slots.observed_note.text}"
+          evidence_ids: "{=slots.observed_note.fact_ids}"
+        $else:
+          $if: $opening_hours
+          $then:
+            text: "{=slots.opening_hours.text}"
+            evidence_ids: "{=slots.opening_hours.fact_ids}"
       visual:
         kind: scene
         scene: before
@@ -235,12 +242,12 @@ ir:
         slot: guide
         asset: R6
       headline:
-        - 변경된 교대와 예상 인건비 차이가
+        - 변경된 교대와 정정할 기록이
         - 먼저 표시됩니다.
       emphasis: 먼저 표시됩니다.
       guide:
         name: 파이소 · 마이파이소의 오늘 브리핑 기능
-        text: 파이소가 교대 변경에 따른 예상 인건비 차이를 표시하고, 근무표 확정은 점주님이 판단합니다.
+        text: 파이소가 교대 변경과 출근 정정 기록을 표시하고, 근무표 확정은 점주님이 판단합니다.
       visual:
         kind: scene_with_phone
         scene: after
@@ -251,8 +258,8 @@ ir:
           title: 다음 주 교대 확인
           standard: 점주 확정 전
           stats:
-            - label: 예상 인건비
-              value: 변경 확인
+            - label: 등록 항목
+              value: "12"
             - label: 확인 완료
               value: "10"
               tone: done
@@ -270,7 +277,7 @@ ir:
       callouts:
         - n: 1
           target: stats
-          text: 근무 변경 뒤 예상 인건비 확인
+          text: 변경·정정 기록의 확인 상태
         - n: 2
           target: list
           text: 점주님이 확인할 변경과 정정 기록
@@ -286,14 +293,14 @@ ir:
         - 파이소가 표시하고, 점주님이 확정하고,
         - 근무자가 확인합니다.
       emphasis: ""
-      context: 근무 가능 시간과 예상 인건비를 함께 보고 점주님이 다음 주 근무표를 확정합니다.
+      context: 교대 변경과 출근 기록을 확인한 뒤 점주님이 다음 주 근무표를 확정합니다.
       example_label: 예시 화면 · 가상 데이터
       steps:
         - n: 1
           actor: 파이소
           actor_sub: 오늘 브리핑
           actor_kind: mascot
-          caption: 교대 변경과 인건비 차이 표시
+          caption: 교대 변경과 출근 정정 기록 표시
           screen:
             kind: brief
             title: 오늘 브리핑
@@ -344,12 +351,12 @@ ir:
         - kind: app
           title: 마이파이소
           text: 근무표, 출근 기록과 교대 할 일만 기록
-      qa_title: 도입 전에 확인할 질문
+      qa_title: 기존 방식과 비교하기
       qa:
-        - q: 근무자가 앱을 설치해야 합니까?
-          a: 설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.
-        - q: 근무자 정보는 어디까지 보관합니까?
-          a: 파일럿에는 근무표와 출근 기록에 필요한 정보만 입력하고, 보관 범위는 시작 전에 확인합니다.
+        - q: 기존 근무표와 무엇이 다릅니까?
+          a: 변경·정정 기록을 쉽게 찾으면 기존 방식으로 충분합니다. 대화방 확인이 반복되면 변경과 처리 상태를 마이파이소에 모읍니다.
+        - q: 근무자 이용과 자료 보관은요?
+          a: 앱 설치 없이 초대 링크로 브라우저에 접속합니다. 근무표·출근 기록만 입력하고, 보관 위치·삭제 절차는 파일럿 합의서에 정합니다.
       answer_mark: A
     - number: 6
       role: start
@@ -387,24 +394,45 @@ ir:
         label: 기능 설명 자료
         placeholder: "[기능 설명 링크]"
       footer: "{footer} · {sender.contact}"
+approval_note: 2026-10-01 사용자 새 버전 보완 승인 후 Codex가 가상 고객 3종의 실제 렌더·문구·장면과 변경된 5쪽을 검토했다. 이전 승인 원문·기록·이미지를 보존하고 대안 비교 및 CR1 문구/예시 일치를 보완했다. 사용자 직접 시각 검수나 발송 승인이 아니다.
 reviewed_phrases:
   - where: CR1 ir.company.brand_design.$then.note
     text: 고객 브랜드 색은 제품 화면 밖 자료 층에만 사용한다. 로고는 승인 전에는 사용하지 않는다.
     other_card: B3
-    reason: 브랜드 색의 적용 범위와 로고 사용 제한은 업종과 무관한 공통 안전 규칙이다.
+    reason: 제품 화면 밖 브랜드 색과 승인 전 로고 제한은 공통 안전 규칙이다.
+    reviewed_by: operator
+  - where: CR1 ir.approved_values[1].source
+    text: 소매 프레임 7장 준비 2주와 운영 6주
+    other_card: GBEA
+    reason: 준비 2주·운영 6주는 승인된 공통 파일럿 조건이며 소매 프레임 출처를 유지한다.
     reviewed_by: operator
   - where: CR1 ir.pages[1].captions_title
     text: 근무 변경 때 반복될 수 있는 일
     other_card: B3
-    reason: 이 카드의 반복 장면은 편의점 교대 근무표와 출근 기록이며, B3의 신메뉴 기준 적용과 대상 업무가 다르다.
+    reason: 편의점의 교대 근무표와 출근 기록 변경을 표현하며 메뉴 기준 적용과 다르다.
+    reviewed_by: operator
+  - where: CR1 ir.pages[2].callouts[2].text
+    text: 근무표 확정 전에 남은 확인 항목
+    other_card: GBEA
+    reason: 근무표를 점주가 확정하기 전 남은 확인 항목이라는 소매 가맹점주 맥락이다.
+    reviewed_by: operator
+  - where: CR1 ir.pages[3].steps[2].screen.meta
+    text: 점주 배정 · 확인 항목
+    other_card: GBEA
+    reason: 점주 배정과 근무자 확인은 사람이 승인하는 공통 구조이며 편의점 역할에 맞다.
     reviewed_by: operator
   - where: CR1 ir.pages[4].qa[0].q
-    text: 근무자가 앱을 설치해야 합니까?
-    other_card: EB1
-    reason: 설치 부담 질문은 업종 공통이다. 이 카드에서는 편의점 근무자의 이용 경로를 묻는다.
+    text: 기존 근무표와 무엇이 다릅니까?
+    other_card: GCAF
+    reason: 기존 도구와 도입 판단을 비교하는 공통 질문이며 편의점에서는 근무표와 변경·정정 기록을 비교한다.
     reviewed_by: operator
   - where: CR1 ir.pages[4].qa[0].a
-    text: 설치하지 않습니다. 점주님이 보낸 초대 링크로 휴대폰 브라우저에서 시작합니다.
-    other_card: EB1
-    reason: 브라우저 초대 방식은 공통 제공 기능이다. 이 카드는 본사나 원장 대신 점주님이 근무자를 초대한다.
+    text: 변경·정정 기록을 쉽게 찾으면 기존 방식으로 충분합니다. 대화방 확인이 반복되면 변경과 처리 상태를 마이파이소에 모읍니다.
+    other_card: GCAF
+    reason: 기록 찾기와 확인 반복은 공통 도입 기준이지만 여기서는 교대 변경·출근 정정이며 카페의 사진 점검을 혼용하지 않는다.
+    reviewed_by: operator
+  - where: CR1 ir.pages[5].metrics_title
+    text: 파일럿 동안 비교할 기록
+    other_card: GBEA
+    reason: 파일럿 기록 비교라는 공통 제목이며 실제 지표는 근무 시간·정정 요청·교대 할 일이다.
     reviewed_by: operator

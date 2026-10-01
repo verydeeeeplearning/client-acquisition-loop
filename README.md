@@ -1,5 +1,25 @@
 # SMB 고객확보 Agentic Workflow
 
+## CAL MCP 빠른 연결
+
+Node 24에서 아래 명령으로 합성 고객용 MCP 연결을 준비합니다.
+R6·Pretendard·승인 장면·고정 10쪽 PDF를 포함하므로 별도 StoreManager 복제본은 필요하지 않습니다.
+
+```sh
+git clone --branch claude/cal-booklet-mcp https://github.com/verydeeeeplearning/client-acquisition-loop.git
+cd client-acquisition-loop
+npm ci --ignore-scripts
+npm run mcp:setup
+```
+
+이미 이 브랜치에 있다면 `git pull --ff-only` 후 설치 명령 두 개를 실행합니다.
+소스 패키지나 이 브랜치의 ZIP을 빈 폴더에 풀었다면 clone 대신 그 폴더에서 설치 명령 두 개만 실행합니다.
+`runtime/mcp-local/mcp-client.json` 또는 `hermes-mcp.yaml`의 `cal` 블록을 기존 클라이언트 설정에 등록합니다.
+`npm run mcp:doctor`로 연결을 확인하고 `npm run mcp:pack`으로 SHA 검증된 소스 패키지를 만듭니다.
+실제 메일·모델 호출·운영 예약은 설치 과정에서 실행하지 않습니다. 기존 Hermes 인증과 설정도 바꾸지 않습니다.
+[빠른 설치·업데이트·운영 경계](docs/runbooks/mcp-quickstart.md)를 참고하세요.
+실제 Hermes 전체 업무 인수는 아직 미완료이며, 패키지 연결 성공과 구분합니다.
+
 기존 Hermes Agent가 설치된 Apple Silicon Mac mini에서 실행하는 **화면 없는 배치 워크플로**입니다. 업종별 SMB를 발굴·정리하고, 역할별 에이전트가 조사·전략·제안·메일·피드백을 처리합니다. Node 워커와 PostgreSQL은 실행 상태, 재시도, 비용 예약과 발송 이력을 보존합니다.
 
 **Git은 설치와 코드 업데이트에만 사용합니다. 정상 배치는 설치된 릴리스를 반복 실행하며 git pull, 재설치, 웹 화면 조작을 하지 않습니다.** 고객에게 전달하는 웹 데모·PDF는 워크플로의 산출물입니다.

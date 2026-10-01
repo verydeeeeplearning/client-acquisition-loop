@@ -103,11 +103,11 @@ export function fakeProvider(log = []) {
 
 // count > 1 seeds that many fictional headquarters in one batch. realRender uses the
 // Playwright booklet and catalogue renderers instead of the stand-ins.
-export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure, provider, realRender = false, prepOptions = {} } = {}) {
+export async function seedBooklet(t, { executor = 'hermes_mcp', reservation = 0.02, account: overrides = {}, count = 1, passes, orchard, configure, provider, realRender = false, prepOptions = {}, release: suppliedRelease } = {}) {
   const db = await openDatabase({ mode: 'fixture' });
   t.after(() => db.close());
   await migrate(db);
-  const release = masterRelease(master, { mode: 'fixture' });
+  const release = suppliedRelease ?? masterRelease(master, { mode: 'fixture' });
   const fixture = await loadFixture({ now });
   const config = structuredClone(fixture.config);
   config.campaign_id = 'fixture-booklet';

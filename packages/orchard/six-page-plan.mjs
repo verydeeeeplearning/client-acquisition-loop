@@ -1,11 +1,12 @@
-const CARD_ID = /^[A-Z][A-Z0-9]{1,15}$/;
+import { cardSubsegment } from '../booklet/domain/profile.mjs';
+import { CARD_ID } from '../booklet/domain/card-draft.mjs';
 const READER = { franchise_headquarters: '본사 운영팀', franchisee: '가맹점주', independent_business: '사업장 운영자' };
 const fail = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const segmentKeys = ['industry_id', 'subsegment_id', 'entity_role', 'size_band'];
 
 export function approvedSixPageCards({ segment, cards = [], approvedCardIds }) {
   const configured = new Set(approvedCardIds ?? []);
-  return cards.filter(card => card.status === 'approved' && configured.has(card.id) && card.industry_id === segment.industry_id && card.perspective === segment.entity_role && [card.segment_id, ...(card.segment_variants ?? [])].includes(segment.subsegment_id));
+  return cards.filter(card => card.status === 'approved' && configured.has(card.id) && card.industry_id === segment.industry_id && card.perspective === segment.entity_role && [card.segment_id, ...(card.segment_variants ?? [])].map(cardSubsegment).includes(cardSubsegment(segment.subsegment_id)));
 }
 
 export function sixPagePlanJsonSchema({ segment, cards, approvedCardIds }) {
@@ -59,11 +60,12 @@ export function fixtureSixPagePlan({ segment, cards, facts = [], approvedCardIds
   if (!card) fail('NO_ALLOWED_CARDS', 'No approved six-page pack card matches this company');
   const fact = facts[0];
   if (!fact) fail('PLAN_FACTS_REQUIRED', 'A six-page plan needs a customer fact');
+  const observed = card.slots?.observed_note ? facts.filter(item => item.kind === 'observation').at(-1) : null;
   return {
     segment: Object.fromEntries(segmentKeys.map(key => [key, segment[key]])),
     reader: READER[segment.entity_role] ?? '사업장 담당자',
     hero_card_id: card.id,
-    slots: [],
+    slots: observed ? [{ slot: 'observed_note', value: observed.text.slice(0, 60), evidence_ids: [observed.id] }] : [],
     email_hook: { text: `${String(fact.text).slice(0, 130)} 소식을 보고 연락드립니다.`.slice(0, 160), evidence_ids: [fact.id] },
     open_questions: [],
   };

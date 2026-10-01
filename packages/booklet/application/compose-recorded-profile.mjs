@@ -31,6 +31,8 @@ export async function composeRecordedProfile({ account, segment, facts = [], pla
   if (publicUrl) {
     const url = new URL(publicUrl);
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1')) throw new BookletError('PUBLIC_URL_INVALID', 'The material URL must be HTTPS or loopback HTTP');
+    composed.ir.pages[5].qr ??= { label: '자료 열기' };
+    composed.ir.pages[5].link ??= { label: '기능 설명 자료' };
     composed.ir.pages[5].qr.url = url.href;
     composed.ir.pages[5].link.url = url.href;
     composed.ir.pages[5].link.text = '자료 열기';

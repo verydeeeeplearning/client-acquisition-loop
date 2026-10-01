@@ -15,11 +15,25 @@ export async function enqueueMessage(db,{member,pack,config,baseUrl,env={},touch
  const cta=outreach?.call_to_action??'맞춤 요약·기능 카탈로그·데모 보기';
  // Booklet mail (contract 3): summary lines and the pilot line follow the first sentence.
  const lines=touch>1?[]:(outreach?.lines??[]);
+ const sixPage=pack.manifest?.format==='booklet-6p';
+ const files=pack.manifest?.files??[];
+ const brochure=sixPage?files.find(file=>file.kind==='catalogue_pdf'):null;
+ if(sixPage&&config.booklet?.product_brochure_version)requireValue(brochure&&pack.manifest.catalogue?.format==='product-brochure-10p'&&pack.manifest.catalogue.version===config.booklet.product_brochure_version,'The mail pack needs its pinned product brochure','PRODUCT_BROCHURE_REQUIRED');
+ if(sixPage&&config.booklet?.product_brochure_version)requireValue(brochure.sha256===config.booklet.product_brochure_sha256,'The mail brochure differs from the frozen campaign digest','PRODUCT_BROCHURE_VERSION_CHANGED');
+ const brochureUrl=brochure?link+'/files/'+encodeURIComponent(brochure.name):null;
+ let images='';
+ if(sixPage&&touch===1){
+  const pages=files.filter(file=>file.kind==='booklet_page').map(file=>({...file,page:Number(file.name.match(/(?:^|-)page-(\d{2})\.png$/)?.[1])})).sort((a,b)=>a.page-b.page);
+  requireValue(pages.length===6&&pages.every((file,index)=>file.page===index+1),'Expected six ordered catalogue images','BOOKLET_IMAGES_INVALID');
+  images='<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:620px;border-collapse:collapse">'+pages.map(file=>'<tr><td style="padding:0 0 16px"><a href="'+escaped(link)+'"><img src="'+escaped(link+'/files/'+encodeURIComponent(file.name))+'" alt="'+escaped(account.name)+' 업종별 맞춤 카탈로그 '+file.page+'쪽" width="620" style="display:block;width:100%;max-width:620px;height:auto;border:0"></a></td></tr>').join('')+'</table>';
+ }
+ const brochureText=brochureUrl?'\n제품 기능 설명 브로슈어 (10쪽): '+brochureUrl:'';
+ const brochureHtml=brochureUrl?'<p><a href="'+escaped(brochureUrl)+'">제품 기능 설명 브로슈어 (10쪽) 열기</a></p>':'';
  const payload={
   to:account.email,from:env.CAL_FROM_EMAIL??'Fixture <fixture@example.invalid>',
   subject:outreach?(touch>1?outreach.followup_subject:outreach.subject):(touch>1?'자료 확인 안내 · ':'업무 적용 제안 · ')+account.name,
-  text:account.name+' 담당자님,\n'+[opening,...lines].join('\n')+'\n'+cta+'\n'+link+'\n수신거부: '+unsubscribe,
-  html:'<p>'+escaped(account.name)+' 담당자님,</p>'+[opening,...lines].map(line=>'<p>'+escaped(line)+'</p>').join('')+'<p><a href="'+escaped(link)+'">'+escaped(cta)+'</a></p><p><a href="'+escaped(unsubscribe)+'">수신거부</a></p>',
+  text:account.name+' 담당자님,\n'+[opening,...lines].join('\n')+'\n'+cta+'\n'+link+brochureText+'\n수신거부: '+unsubscribe,
+  html:'<p>'+escaped(account.name)+' 담당자님,</p>'+[opening,...lines].map(line=>'<p>'+escaped(line)+'</p>').join('')+'<p><a href="'+escaped(link)+'">'+escaped(cta)+'</a></p>'+brochureHtml+images+'<p><a href="'+escaped(unsubscribe)+'">수신거부</a></p>',
   headers:{'List-Unsubscribe':'<'+unsubscribe+'>','List-Unsubscribe-Post':'List-Unsubscribe=One-Click'},
   ...(env.CAL_REPLY_DOMAIN?{replyTo:'reply+'+reply+'@'+env.CAL_REPLY_DOMAIN}:{})
  };

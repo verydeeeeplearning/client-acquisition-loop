@@ -63,7 +63,11 @@ export async function prepareRelease({ checkout, root, id, runner = run, platfor
   const sha = await runner('git', ['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: checkout });
   if (!/^[a-f0-9]{40,64}$/.test(sha)) throw new Error('Invalid Git SHA');
   const release = path.join(root, 'releases', sha), expected = { git_sha: sha, platform, arch, node_version: nodeVersion, npm_version: npmVersion, hermes_version: hermesVersion };
-  if (await exists(release)) return { release, manifest: await verifyRelease(release, expected), reused: true };
+  if (await exists(release)) {
+    const manifest = await verifyRelease(release, expected);
+    if (validateTarget) await validateTarget(release);
+    return { release, manifest, reused: true };
+  }
   const staging = path.join(root, 'staging', `${sha}-${id}`);
   await fs.mkdir(staging, { recursive: true });
   const archive = path.join(root, 'staging', `${id}.tar`);
@@ -86,7 +90,11 @@ export async function prepareRelease({ checkout, root, id, runner = run, platfor
   await atomicJson(path.join(staging, 'release-manifest.json'), manifest);
   await fs.mkdir(path.dirname(release), { recursive: true });
   // Caller owns host lock. rename never mutates an existing finalized release.
-  if (await exists(release)) return { release, manifest: await verifyRelease(release, expected), reused: true };
+  if (await exists(release)) {
+    const manifest = await verifyRelease(release, expected);
+    if (validateTarget) await validateTarget(release);
+    return { release, manifest, reused: true };
+  }
   await fs.rename(staging, release);
   return { release, manifest, reused: false };
 }
@@ -112,16 +120,19 @@ export class DeploymentManager {
     requireMac(this.platform, this.arch);
     return withLock(this.root, async owner => {
       if ((await this.db.unfinished()).length) throw new Error('Incomplete authoritative deployment: run recover first');
-      const id = randomUUID(), generation = await this.db.acquire(id, owner);
+      const id = randomUUID();
+      let candidate;
+      if (rollbackSha) {
+        if (!/^[a-f0-9]{40,64}$/.test(rollbackSha)) throw new Error('Rollback requires a full recorded SHA');
+        const release = path.join(this.root, 'releases', rollbackSha);
+        candidate = { release, manifest: await verifyRelease(release, { platform: this.platform, arch: this.arch }) };
+        if (this.options.validateTarget) await this.options.validateTarget(release);
+      } else candidate = await this.prepare({ ...this.options, checkout: this.checkout, root: this.root, id, platform: this.platform, arch: this.arch });
+      // Candidate preparation has no authoritative DB or service effects.
+      const generation = await this.db.acquire(id, owner);
       const record = { id, generation, owner, previous: await currentRelease(this.root), pause_token: `deployment:${id}`, rollback: Boolean(rollbackSha) };
       await this.save(record, 'preparing');
       try {
-        let candidate;
-        if (rollbackSha) {
-          if (!/^[a-f0-9]{40,64}$/.test(rollbackSha)) throw new Error('Rollback requires a full recorded SHA');
-          const release = path.join(this.root, 'releases', rollbackSha);
-          candidate = { release, manifest: await verifyRelease(release, { platform: this.platform, arch: this.arch }) };
-        } else candidate = await this.prepare({ ...this.options, checkout: this.checkout, root: this.root, id, platform: this.platform, arch: this.arch });
         record.candidate = candidate.release; record.manifest = candidate.manifest;
         await this.save(record, 'prepared');
         await this.save(record, 'quiescing');
@@ -163,6 +174,10 @@ export class DeploymentManager {
     return withLock(this.root, async owner => {
       const results = [];
       for (const record of await this.db.unfinished()) {
+        if (['switching_worker', 'verified'].includes(record.phase)) {
+          await verifyRelease(record.candidate, { git_sha: record.manifest.git_sha });
+          if (this.options.validateTarget) await this.options.validateTarget(record.candidate);
+        }
         record.generation = await this.db.acquire(record.id, owner); record.owner = owner;
         await this.save(record, record.phase);
         // DB mirror is never trusted over authoritative state. Recovery does not rerun migrations.
@@ -186,7 +201,6 @@ export class DeploymentManager {
           await this.save(record, 'aborted'); results.push(record); continue;
         }
         if (!['switching_worker', 'verified'].includes(record.phase)) throw new Error(`Unknown deployment phase ${record.phase}`);
-        await verifyRelease(record.candidate, { git_sha: record.manifest.git_sha });
         await this.db.preflight(record.manifest);
         await this.web.verify(record.web, record.manifest);
         await this.effect(record, () => this.db.pause(record.pause_token));

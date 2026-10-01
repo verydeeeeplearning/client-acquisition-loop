@@ -43,6 +43,8 @@
     "booklet:product-marketing": "node scripts/booklet-product-marketing.mjs",
     "booklet:product-marketing-variants": "node scripts/booklet-product-marketing-variants.mjs",
     "booklet:product-marketing-perspectives": "node scripts/booklet-product-marketing-perspectives.mjs",
+    "booklet:product-brochure": "node scripts/booklet-product-brochure.mjs",
+    "coldcall:preview": "node scripts/coldcall-preview.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
     "setup:browser": "node scripts/setup-browser.mjs",
@@ -63,6 +65,10 @@
     "rollback:mac": "node scripts/mac/cli.mjs rollback",
     "recover:mac": "node scripts/mac/cli.mjs recover",
     "hermes:sync": "node integrations/hermes/sync.mjs",
+    "mcp:setup": "node scripts/mcp-local.mjs setup",
+    "mcp:doctor": "node scripts/mcp-local.mjs doctor",
+    "mcp": "node scripts/mcp-local.mjs serve",
+    "mcp:pack": "node scripts/package-mcp.mjs",
     "build": "node scripts/build.mjs"
   },
   "dependencies": {

@@ -69,7 +69,7 @@ export class PlaywrightRenderer {
     return sha256(JSON.stringify(files));
   }
 
-  async render(ir, outDir) {
+  async render(ir, outDir, { sceneBytes } = {}) {
     const out = path.resolve(outDir);
     const theme = brandTheme(ir.company?.brand_design);
     const sources = this.sources(ir);
@@ -81,7 +81,7 @@ export class PlaywrightRenderer {
     const browser = await chromium.launch({ headless: true, ...(this.executablePath ? { executablePath: this.executablePath } : {}) });
     try {
       const images = {};
-      for (const [key, [file, size]] of Object.entries(sources)) images[key] = await this.resample(browser, file, key, size);
+      for (const [key, [file, size]] of Object.entries(sources)) images[key] = await this.resample(browser, file, key, size, sceneBytes?.get(key));
       if (ir.pages?.[5]?.qr?.url) images.qr = await QRCode.toDataURL(ir.pages[5].qr.url, { errorCorrectionLevel: 'M', margin: 1, width: 196 });
       const { html, title } = buildBookletHtml(ir, { font: font.toString('base64'), images, theme });
       const files = {
@@ -125,8 +125,8 @@ export class PlaywrightRenderer {
 
   // The cache name includes a digest of the image content and the output size, so a replaced image is resampled again
   // whatever its modification time, and images with the same content share one cache file.
-  async resample(browser, src, key, { width, type, quality }) {
-    const bytes = await readImage(src, key);
+  async resample(browser, src, key, { width, type, quality }, capturedBytes) {
+    const bytes = capturedBytes ?? await readImage(src, key);
     const digest = crypto.createHash('sha256').update(bytes).update(`|${width}|${type}|${quality ?? ''}`).digest('hex').slice(0, 12);
     const dst = path.join(this.cacheDir, `${key.replace(/[^A-Za-z0-9]+/g, '-')}-${width}-${digest}.${type === 'image/png' ? 'png' : 'jpg'}`);
     const cached = await fs.readFile(dst).catch(() => null);

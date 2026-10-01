@@ -24,6 +24,7 @@ import { classifySegment } from './classify.mjs';
 import { createBookletService } from '../booklet/infrastructure/booklet-service.mjs';
 import { profileDifference } from '../booklet/domain/review-criteria.mjs';
 import { createBookletFormatHandlers } from './booklet-formats.mjs';
+import { loadFixedProductBrochure } from '../booklet/product-brochure/render.mjs';
 
 const { string, text, integer, number, boolean, array, object, optional, anyOf, oneOf } = types;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -71,11 +72,26 @@ function factValueIssues(fact, kinds, at, now) {
 }
 
 // campaignId and mode limit nextWork to one campaign, like the worker's claimJob.
-export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, productDetailRenderer = null, sixPage = createBookletService({ dataDir, env, clock }), orchard = {}, limit = action => action(), campaignId = null, mode = null }) {
+export function createPrepService({ db, dataDir, env = {}, clock = () => new Date(), executor = 'hermes', master = null, masterDirectory, renderer = renderBooklet, catalogueRenderer = renderCatalogue, productDetailRenderer = null, sixPage = createBookletService({ dataDir, env, clock }), orchard = {}, limit = action => action(), campaignId = null, mode = null, proposalFormat = null }) {
   requireValue(['hermes', 'worker'].includes(executor), 'Unknown preparation executor', 'INVALID_INPUT');
   const now = () => new Date(clock());
-  let masterLoad = null;
-  const loadedMaster = () => (masterLoad ??= master ? Promise.resolve(master) : loadMaster(masterDirectory ? { directory: masterDirectory } : {}));
+  const loadedMaster = () => master ? Promise.resolve(master) : loadMaster(masterDirectory ? { directory: masterDirectory } : {});
+  async function campaignCards(config, { historical = false } = {}) {
+    const product = (await db.query("SELECT data FROM releases WHERE id=$1 AND kind='product'", [config.releases.product_release_id])).rows[0]?.data;
+    requireValue(product, 'The campaign product release is unavailable', 'RELEASE_MISSING');
+    if (historical && !product.master?.pack_inputs?.length) return [];
+    if (!historical) await sixPage.verifyFrozen(product);
+    const configured = config.booklet?.approved_cards;
+    const cards = await sixPage.approvedCards({ product, industryIds: config.audience.industry_ids, ...(configured ? { approvedCardIds: config.audience.industry_ids.flatMap(industry => configured[industry] ?? []) } : {}) });
+    return cards.map(card => ({ ...card, card_ref: { release_id: product.id, card_version: card.version, pack_content_hash: product.master?.pack_content_hash ?? null } }));
+  }
+  async function proposalCards(config) {
+    const batches = (await db.query("SELECT DISTINCT b.config FROM batches b WHERE b.campaign_id=$1 AND b.config->>'mode'=$2 AND b.config->'releases'->>'proposal_format'='booklet-6p'", [config.campaign_id, config.mode])).rows;
+    const contexts = [...batches.map(row => row.config), config];
+    const cards = new Map();
+    for (const context of contexts) for (const card of await campaignCards(context, { historical: true })) cards.set(hash([card.id, card.card_ref]), card);
+    return [...cards.values()];
+  }
   const lostCode = executor === 'worker' ? 'FENCE_LOST' : 'CLAIM_INVALID';
   const leaseSeconds = config => config.runtime?.hermes_claim_lease_seconds ?? DEFAULT_LEASE_SECONDS;
   const budgetScopes = job => [
@@ -104,22 +120,46 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(executor === 'hermes', 'Only Hermes claims work through nextWork', 'INVALID_INPUT');
     requireValue(stage === null || HERMES_STAGES.includes(stage), `Unknown preparation stage ${stage}`, 'INVALID_INPUT');
     requireValue(Number.isInteger(count) && count >= 1 && count <= 10, 'limit must be between 1 and 10', 'INVALID_INPUT');
+    // File/asset checks stay outside the global claim lock. Only verified job identities enter the transaction.
+    const candidates = (await db.query(`SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id
+      WHERE j.executor='hermes' AND j.contract_version='3' AND j.status IN ('queued','retry_wait') AND j.run_after<=$1 AND j.expires_at>$1
+      AND ($2::text IS NULL OR j.stage=$2) AND ($4::text IS NULL OR b.campaign_id=$4) AND ($5::text IS NULL OR b.config->>'mode'=$5)
+      AND ($6::text IS NULL OR b.config->'releases'->>'proposal_format'=$6)
+      ORDER BY j.run_after,j.id LIMIT $3`, [iso(now()), stage, count * 5, campaignId, mode, proposalFormat])).rows;
+    const eligible = new Map(), notReady = new Set(), observations = new Map();
+    for (const job of candidates) {
+      if (await paused(db, job.config.campaign_id)) continue;
+      const observation = observations.get(job.batch_id) ?? { batch_id: job.batch_id, campaign_id: job.config.campaign_id, mode: job.config.mode, config_hash: hash(job.config), release_id: job.config.releases.product_release_id, checked_at: iso(now()), not_ready: [] };
+      observations.set(job.batch_id, observation);
+      try {
+        const ctx = await context(job);
+        const ready = readiness(job.config, env, { release: ctx.product, now: now() });
+        if (!ready.ready) { ready.issues.forEach(issue => { notReady.add(issue); if (!observation.not_ready.includes(issue)) observation.not_ready.push(issue); }); continue; }
+        eligible.set(job.id, hash([job.config, job.stage, job.member_id, job.fence]));
+      } catch (error) {
+        if (!['MASTER_CHANGED', 'RELEASE_MISSING', 'PACK_RELEASE_INVALID', 'PACK_RELEASE_CHANGED', 'MATERIAL_RELEASE_MISMATCH', 'SCHEMA_UPGRADE_REQUIRED', 'PRODUCT_BROCHURE_REQUIRED', 'PRODUCT_BROCHURE_INVALID', 'PRODUCT_BROCHURE_STALE', 'PRODUCT_BROCHURE_VERSION_CHANGED', 'PRODUCT_BROCHURE_MISSING', 'ARTIFACT_CHANGED'].includes(error.code)) throw error;
+        const issue = `${error.code}: ${error.message}`;
+        notReady.add(issue);
+        if (!observation.not_ready.includes(issue)) observation.not_ready.push(issue);
+      }
+    }
+    for (const observation of observations.values()) await db.query(`INSERT INTO controls(key,value,updated_at) VALUES($1,$2,$3)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,generation=controls.generation+1
+      WHERE controls.value IS DISTINCT FROM excluded.value`, ['prep-readiness:' + observation.batch_id, observation, observation.checked_at]);
     return db.transaction(async tx => {
       await lockWorkClaim(tx);
       const due = (await tx.query(`SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id
         WHERE j.executor='hermes' AND j.contract_version='3' AND j.status IN ('queued','retry_wait') AND j.run_after<=$1 AND j.expires_at>$1
         AND ($2::text IS NULL OR j.stage=$2) AND ($4::text IS NULL OR b.campaign_id=$4) AND ($5::text IS NULL OR b.config->>'mode'=$5)
-        ORDER BY j.run_after,j.id FOR UPDATE OF j SKIP LOCKED LIMIT $3`, [iso(now()), stage, count * 5, campaignId, mode])).rows;
+        AND ($6::text IS NULL OR b.config->'releases'->>'proposal_format'=$6)
+        ORDER BY j.run_after,j.id FOR UPDATE OF j SKIP LOCKED LIMIT $3`, [iso(now()), stage, count * 5, campaignId, mode, proposalFormat])).rows;
       const claims = [];
-      const notReady = new Set();
       let exhausted = false;
       for (const job of due) {
         if (claims.length >= count) break;
+        if (eligible.get(job.id) !== hash([job.config, job.stage, job.member_id, job.fence])) continue;
         if (await paused(tx, job.config.campaign_id)) continue;
         // The frozen batch configuration must still be ready, as the worker checks per job.
-        const product = (await tx.query("SELECT r.data FROM members m JOIN releases r ON r.id=m.snapshot->>'product_id' WHERE m.id=$1", [job.member_id])).rows[0]?.data;
-        const ready = readiness(job.config, env, { release: product, now: now() });
-        if (!ready.ready) { ready.issues.forEach(issue => notReady.add(issue)); continue; }
         const result = await claimIn(tx, job);
         if (result.exhausted) { exhausted = true; continue; }
         claims.push(result.claim);
@@ -142,6 +182,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
         job = (await tx.query('SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id WHERE j.owner=$1 FOR UPDATE OF j', [input.claim_id])).rows[0];
       }
       requireValue(job && job.status === 'running' && new Date(job.lease_until) > now() && job.executor === executor && job.contract_version === '3', 'The claim is unknown, finished or expired', lostCode);
+      requireValue((!campaignId || job.config.campaign_id === campaignId) && (!mode || job.config.mode === mode) && (!proposalFormat || job.config.releases.proposal_format === proposalFormat), 'The claim belongs to another campaign, mode or format', 'CLAIM_SCOPE_MISMATCH');
       if (stage) requireValue(job.stage === stage, `The claim is for ${job.stage}, not ${stage}`, 'CLAIM_STAGE_MISMATCH');
       requireValue(!await paused(tx, job.config.campaign_id), 'The campaign is paused', 'PAUSED');
       if (executor === 'hermes') {
@@ -159,17 +200,54 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(product, 'The frozen product release is unavailable', 'RELEASE_MISSING');
     const content = await loadedMaster();
     requireValue(product.master?.content_hash === content.content_hash, 'Master content changed after the batch froze its release', 'MASTER_CHANGED');
-    return { job, config: job.config, member, product, master: content, account: member.snapshot.account };
+    let packSnapshot;
+    if (job.config.releases.proposal_format === 'booklet-6p') {
+      requireValue(product.id === job.config.releases.product_release_id && member.snapshot.material_id === product.material.id, 'Six-page product and material must belong to the same frozen release', 'MATERIAL_RELEASE_MISMATCH');
+      const schema = (await db.query('SELECT max(version)::integer version FROM schema_migrations')).rows[0]?.version;
+      requireValue(schema >= 6, 'Six-page preparation requires database migration 006', 'SCHEMA_UPGRADE_REQUIRED');
+      packSnapshot = await sixPage.verifyFrozen(product);
+      if (product.master.pack_inputs?.length) requireValue(job.config.booklet?.product_brochure_version && /^[a-f0-9]{64}$/.test(job.config.booklet.product_brochure_sha256 ?? ''), 'New six-page preparation requires the pinned ten-page product brochure', 'PRODUCT_BROCHURE_REQUIRED');
+      if (job.config.booklet?.product_brochure_version) await (productDetailRenderer ?? loadFixedProductBrochure)({ version: job.config.booklet.product_brochure_version, pdfSha256: job.config.booklet.product_brochure_sha256, mode: job.config.mode, cacheDir: path.join(dataDir, 'product-guides') });
+    }
+    return { job, config: job.config, member, product, packSnapshot, master: content, account: member.snapshot.account };
   }
 
   async function checkpoint(job, write, { keep = true } = {}) {
+    await context(job);
     return db.transaction(async tx => {
+      await lockWorkClaim(tx);
+      requireValue(!await paused(tx, job.config.campaign_id), 'The campaign is paused', 'PAUSED');
       const locked = (await tx.query("SELECT id FROM jobs WHERE id=$1 AND owner=$2 AND fence=$3 AND status='running' AND lease_until>$4 FOR UPDATE", [job.id, job.owner, job.fence, iso(now())])).rows[0];
       requireValue(locked, 'The stage checkpoint lost its claim', lostCode);
       const output = await write(tx);
       if (keep) await tx.query('UPDATE jobs SET output=$2 WHERE id=$1', [job.id, output]);
       return output;
     });
+  }
+
+  async function withLease(job, action) {
+    if (executor !== 'hermes') return action();
+    const active = await db.query("UPDATE jobs SET lease_until=$4 WHERE id=$1 AND owner=$2 AND fence=$3 AND status='running' AND lease_until>$5 RETURNING id", [job.id, job.owner, job.fence, hours(now(), leaseSeconds(job.config) / 3600), iso(now())]);
+    requireValue(active.rows.length === 1, 'The tool lost its claim before the external operation', lostCode);
+    requireValue(!await paused(db, job.config.campaign_id), 'The campaign is paused', 'PAUSED');
+    const interval = Math.max(20, Math.min(job.config.runtime.heartbeat_seconds, leaseSeconds(job.config) / 3) * 1000);
+    let stopped = false, failure, pending = Promise.resolve();
+    const timer = setInterval(() => {
+      if (stopped || failure) return;
+      pending = pending.then(async () => {
+        if (stopped || failure) return;
+        requireValue(!await paused(db, job.config.campaign_id), 'The campaign paused during the tool call', 'PAUSED');
+        const result = await db.query("UPDATE jobs SET lease_until=$4 WHERE id=$1 AND owner=$2 AND fence=$3 AND status='running' AND lease_until>$5 RETURNING id", [job.id, job.owner, job.fence, hours(now(), leaseSeconds(job.config) / 3600), iso(now())]);
+        requireValue(result.rows.length === 1, 'The long-running tool lost its claim', lostCode);
+      }).catch(error => { failure = error; });
+    }, interval);
+    timer.unref();
+    try {
+      const result = await action();
+      await pending;
+      if (failure) throw failure;
+      return result;
+    } finally { stopped = true; clearInterval(timer); await pending; }
   }
 
   // Completes the stage. Hermes gets a claim for the next stage when that stage is also
@@ -180,6 +258,8 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const { next, job_id: nextJobId } = await completeJob(db, job, output, now());
     let nextClaim = null, exhausted = false;
     if (input.claim_next !== false && nextJobId && HERMES_STAGES.includes(next) && job.config.agents?.executor === 'hermes_mcp') {
+      try { await context(job); }
+      catch (error) { return { output, completed: true, next_stage: next, next_claim: null, not_ready: [`${error.code ?? 'READINESS_FAILED'}: ${error.message}`] }; }
       const result = await db.transaction(async tx => {
         await lockWorkClaim(tx);
         const row = (await tx.query("SELECT j.*,b.config FROM jobs j JOIN batches b ON b.id=j.batch_id WHERE j.id=$1 AND j.executor='hermes' FOR UPDATE OF j", [nextJobId])).rows[0];
@@ -304,13 +384,13 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
 
   async function classify(input = {}) {
     const job = await resolveJob(input, 'classify');
-    const { member, master: content, config, account } = await context(job);
+    const { member, master: content, config, account, product } = await context(job);
     requireValue(member.research?.final, 'Research must finish before classification', 'STAGE_ORDER');
     const result = classifySegment({ master: content, industryId: account.industry_id, facts: member.research.facts, subsegmentId: input.subsegment_id ?? null });
     const stored = { ...result.segment, evidence_ids: result.evidence_ids };
     const write = async tx => { await tx.query('UPDATE members SET segment=$2 WHERE id=$1', [member.id, stored]); return { segment: result.segment, evidence_ids: result.evidence_ids }; };
     let reason = result.hold;
-    const candidates = await formatOf(config).cards({ content, segment: result.segment, config, account });
+    const candidates = await formatOf(config).cards({ content, segment: result.segment, config, account, product });
     if (!reason && !candidates.length) reason = { code: 'NO_ALLOWED_CARDS', message: `No usable cards for ${result.segment.entity_role} ${result.segment.size_band}` };
     if (reason) {
       await checkpoint(job, write, { keep: false });
@@ -326,17 +406,17 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     requireValue(member.research?.final && member.segment?.entity_role, 'Research and classification must finish first', 'STAGE_ORDER');
     const { analyze = analyzeCustomer, ...options } = orchard;
     const format = config.releases.proposal_format;
-    const packCards = format === 'booklet-6p' ? await formatOf(config).cards({ content, segment: member.segment, config, account }) : [];
+    const packCards = format === 'booklet-6p' ? await formatOf(config).cards({ content, segment: member.segment, config, account, product }) : [];
     const approvedCardIds = config.booklet?.approved_cards?.[account.industry_id] ?? packCards.map(card => card.id);
     let analysis;
     try {
-      analysis = await analyze({
+      analysis = await withLease(job, () => analyze({
         master: content, mode: config.mode, format, release: product, account, facts: member.research.facts, segment: member.segment, cards: packCards, approvedCardIds,
         outputDir: path.join(dataDir, 'orchard-private', member.id), cacheDir: path.join(dataDir, 'orchard-cache'),
         repositoryAnalysis: config.orchard?.repository_analysis ?? 'per_commit', maxAiCalls: config.budgets?.max_harness_ai_calls ?? 180, env, clock: now,
         reserve: async () => { await reserveBudget(db, 'orchard:' + member.id, budgetScopes(job), config.budgets.max_harness_customer_reservation); },
         ...options,
-      });
+      }));
     } catch (error) {
       if (ORCHARD_HOLDS.includes(error.code)) return hold(job, error.code, error.message);
       throw error;
@@ -400,10 +480,10 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
 
   async function draftCustomerProfile(input = {}) {
     const job = await resolveJob(input, 'booklet_write');
-    const { member, account, config } = await context(job);
+    const { member, account, config, packSnapshot } = await context(job);
     requireValue(config.releases.proposal_format === 'booklet-6p', 'This campaign saves booklet IR', 'FORMAT_MISMATCH');
     requireValue(member.booklet_plan && member.segment, 'The Orchard plan and segment must exist before writing', 'STAGE_ORDER');
-    const draft = await sixPage.draftProfile({ account: { ...account, is_fictional: config.mode === 'fixture' }, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan, approved_card_ids: config.booklet?.approved_cards?.[account.industry_id] });
+    const draft = await sixPage.draftProfile({ account: { ...account, is_fictional: config.mode === 'fixture' }, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan, approved_card_ids: config.booklet?.approved_cards?.[account.industry_id] }, packSnapshot);
     const latest = await latestVersion(member.id);
     const lastReview = (await reviewsOf(member.id)).at(-1);
     return { ...draft, previous_version: latest?.version ?? null, previous_profile: latest?.profile ?? null, repair: { layout_instructions: latest?.render && !latest.render.passed ? latest.render.instructions : [], review_instructions: lastReview?.verdict === 'repair' ? lastReview.instructions : [] } };
@@ -411,7 +491,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
 
   async function saveBookletProfile(input = {}) {
     const job = await resolveJob(input, 'booklet_write');
-    const { member, account, config } = await context(job);
+    const { member, account, config, packSnapshot } = await context(job);
     requireValue(config.releases.proposal_format === 'booklet-6p', 'This campaign saves booklet IR', 'FORMAT_MISMATCH');
     requireValue(member.booklet_plan && member.segment, 'The Orchard plan and segment must exist before writing', 'STAGE_ORDER');
     requireValue(input.profile && typeof input.profile === 'object' && !Array.isArray(input.profile), 'Send a customer profile', 'INVALID_INPUT');
@@ -422,7 +502,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     const { ir, profile, card } = await sixPage.composeRecordedProfile({
       account, segment: member.segment, facts: member.research?.facts ?? [], plan: member.booklet_plan,
       profile: input.profile, sender, publicUrl, is_fictional: config.mode === 'fixture', approved_card_ids: config.booklet?.approved_cards?.[account.industry_id],
-    });
+    }, packSnapshot);
     return storeVersion(job, member, { ir, checks: { pending: true, errors: [] }, profile, cardId: card.id }, input);
   }
 
@@ -453,8 +533,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       const outputDir = path.join(dataDir, 'booklets', member.id, `v${latest.version}`);
       await fs.rm(outputDir, { recursive: true, force: true });
       await fs.mkdir(outputDir, { recursive: true, mode: 0o700 });
-      const result = await limit(() => renderer({ ir: latest.ir, outputDir, tokens: content.template.design_tokens, browserExecutable: env.CAL_BROWSER_EXECUTABLE, name: 'booklet', overview: false }));
-      const extra = await companions(ctx, latest.ir, outputDir);
+      const { result, extra } = await withLease(job, async () => ({ result: await limit(() => renderer({ ir: latest.ir, outputDir, tokens: content.template.design_tokens, browserExecutable: env.CAL_BROWSER_EXECUTABLE, name: 'booklet', overview: false })), extra: await companions(ctx, latest.ir, outputDir) }));
       if (extra.hold) return { booklet_version: latest.version, ...(await hold(job, extra.hold.code, extra.hold.message)) };
       render = { passed: result.layout.passed, problems: result.layout.problems, instructions: result.layout.instructions, pdf_pages: result.layout.pdf_pages, font: result.layout.font, files: [...result.files.map(({ name, kind, mime, path: file, sha256 }) => ({ name, kind, mime, path: file, sha256 })), ...extra.files], demo: extra.demo, catalogue: extra.catalogue, rendered_at: iso(now()) };
     }
@@ -481,7 +560,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       await fs.mkdir(outputDir, { recursive: true, mode: 0o700 });
       let rendered;
       try {
-        ({ rendered, check } = await limit(() => sixPage.renderAndCheck({ ir: latest.ir, outDir: outputDir })));
+        ({ rendered, check } = await withLease(job, () => limit(() => sixPage.renderAndCheck({ ir: latest.ir, outDir: outputDir, snapshot: ctx.packSnapshot }))));
       } catch (error) {
         if (!String(error.code ?? '').startsWith('RENDER_')) throw error;
         check = { ok: false, errors: [{ rule: error.code, where: 'render', msg: error.message }], warnings: [], notes: [] };
@@ -494,15 +573,21 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
       const errors = [...(check?.errors ?? [])];
       if ((rendered?.files?.pages?.length ?? 0) !== 6 || !rendered?.files?.pdf) errors.push({ rule: 'RENDER_FILES', where: 'render', msg: 'Expected six page images and one PDF' });
       let catalogue = null;
-      if (productDetailRenderer && errors.length === 0) {
+      const brochureVersion = config.booklet?.product_brochure_version;
+      const guideRenderer = productDetailRenderer ?? (brochureVersion ? loadFixedProductBrochure : null);
+      if (guideRenderer && errors.length === 0) {
         try {
-          const guide = await limit(() => productDetailRenderer({ mode: config.mode, cacheDir: path.join(dataDir, 'product-guides'), browserExecutable: env.CAL_BROWSER_EXECUTABLE }));
+          const guide = await limit(() => guideRenderer({ mode: config.mode, cacheDir: path.join(dataDir, 'product-guides'), browserExecutable: env.CAL_BROWSER_EXECUTABLE, ...(brochureVersion ? { version: brochureVersion, pdfSha256: config.booklet.product_brochure_sha256 } : {}) }));
           const companionFiles = guide.files?.filter(file => ['catalogue_pdf', 'catalogue_html'].includes(file.kind)) ?? [];
           requireValue(guide.role === 'common' && guide.layout?.passed === true && guide.layout.pdf_pages === 10 && companionFiles.length === 2 && new Set(companionFiles.map(file => file.kind)).size === 2, 'Expected a verified ten-page common product guide', 'PRODUCT_DETAIL_INVALID');
+          if (brochureVersion) requireValue(guide.format === 'product-brochure-10p' && guide.version === brochureVersion, 'The product brochure must match the campaign version', 'PRODUCT_BROCHURE_INVALID');
+          if (brochureVersion) requireValue(companionFiles.find(file => file.kind === 'catalogue_pdf').sha256 === config.booklet.product_brochure_sha256, 'The product brochure must match the campaign digest', 'PRODUCT_BROCHURE_VERSION_CHANGED');
           files.push(...companionFiles.map(({name,kind,mime,path:file,sha256}) => ({name,kind,mime,path:file,sha256})));
-          catalogue = { role: 'common', format: 'product-detail-10p', version: guide.version, fingerprint: guide.fingerprint, reused: Boolean(guide.reused) };
+          catalogue = { role: 'common', format: guide.format ?? 'product-detail-10p', version: guide.version, fingerprint: guide.fingerprint, reused: Boolean(guide.reused) };
         } catch (error) {
-          errors.push({ rule: 'PRODUCT_DETAIL_INVALID', where: 'product-detail', msg: error.message });
+          const code = error.code ?? 'PRODUCT_DETAIL_INVALID';
+          await checkpoint(job, async tx => { await tx.query('UPDATE booklet_versions SET checks=$3 WHERE member_id=$1 AND version=$2', [member.id, latest.version, { ok: false, errors: [{ rule: code, where: 'product-detail', msg: error.message }] }]); }, { keep: false });
+          return { booklet_version: latest.version, ...(await hold(job, code, error.message)) };
         }
       }
       const passed = check?.ok === true && errors.length === 0;
@@ -582,7 +667,7 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
   // version, then creates the private pack and hands the company to the worker.
   async function markReady(input = {}) {
     const job = await resolveJob(input, 'outreach');
-    const { member, config } = await context(job);
+    const { member, config, product } = await context(job);
     const draft = member.email_draft;
     requireValue(draft, 'Save the email draft before marking the company ready', 'STAGE_ORDER');
     const review = (await reviewsOf(member.id)).at(-1);
@@ -594,7 +679,9 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     for (const file of files) requireValue(hash(await fs.readFile(file.path)) === file.sha256, `Rendered file ${file.name} changed after the review`, 'ARTIFACT_CHANGED');
     const { packId, token } = packIdentity(member, config);
     const plan = member.booklet_plan;
-    const manifest = { format: config.releases.proposal_format, account_id: member.account_id, booklet_version: latest.version, ir_hash: latest.ir_hash, hero_card_id: plan.hero_card_id, ...formatOf(config).manifestFields({ plan, ir: latest.ir }), fictional: latest.ir.company.is_fictional, demo: latest.render.demo ?? null, catalogue: latest.render.catalogue ?? null, files: files.map(({ name, kind, mime, sha256 }) => ({ name, kind, mime, sha256 })), qa: { layout_passed: true, pdf_pages: latest.render.pdf_pages, font: latest.render.font } };
+    const frozenCard = product.master?.pack_inputs?.find(input => input.card_id === plan.hero_card_id);
+    const cardRef = frozenCard ? { release_id: product.id, card_version: frozenCard.card_version, pack_content_hash: product.master.pack_content_hash } : null;
+    const manifest = { format: config.releases.proposal_format, account_id: member.account_id, booklet_version: latest.version, ir_hash: latest.ir_hash, hero_card_id: plan.hero_card_id, ...(cardRef ? { card_ref: cardRef } : {}), ...formatOf(config).manifestFields({ plan, ir: latest.ir, product }), fictional: latest.ir.company.is_fictional, demo: latest.render.demo ?? null, catalogue: latest.render.catalogue ?? null, files: files.map(({ name, kind, mime, sha256 }) => ({ name, kind, mime, sha256 })), qa: { layout_passed: true, pdf_pages: latest.render.pdf_pages, font: latest.render.font } };
     const outreach = { subject: draft.subject, opening: draft.opening, lines: [...draft.summary, draft.pilot_line], call_to_action: draft.call_to_action, followup_subject: draft.followup_subject, followup_opening: draft.followup_opening };
     const output = await checkpoint(job, async tx => {
       await tx.query(`INSERT INTO packs(id,member_id,token,scenario_id,product_release_id,material_id,manifest,status,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,'private',$8)
@@ -607,5 +694,5 @@ export function createPrepService({ db, dataDir, env = {}, clock = () => new Dat
     return { pack_id: packId, booklet_version: latest.version, ...(await finish(job, output, input)) };
   }
 
-  return { executor, master: loadedMaster, nextWork, view, recordFacts, classify, runOrchard, draftIr, draftProfile: draftCustomerProfile, saveBookletIr, saveBookletProfile, renderBooklet: renderStage, recordReview, saveEmailDraft, markReady };
+  return { executor, master: loadedMaster, campaignCards, proposalCards, nextWork, view, recordFacts, classify, runOrchard, draftIr, draftProfile: draftCustomerProfile, saveBookletIr, saveBookletProfile, renderBooklet: renderStage, recordReview, saveEmailDraft, markReady };
 }

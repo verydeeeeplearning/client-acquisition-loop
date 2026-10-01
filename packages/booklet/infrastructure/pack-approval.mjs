@@ -5,6 +5,7 @@ import { parse, stringify } from 'yaml';
 import { BookletError } from '../domain/errors.mjs';
 import { FilePackDraftRepository } from './file-pack-repository.mjs';
 import { SceneImageConverter } from './scene-image.mjs';
+import { CARD_ID } from '../domain/card-draft.mjs';
 
 const RUN_ID = /^run-[0-9a-f]{24}$/;
 const inside = (root, file) => {
@@ -60,10 +61,11 @@ export async function approvePackDraft({ root, dataDir, draftId, expectedVersion
   if (!Array.isArray(previewRunIds) || !previewRunIds.length || !previewRunIds.every(id => RUN_ID.test(id)) || new Set(previewRunIds).size !== previewRunIds.length) fail('PACK_PREVIEW_REQUIRED', 'Distinct passing preview runs are required');
 
   const industry = draft.pack?.industry_id, cardId = draft.card?.id;
-  if (!/^[a-z][a-z0-9_]{1,39}$/.test(industry ?? '') || !/^[A-Z][A-Z0-9]{1,15}$/.test(cardId ?? '') || draft.card.industry_id !== industry) fail('PACK_ID_INVALID', 'Draft pack and card IDs are invalid');
+  if (!/^[a-z][a-z0-9_]{1,39}$/.test(industry ?? '') || !CARD_ID.test(cardId ?? '') || draft.card.industry_id !== industry) fail('PACK_ID_INVALID', 'Draft pack and card IDs are invalid');
   const packDir = path.join(repository, 'master', 'packs', industry);
   const cardFile = path.join(packDir, 'cards', `${cardId}.yaml`);
-  const oldCard = await fs.readFile(cardFile, 'utf8').then(parse, error => { if (error.code === 'ENOENT') return null; throw error; });
+  const oldCardBytes = await fs.readFile(cardFile).catch(error => { if (error.code === 'ENOENT') return null; throw error; });
+  const oldCard = oldCardBytes ? parse(oldCardBytes.toString('utf8')) : null;
   const version = oldCard ? oldCard.version + 1 : 1;
   if (!Number.isInteger(version)) fail('PACK_VERSION_CONFLICT', 'Existing card version is invalid');
   const approvalFile = path.join(packDir, 'approvals', `${cardId}-v${version}.json`);
@@ -84,8 +86,11 @@ export async function approvePackDraft({ root, dataDir, draftId, expectedVersion
   const sceneRecords = [];
   for (const key of sceneKeys) {
     const { file, keep } = await sceneSource({ key, draft, folder: draftFolder, packDir, browserExecutable });
-    if (keep) continue;
     const bytes = await fs.readFile(file);
+    if (keep) {
+      sceneRecords.push({ key, file: card.scenes[key], sha256: sha(bytes) });
+      continue;
+    }
     const relative = path.posix.join('scenes', cardId, `${key}-v${version}-${sha(bytes).slice(0, 12)}.jpg`);
     const target = path.join(packDir, ...relative.split('/'));
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -106,6 +111,15 @@ export async function approvePackDraft({ root, dataDir, draftId, expectedVersion
   const existingPack = await fs.readFile(path.join(packDir, 'pack.yaml'), 'utf8').then(parse, error => { if (error.code === 'ENOENT') return null; throw error; });
   const pack = { ...draft.pack, cards: [...new Set([...(existingPack?.cards ?? []), ...(draft.pack.cards ?? []), cardId])] };
   const cardBody = stringify(card, { lineWidth: 0 });
+  if (oldCard?.status === 'approved') {
+    const history = path.join(packDir, 'history', cardId, `v${oldCard.version}.yaml`);
+    await fs.mkdir(path.dirname(history), { recursive: true });
+    try { await fs.writeFile(history, oldCardBytes, { flag: 'wx' }); }
+    catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (sha(await fs.readFile(history)) !== sha(oldCardBytes)) fail('PACK_VERSION_CONFLICT', 'The historical card bytes differ');
+    }
+  }
   await replaceFile(cardFile, cardBody);
   await replaceFile(path.join(packDir, 'pack.yaml'), stringify(pack, { lineWidth: 0 }));
   const record = { draft_id: draftId, draft_version: expectedVersion, industry_id: industry, card_id: cardId, version, status: 'approved', approval_note: approvalNote, reviewed_warnings: reviewedWarnings, scenes: sceneRecords, preview_run_ids: previewRunIds, card_sha256: sha(cardBody), approved_at: new Date().toISOString() };

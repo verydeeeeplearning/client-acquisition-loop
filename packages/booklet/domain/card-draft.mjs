@@ -2,6 +2,8 @@ import { composeBooklet } from './compose.mjs';
 import { crossIndustryPhrases } from './rules/cross-industry.mjs';
 import { ID_KEYS, walk } from './rules/strings.mjs';
 
+export const CARD_ID = /^[A-Z][A-Z0-9]{1,15}$/;
+
 const PACK_SCHEMA = 'cal-booklet-pack/v0.1';
 const CARD_SCHEMA = 'cal-booklet-card/v0.1';
 const PERSPECTIVES = new Set(['franchise_headquarters', 'franchisee', 'independent_business']);
@@ -15,7 +17,7 @@ export function validateCardDraft({ pack, card }, { profiles = [], assets = {}, 
   if (pack?.schema !== PACK_SCHEMA) fail('PACK_SCHEMA', 'pack.schema', '팩 형식', PACK_SCHEMA, `Pack schema must be ${PACK_SCHEMA}`);
   if (card?.schema !== CARD_SCHEMA) fail('CARD_SCHEMA', 'card.schema', '카드 형식', CARD_SCHEMA, `Card schema must be ${CARD_SCHEMA}`);
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(pack?.industry_id ?? '') || pack?.industry_id !== card?.industry_id) fail('CARD_INDUSTRY', 'card.industry_id', '업종 일치', 'education', 'Card and pack industry IDs must match');
-  if (!/^[A-Z][A-Z0-9]{1,15}$/.test(card?.id ?? '')) fail('CARD_ID', 'card.id', '카드 ID', 'EB1', 'Card ID must start with a capital letter and use letters or digits');
+  if (!CARD_ID.test(card?.id ?? '')) fail('CARD_ID', 'card.id', '카드 ID', 'EB1', 'Card ID must start with a capital letter and use letters or digits');
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(card?.segment_id ?? '')) fail('CARD_SEGMENT', 'card.segment_id', '세부 업종', 'foreign_language_academy', 'Card needs a detailed segment ID');
   if (!PERSPECTIVES.has(card?.perspective) || !pack?.site_nouns?.[card?.perspective]) fail('CARD_PERSPECTIVE', 'card.perspective', '관점과 사업장 낱말', 'franchise_headquarters', 'Card needs a known perspective and a pack site noun');
   if (!['draft', 'approved'].includes(card?.status)) fail('CARD_STATUS', 'card.status', '승인 상태', 'draft', 'Card status must be draft or approved');

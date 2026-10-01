@@ -97,7 +97,7 @@ test('cross-reference errors are reported with specific codes', async () => {
     ['UNKNOWN_EXTENDS', f => { f.ledger.features.find(x => x.id === 'N01').extends.push('Q01'); }],
     ['APPROVAL_INCOMPLETE', f => { f.cards.cafe_restaurant.cards[0].approval = { status: 'approved' }; }],
     ['SOURCE_COMMIT_MISMATCH', f => { f.ledger.source.commit = 'a'.repeat(40); }],
-    ['UNKNOWN_INDUSTRY', f => { f.cards.cafe_restaurant.industry_id = 'fitness'; }],
+    ['UNKNOWN_INDUSTRY', f => { f.cards.cafe_restaurant.industry_id = 'unregistered_industry'; }],
   ];
   for (const [code, mutate] of cases) {
     const input = await files();

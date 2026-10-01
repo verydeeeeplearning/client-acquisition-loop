@@ -138,7 +138,7 @@ export async function createBatch(db,config,{now=new Date(),period=weekStart(now
    const memberSnapshot={account:a,product_id:product.id,material_id:snapshot.industries[a.industry_id].material_id,
     ...(snapshot.monthly_research?{monthly_research:{...snapshot.monthly_research,score:scored.get(a.id).details},category_research:briefs.get(a.industry_id)??null}:{})};
    const exp=(await tx.query("SELECT * FROM experiments WHERE product_id=$1 AND industry_id=$2 AND status='active'",[product.product_id,a.industry_id])).rows[0];
-   if(exp&&new Date(now)<new Date(exp.policy.enrollment_ends_at)){
+   if(config.releases.proposal_format!=='booklet-6p'&&exp&&new Date(now)<new Date(exp.policy.enrollment_ends_at)){
     const variant=parseInt(hash(exp.id+':'+a.id).slice(0,8),16)%2?'candidate':'control';
     await tx.query('INSERT INTO experiment_assignments(experiment_id,account_id,variant,assigned_at) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[exp.id,a.id,variant,iso(now)]);
     const allocation=(await tx.query('SELECT variant FROM experiment_assignments WHERE experiment_id=$1 AND account_id=$2',[exp.id,a.id])).rows[0].variant;

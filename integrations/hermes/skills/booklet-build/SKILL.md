@@ -1,7 +1,7 @@
 ---
 name: booklet-build
 description: Orchard 계획으로 책자 IR 또는 고객 정보를 저장하고 렌더링한다
-version: 0.7.1
+version: 0.7.2
 metadata:
   hermes:
     tags: [client-acquisition, booklet-v1, booklet-6p, booklet]
@@ -21,7 +21,7 @@ metadata:
 
 - orchard_analysis, booklet_write, render 단계의 처리권.
 - `mcp__cal__run_orchard` 결과의 책자 계획과 책자 IR 초안(`draft.ir`) 또는 고객 정보 초안(`draft.profile`).
-- 같은 결과의 `draft.review_criteria`. 초안이 앱 검토 기준(2쪽 고객사 사실, 6쪽 자주 받는 질문 4개 주제)을 이미 맞추는지 알려 준다.
+- 이전 형식의 `draft.review_criteria`, 또는 6쪽 저장·렌더 뒤 `booklet.review_criteria`. 6쪽은 pain 쪽의 고객 근거와 reassure 쪽의 질문·병행 설명을 확인한다.
 - 수정 단계면 `mcp__cal__get_account`의 `draft.repair`(레이아웃 수정 지시, 검토 수정 지시).
 
 ## 사용하는 도구
@@ -40,7 +40,7 @@ metadata:
 ## 순서: booklet-6p
 
 1. `mcp__cal__next_work`에서 `orchard_analysis` 처리권을 받고 `mcp__cal__run_orchard`를 호출한다. 계획의 `hero_card_id`는 승인된 업종 팩 카드 1개이며 보조 카드는 없다.
-2. 반환된 `draft.profile`의 `missing`, `available_fact_ids`, `brand_color` 안내를 확인한다. 각 개인화 값의 `fact_ids`는 `mcp__cal__get_account`에 기록된 사실 ID만 사용한다. 숫자와 업체명은 근거 없이 만들지 않는다.
+2. 반환된 `draft.profile`과 별도 `draft.missing`, `draft.available_evidence`, `draft.brand_color_candidates`, `draft.brand_roles_required`를 확인한다. 각 개인화 값의 `fact_ids`는 기록된 사실 ID만 사용한다. CR1의 opening_hours 값은 business_hours 사실과 그 인용 문장을 사용한다. 숫자와 업체명은 근거 없이 만들지 않는다.
 3. 공식 브랜드 색 사실이 2개 이상이면 `brand_design.colors`에서 주 색과 보조 색의 역할을 명시한다. 각 색의 `fact_ids`는 해당 색 값의 공식 사이트 `brand_color` 사실을 가리켜야 한다. 색을 새로 추정하거나 상태 색을 고객 브랜드 색으로 기록하지 않는다.
 4. `mcp__cal__save_booklet_profile`에 처리권과 완성한 `profile`을 보낸다. 앱은 기록된 사실과 승인된 카드를 다시 조합하므로 완성 IR을 직접 보내지 않는다. 발신 정보와 자료 URL도 앱이 넣는다.
 5. 다음 `render` 처리권으로 `mcp__cal__render_booklet`을 호출하고 PNG 6장, PDF, 결정적 검사 결과를 확인한다. 문제가 있으면 `booklet_write` 처리권으로 돌아가 `mcp__cal__get_account`의 `draft.repair`와 직전 `previous_profile`을 참고해 고객 정보 값만 고친다. 카드 고정 문구나 장면 이미지는 고객별 프로필에서 바꾸지 않는다.
@@ -67,11 +67,13 @@ metadata:
 - `ORCHARD_REPOSITORY_BUSY`: 다른 업체가 저장소 분석을 쓰고 있다. 이번 실행에서는 그 업체를 두고 끝낸다.
 - `LAYOUT_LIMIT`: 수정 한도를 넘어 사용자 검토 대기다.
 - `PROFILE_INVALID`, `PROFILE_VALUE_UNRECORDED`, `PROFILE_COLOR_UNRECORDED`: `booklet-6p` 고객 정보의 필수 값, 숫자 근거 또는 색 근거를 확인한다. 사실을 새로 지어내지 않는다.
+- `READINESS_FAILED`, `PACK_RELEASE_INVALID`, `PACK_RELEASE_CHANGED`, `MASTER_CHANGED`, `PRODUCT_BROCHURE_REQUIRED`, `PRODUCT_BROCHURE_STALE`, `PRODUCT_BROCHURE_VERSION_CHANGED`, `PRODUCT_BROCHURE_MISSING`, `ARTIFACT_CHANGED`: 공통 승인 입력·버전 오류다. profile 재작성이나 자료 재생성으로 해결하지 않는다. status의 preparation_readiness와 원인 코드를 보고하고 운영자 확인을 기다린다.
 
 ## 비용과 작업 한도
 
 - `mcp__cal__run_orchard`는 업체당 한 번만 부른다. 커밋의 첫 업체는 저장소 분석 때문에 수십 분 걸릴 수 있다. 결과가 올 때까지 다른 도구를 부르지 않는다.
 - 렌더링은 업체당 세 번을 넘기지 않는다.
+- 중단 뒤 orchard_analysis, booklet_write, render 큐를 각각 회수한다. 한도는 서로 다른 account.id 수다. 이미 완료한 외부 요청이나 미확인 요청을 새 호출로 반복하지 않는다.
 
 ## 검토 기준
 

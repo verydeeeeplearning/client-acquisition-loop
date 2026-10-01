@@ -4,12 +4,110 @@ import { claimJob, reconcileJobs, setPause } from '../packages/core/store.mjs';
 import { classifySegment } from '../packages/prep/classify.mjs';
 import { createPrepService } from '../packages/prep/service.mjs';
 import { analyzeCustomer } from '../packages/orchard/index.mjs';
-import { now, master, researchFacts, passLenses, emailDraft, seedBooklet } from './helpers/booklet-fixture.mjs';
+import { agentSchedules } from '../integrations/hermes/sync.mjs';
+import { now, master, researchFacts, passLenses, emailDraft, seedBooklet, fakeRenderer } from './helpers/booklet-fixture.mjs';
 
 const rows = async (db, sql, args = []) => (await db.query(sql, args)).rows;
 const row = async (db, sql, args = []) => (await rows(db, sql, args))[0];
 const fact = (id, kind, value, extra = {}) => ({ id, kind, ...(value === undefined ? {} : { value }), text: `${kind} ${value ?? ''}`.trim(), source_url: 'https://sodam.example.com/', quote: String(value ?? kind), collected_at: '2026-09-27T00:00:00Z', ...extra });
 const classify = (facts, subsegmentId = null) => classifySegment({ master, industryId: 'cafe_restaurant', facts, subsegmentId });
+
+test('T35: classify is independently recovered after research relinquishes its next claim', async t => {
+  const ctx = await seedBooklet(t);
+  const schedule = agentSchedules(ctx.config).find(item => item.key === 'booklet-research');
+  assert.match(schedule.prompt, /classify 단계/);
+  assert.match(schedule.prompt, /서로 다른 account\.id/);
+  await ctx.service.drain({ send: false });
+  const { claims: [claim] } = await ctx.prep.nextWork({ stage: 'research' });
+  const finished = await ctx.prep.recordFacts({ claim_id: claim.claim_id, facts: researchFacts, final: true, claim_next: false });
+  assert.equal(finished.next_stage, 'classify'); assert.equal(finished.next_claim, null);
+  const { claims: [resumed] } = await ctx.prep.nextWork({ stage: 'classify' });
+  assert.equal(resumed.member_id, claim.member_id);
+  assert.equal((await ctx.prep.view({ claim_id: resumed.claim_id })).research_final, true);
+  const classified = await ctx.prep.classify({ claim_id: resumed.claim_id, subsegment_id: 'coffee_beverage', claim_next: false });
+  assert.equal(classified.next_stage, 'orchard_analysis'); assert.equal(classified.next_claim, null);
+  assert.equal((await ctx.prep.nextWork({ stage: 'orchard_analysis' })).claims.length, 1);
+});
+
+test('T19/T20: a valid foreign campaign, mode or format claim cannot even renew a lease', async t => {
+  const ctx = await seedBooklet(t);
+  await ctx.service.drain({ send: false });
+  const { claims: [claim] } = await ctx.prep.nextWork({ stage: 'research' });
+  const before = await row(ctx.db, 'SELECT owner,fence,lease_until FROM jobs WHERE owner=$1', [claim.claim_id]);
+  for (const scope of [{ campaignId: 'another-campaign' }, { mode: 'live' }, { proposalFormat: 'booklet-6p' }]) {
+    const server = createPrepService({ db: ctx.db, dataDir: ctx.dataDir, env: ctx.env, clock: () => now, ...scope });
+    await assert.rejects(server.view({ claim_id: claim.claim_id }), { code: 'CLAIM_SCOPE_MISMATCH' });
+    await assert.rejects(server.recordFacts({ claim_id: claim.claim_id, facts: researchFacts, final: true }), { code: 'CLAIM_SCOPE_MISMATCH' });
+    assert.deepEqual(await row(ctx.db, 'SELECT owner,fence,lease_until FROM jobs WHERE owner=$1', [claim.claim_id]), before);
+  }
+  assert.equal((await row(ctx.db, 'SELECT research FROM members')).research, null);
+});
+
+for (const outcome of ['success', 'fence', 'error', 'pause']) {
+  test(`T22/T23: a long renderer keeps and clears its lease timer (${outcome})`, async t => {
+    const ctx = await seedBooklet(t);
+    await ctx.service.drain({ send: false });
+    const { claims: [research] } = await ctx.prep.nextWork({ stage: 'research' });
+    const researched = await ctx.prep.recordFacts({ claim_id: research.claim_id, facts: researchFacts, final: true });
+    const classified = await ctx.prep.classify({ claim_id: researched.next_claim.claim_id, subsegment_id: 'coffee_beverage' });
+    const analyzed = await ctx.prep.runOrchard({ claim_id: classified.next_claim.claim_id });
+    const draft = await ctx.prep.draftIr({ claim_id: analyzed.next_claim.claim_id });
+    const saved = await ctx.prep.saveBookletIr({ claim_id: analyzed.next_claim.claim_id, ir: draft.ir });
+    const started = Date.now();
+    const clock = () => new Date(now.getTime() + Date.now() - started);
+    const config = structuredClone(ctx.config);
+    config.runtime.hermes_claim_lease_seconds = 1;
+    await ctx.db.query('UPDATE batches SET config=$2 WHERE id=$1', [ctx.batch.id, config]);
+    const renders = [];
+    const intervals = [], cleared = [];
+    const set = globalThis.setInterval, clear = globalThis.clearInterval;
+    t.mock.method(globalThis, 'setInterval', (callback, ms, ...args) => { const handle = set(callback, ms, ...args); intervals.push({ handle, ms }); return handle; });
+    t.mock.method(globalThis, 'clearInterval', handle => { cleared.push(handle); return clear(handle); });
+    const renderer = async args => {
+      if (outcome === 'fence') await ctx.db.query('UPDATE jobs SET fence=fence+1 WHERE owner=$1', [saved.next_claim.claim_id]);
+      if (outcome === 'pause') await setPause(ctx.db, ctx.config.campaign_id, true, 'fixture cancellation', clock());
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (outcome === 'error') throw Object.assign(new Error('Fixture render failure'), { code: 'RENDER_TEST_FAILURE' });
+      return fakeRenderer(renders)(args);
+    };
+    const prep = createPrepService({ db: ctx.db, dataDir: ctx.dataDir, env: ctx.env, clock, renderer, catalogueRenderer: ctx.catalogueRenderer });
+    if (outcome !== 'success') {
+      await assert.rejects(prep.renderBooklet({ claim_id: saved.next_claim.claim_id }), { code: { fence: 'CLAIM_INVALID', error: 'RENDER_TEST_FAILURE', pause: 'PAUSED' }[outcome] });
+      assert.equal((await row(ctx.db, 'SELECT render FROM booklet_versions')).render, null);
+      assert.equal((await row(ctx.db, "SELECT count(*)::integer n FROM jobs WHERE stage='review'")).n, 0);
+    } else {
+      const result = await prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+      assert.equal(result.layout.passed, true);
+      assert.equal(result.next_claim.stage, 'review');
+    }
+    const owned = intervals.filter(item => item.ms <= 334);
+    assert.equal(owned.length, 1);
+    assert.ok(owned.every(item => cleared.includes(item.handle)), 'the tool owns and clears its heartbeat on every exit');
+  });
+}
+
+test('T43: uncertain Orchard work is held, keeps reservations and cannot be blindly called again', async t => {
+  let calls = 0;
+  const ctx = await seedBooklet(t, { configure: config => { config.budgets.max_harness_customer_reservation = 0.02; }, orchard: { analyze: async ({ reserve }) => {
+    calls++;
+    await reserve();
+    throw Object.assign(new Error('The paid request outcome is unknown'), { code: 'ORCHARD_CALL_UNRESOLVED' });
+  } } });
+  await ctx.service.drain({ send: false });
+  const { claims: [claim] } = await ctx.prep.nextWork({ stage: 'research' });
+  const researched = await ctx.prep.recordFacts({ claim_id: claim.claim_id, facts: researchFacts, final: true });
+  const classified = await ctx.prep.classify({ claim_id: researched.next_claim.claim_id, subsegment_id: 'coffee_beverage' });
+  const result = await ctx.prep.runOrchard({ claim_id: classified.next_claim.claim_id });
+  assert.equal(result.held, true);
+  assert.equal(result.code, 'ORCHARD_CALL_UNRESOLVED');
+  await assert.rejects(ctx.prep.runOrchard({ claim_id: classified.next_claim.claim_id }), { code: 'CLAIM_INVALID' });
+  assert.deepEqual((await ctx.prep.nextWork({ stage: 'orchard_analysis' })).claims, []);
+  assert.equal(calls, 1);
+  const reservations = await rows(ctx.db, "SELECT status FROM budget_reservations WHERE id LIKE 'orchard:%'");
+  assert.equal(reservations.length, 3);
+  assert.ok(reservations.every(item => item.status === 'reserved'));
+  assert.equal((await row(ctx.db, 'SELECT count(*)::integer n FROM booklet_versions')).n, 0);
+});
 
 // Runs the Hermes stages through the preparation service up to the review claim.
 async function toReview(ctx) {
@@ -62,7 +160,7 @@ test('subsegments are checked against the allowlist', () => {
   assert.equal(classify([...base, fact('F3', 'ftc_category', '기타 외식')]).segment.subsegment_id, null);
   assert.throws(() => classify(base, 'sushi_bar'), { code: 'INVALID_SUBSEGMENT' });
   assert.throws(() => classify([...base, fact('F3', 'ftc_category', '커피')], 'bakery_dessert'), { code: 'SUBSEGMENT_CONFLICT' });
-  assert.throws(() => classifySegment({ master, industryId: 'fitness', facts: base }), { code: 'UNKNOWN_INDUSTRY' });
+  assert.throws(() => classifySegment({ master, industryId: 'unregistered_industry', facts: base }), { code: 'UNKNOWN_INDUSTRY' });
 });
 
 test('work contract 3 runs Hermes stages only through claims', async t => {

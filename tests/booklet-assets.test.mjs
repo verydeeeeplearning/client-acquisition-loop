@@ -5,11 +5,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AssetResolver } from '../packages/booklet/infrastructure/asset-resolver.mjs';
+import { hash } from '../packages/core/util.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const MASCOT = 'runtime/content-ideation-storemanager/archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png';
+const MASCOT = 'vendor/storemanager/archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png';
 
-test('the font is the repository copy and the mascot comes from the StoreManager checkout, with repository-relative paths', () => {
+test('the bundled R6 bytes match the existing approved product asset', async () => {
+  assert.equal(hash(await fs.readFile(path.join(root, MASCOT))), '00865c9c6c43ed7b9686efb0ea3d35e6053626a4f0dad87b37ab32ef99547c79');
+});
+
+test('the font and unchanged mascot are package-local, with repository-relative paths', () => {
   const assets = new AssetResolver({ root });
   assert.deepEqual(assets.shared, { R6: MASCOT });
   // The v0.7 merge added Pretendard to assets/fonts (the same SHA-256 as the StoreManager copy), so the font needs no checkout.

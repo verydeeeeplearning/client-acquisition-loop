@@ -147,7 +147,7 @@ export const segmentsSchema = object({
       subsegments: array(object({
         id: string({ pattern: ID }),
         label: text(40),
-        ftc_categories: array(text(40), { min: 1 }),
+        ftc_categories: array(text(40)),
         aliases: optional(array(string({ pattern: ID }), { min: 1 })),
         base_scene: boolean(),
       }), { min: 1 }),

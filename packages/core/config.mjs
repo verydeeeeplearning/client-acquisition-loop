@@ -3,6 +3,7 @@ import { requireValue } from './util.mjs';
 import {researchSettings} from '../research/settings.mjs';
 import {cardsForIndustry} from '../industries/messaging.mjs';
 import {HERMES_STAGES} from './store.mjs';
+import {CARD_ID} from '../booklet/domain/card-draft.mjs';
 export async function readConfig(file) {const config=JSON.parse(await fs.readFile(file,'utf8'));validateConfig(config);return config;}
 export function validateConfig(c) {
  requireValue(c && typeof c==='object','Campaign config must be an object');
@@ -13,6 +14,8 @@ export function validateConfig(c) {
  const proposalFormat=c.releases?.proposal_format??'legacy-v1';
  requireValue(['legacy-v1','category-v1','booklet-v1','booklet-6p'].includes(proposalFormat),'Unsupported proposal format');
  requireValue(c.releases?.summary_total_pages===(proposalFormat==='legacy-v1'?3:6),'Summary page count does not match proposal format');
+ if(c.booklet?.product_brochure_version!==undefined)requireValue(proposalFormat==='booklet-6p'&&typeof c.booklet.product_brochure_version==='string'&&/^\d+\.\d+$/.test(c.booklet.product_brochure_version),'A pinned product brochure version requires booklet-6p');
+ if(c.booklet?.product_brochure_version!==undefined)requireValue(/^[a-f0-9]{64}$/.test(c.booklet.product_brochure_sha256??''),'booklet.product_brochure_sha256 must pin the approved PDF');
  if(proposalFormat==='booklet-v1'||proposalFormat==='booklet-6p'){
   // Work contract 3: outside fixture mode the Hermes stages run only through MCP claims.
   requireValue(['fixture','hermes_mcp'].includes(c.agents?.executor??'fixture'),'agents.executor must be fixture or hermes_mcp');
@@ -26,7 +29,7 @@ export function validateConfig(c) {
   requireValue(Boolean(c.booklet?.sender?.company?.trim()&&c.booklet?.sender?.contact?.trim()),'booklet.sender company and contact are required for booklet-6p');
   for(const industry of c.audience?.industry_ids??[]){
    const cards=c.booklet?.approved_cards?.[industry];
-   requireValue(Array.isArray(cards)&&cards.length>0&&cards.every(id=>typeof id==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id))&&new Set(cards).size===cards.length,'booklet.approved_cards.'+industry+' is required');
+   requireValue(Array.isArray(cards)&&cards.length>0&&cards.every(id=>typeof id==='string'&&CARD_ID.test(id))&&new Set(cards).size===cards.length,'booklet.approved_cards.'+industry+' is required');
   }
  }
  requireValue(c.releases.catalogue_min_pages<=c.releases.catalogue_target_pages&&c.releases.catalogue_target_pages<=c.releases.catalogue_max_pages,'Catalogue page bounds are inconsistent');

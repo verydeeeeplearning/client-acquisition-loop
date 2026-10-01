@@ -5,6 +5,9 @@ import { loadFixture,normalizeAccounts } from '../packages/discovery/index.mjs';
 import { registerRelease,upsertAccounts,createBatch } from '../packages/core/store.mjs';
 import { fisherGreater,proposeImprovement,evaluateExperiments } from '../packages/core/feedback.mjs';
 import { hash } from '../packages/core/util.mjs';
+import { loadBookletFixture } from '../packages/runtime/booklet-fixture.mjs';
+import { createService } from '../packages/core/engine.mjs';
+import { masterRelease } from '../packages/master/release.mjs';
 
 const started=new Date('2026-09-22T03:00:00.000Z');
 const day=n=>new Date(started.getTime()+n*86400000);
@@ -39,6 +42,39 @@ async function populate(ctx,experimentId,{n=20,candidatePositive=15,controlPosit
   return generated;
 }
 const pointer=ctx=>row(ctx.db,'SELECT * FROM material_pointers WHERE product_id=$1 AND industry_id=$2 AND channel=$3',[ctx.release.product_id,'fitness','fixture']);
+
+test('T44: six-page batches and feedback never join or promote legacy material experiments', async t => {
+  const db = await openDatabase({ mode: 'fixture' }); t.after(() => db.close()); await migrate(db);
+  const fixture = await loadBookletFixture({ cases: ['GCAF'], now: started });
+  await registerRelease(db, fixture.release);
+  const legacy = masterRelease(fixture.master);
+  await registerRelease(db, legacy);
+  const candidate = { ...legacy.material, id: 'material-old-candidate' };
+  await db.query("INSERT INTO releases(id,kind,product_id,data,content_hash) VALUES($1,'material',$2,$3,$4)", [candidate.id, legacy.product_id, candidate, hash(candidate)]);
+  const policy = { enrollment_ends_at: day(1).toISOString(), evaluate_after: day(3).toISOString(), outcome_window_days: 2, min_per_variant: 20, alpha: 0.05 };
+  await db.query("INSERT INTO experiments(id,product_id,industry_id,control_id,candidate_id,policy,evidence,created_at) VALUES('old-experiment',$1,'cafe_restaurant',$2,$3,$4,'{}',$5)", [legacy.product_id, legacy.material.id, candidate.id, policy, started]);
+  await upsertAccounts(db, normalizeAccounts(fixture.accounts).accounts, started);
+  const { batch } = await createBatch(db, fixture.config, { now: started });
+  const member = await row(db, 'SELECT snapshot FROM members WHERE batch_id=$1', [batch.id]);
+  assert.equal(member.snapshot.experiment_id, undefined);
+  assert.equal(member.snapshot.material_id, fixture.release.material.id);
+  assert.equal((await row(db, 'SELECT count(*)::integer n FROM experiment_assignments')).n, 0);
+  const before = (await db.query('SELECT * FROM material_pointers ORDER BY industry_id')).rows;
+  const releases = (await db.query('SELECT id,content_hash FROM releases ORDER BY id')).rows;
+  const service = createService({ db, config: fixture.config, release: fixture.release, dataDir: 'unused-feedback-path', clock: () => started });
+  for (let i = 0; i < 2; i++) {
+    const result = await service.feedback();
+    assert.equal(result.decision, 'approval_inbox_only');
+    assert.equal(result.automatic_material_changes, false);
+    assert.deepEqual(result.decisions, []); assert.deepEqual(result.evaluated, []);
+  }
+  assert.deepEqual((await db.query('SELECT * FROM material_pointers ORDER BY industry_id')).rows, before);
+  assert.deepEqual((await db.query('SELECT id,content_hash FROM releases ORDER BY id')).rows, releases);
+  assert.equal((await row(db, "SELECT status FROM experiments WHERE id='old-experiment'")).status, 'active');
+  let validations = 0;
+  await assert.rejects(proposeImprovement(db, { release: fixture.release, industryId: 'cafe_restaurant', config: fixture.config, validateCandidate: async () => { validations++; return { passed: true }; }, now: started }), { code: 'FORMAT_REQUIRES_APPROVAL_INBOX' });
+  assert.equal(validations, 0);
+});
 
 test('one-sided Fisher exact probabilities match small exact tables and known counts',()=>{
   assert.equal(fisherGreater(0,0,0,0),1);

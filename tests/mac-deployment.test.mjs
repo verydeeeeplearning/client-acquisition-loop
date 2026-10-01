@@ -55,6 +55,24 @@ test('real Git archive excludes untracked files; same SHA is reused without inst
   await fs.writeFile(path.join(first.release, 'source.txt'), 'tampered');
   await assert.rejects(verifyRelease(first.release), /hash mismatch/);
 });
+
+test('T50: cached release and rollback reject required assets before deployment writes', async t => {
+  const f = await fixture(t);
+  const first = await f.prepare({ checkout: f.checkout, root: f.root, id: 'first', platform: 'darwin', arch: 'arm64' });
+  const rejectAssets = async release => { assert.equal(release, first.release); throw new Error('Fixed brochure mismatch'); };
+  await assert.rejects(f.prepare({ checkout: f.checkout, root: f.root, id: 'reused', platform: 'darwin', arch: 'arm64', validateTarget: rejectAssets }), /Fixed brochure mismatch/);
+  const live = await f.manager.deploy();
+  f.events.length = 0;
+  f.manager.options.validateTarget = rejectAssets;
+  const rows = structuredClone([...f.rows]);
+  await assert.rejects(f.manager.deploy(), /Fixed brochure mismatch/);
+  assert.deepEqual([...f.rows], rows);
+  await assert.rejects(f.manager.deploy({ rollbackSha: live.manifest.git_sha }), /Fixed brochure mismatch/);
+  assert.deepEqual([...f.rows], rows);
+  assert.deepEqual(f.events, []);
+  assert.deepEqual([...f.tokens], ['operator:paused']);
+  assert.equal(f.pointer(), live.candidate);
+});
 test('host configuration overrides inherited worker identity and pins executable search path', () => {
   const node = path.resolve('pinned', 'node'), binary = path.resolve('hermes', 'hermes');
   const env = hostEnvironment({ deployment_role: 'mac_mini_production_worker', dependencies: { node_binary: node }, hermes: { binary, profile_name: 'client-acquisition' } }, { HERMES_COMMAND: 'wrong', HERMES_PROFILE: 'wrong', CAL_DEPLOYMENT_ROLE: 'web', PATH: 'old-path' });
@@ -73,13 +91,14 @@ test('drain timeout keeps old service and releases only deployment token', async
   await assert.rejects(f.manager.deploy(), /Drain timeout/);
   assert.ok(!f.events.includes('stop')); assert.deepEqual([...f.tokens], ['operator:paused']);
 });
-test('first-install candidate failure can be recovered without a missing manifest preflight', async t => {
+test('first-install candidate failure leaves no deployment to recover', async t => {
   const f = await fixture(t);
   f.manager.prepare = async () => { throw new Error('candidate build failed'); };
   await assert.rejects(f.manager.deploy(), /candidate build failed/);
+  assert.equal(f.rows.size, 0);
   f.manager.db.preflight = async () => { throw new Error('Must not preflight absent release'); };
   const result = await f.manager.recover();
-  assert.equal(result[0].phase, 'aborted'); assert.ok(!f.events.includes('stop')); assert.deepEqual([...f.tokens], ['operator:paused']);
+  assert.deepEqual(result, []); assert.ok(!f.events.includes('stop')); assert.deepEqual([...f.tokens], ['operator:paused']);
 });
 test('recovery aborts an acquisition that crashed before its first full preparation record', async t => {
   const f = await fixture(t);
@@ -92,6 +111,14 @@ test('partial handoff stays paused and recovers using authoritative ledger witho
   await assert.rejects(f.manager.deploy(), /health failure/);
   assert.equal([...f.rows.values()][0].phase, 'switching_worker'); assert.equal(f.tokens.size, 2);
   const count = f.installs(); f.health(true);
+  const events = [...f.events];
+  const rows = structuredClone([...f.rows]);
+  f.manager.options.validateTarget = async () => { throw new Error('Fixed brochure missing during recovery'); };
+  await assert.rejects(f.manager.recover(), /Fixed brochure missing/);
+  assert.deepEqual([...f.rows], rows);
+  assert.deepEqual(f.events, events);
+  assert.equal(f.tokens.size, 2);
+  delete f.manager.options.validateTarget;
   const recovered = await f.manager.recover();
   assert.equal(recovered[0].phase, 'completed'); assert.equal(f.installs(), count); assert.equal(f.tokens.size, 1);
 });

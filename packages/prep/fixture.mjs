@@ -20,9 +20,17 @@ export function fixtureFacts(account, now) {
 
 // Mail copy from the passed booklet: the hero headline, the two supporting titles and
 // the pilot headline.
-export function fixtureEmailDraft(ir, master) {
+export function fixtureEmailDraft(ir, master, { format = 'booklet-v1' } = {}) {
   const flat = lines => lines.join(' ');
   const reader = master.template.reader_labels[ir.company.entity_role];
+  if (format === 'booklet-6p') return {
+    subject: clip(`${ir.company.name} 운영 제안`, 60),
+    summary: [ir.pages[0], ir.pages[1], ir.pages[2]].map(page => clip(flat(page.headline), 90)),
+    pilot_line: clip(flat(ir.pages[5].headline), 120),
+    call_to_action: '맞춤 카탈로그와 제품 브로슈어 보기',
+    followup_subject: clip(`다시 안내드립니다 · ${ir.company.name} 운영 제안`, 60),
+    followup_opening: '지난번 보내 드린 맞춤 카탈로그와 제품 브로슈어를 다시 안내드립니다.',
+  };
   const loop = ir.pages[3].loop_rows.find(row => row.hero)?.name ?? '';
   return {
     subject: clip(`${ir.company.name} ${reader} 제안 · ${loop}`, 60),
@@ -43,6 +51,10 @@ export async function runFixtureStage({ prep, job, member, now }) {
     case 'classify': return (await prep.classify({ ...claim, subsegment_id: account.subsegment_id ?? null })).output;
     case 'orchard_analysis': return (await prep.runOrchard(claim)).output;
     case 'booklet_write': {
+      if (job.config.releases.proposal_format === 'booklet-6p') {
+        const { profile } = await prep.draftProfile(claim);
+        return (await prep.saveBookletProfile({ ...claim, profile })).output;
+      }
       const { ir } = await prep.draftIr(claim);
       return (await prep.saveBookletIr({ ...claim, ir })).output;
     }
@@ -57,7 +69,7 @@ export async function runFixtureStage({ prep, job, member, now }) {
     }
     case 'outreach': {
       const state = await prep.view(claim);
-      await prep.saveEmailDraft({ ...claim, draft: fixtureEmailDraft(state.booklet.ir, await prep.master()) });
+      await prep.saveEmailDraft({ ...claim, draft: fixtureEmailDraft(state.booklet.ir, await prep.master(), { format: job.config.releases.proposal_format }) });
       return (await prep.markReady(claim)).output;
     }
     default: throw new Error('Unsupported fixture stage: ' + job.stage);

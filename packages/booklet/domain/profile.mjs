@@ -1,5 +1,8 @@
 export const PROFILE_SCHEMA = 'cal-booklet-profile/v0.1';
 
+const SUBSEGMENT_ALIASES = { general_restaurant: 'casual_dining', quick_delivery: 'quick_meal_delivery', pub_bar: 'pub' };
+export const cardSubsegment = value => SUBSEGMENT_ALIASES[value] ?? value;
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ROLES = new Set(['primary', 'secondary']);
 // Card values reach the renderer and the checks, so text slots take bounded strings and integer slots bounded integers.

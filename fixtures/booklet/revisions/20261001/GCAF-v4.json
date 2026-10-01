@@ -1,0 +1,16 @@
+{
+  "card_id": "GCAF",
+  "base_version": 3,
+  "base_sha256": "c64ab21ab021645cd080200bbe7112f67cda231b26bb907cb9589a1a37cc0d12",
+  "authorization": "2026-10-01 사용자 새 버전 보완 승인 범위에서 교대 문제의 빈도를 단정하지 않고 개점·마감 공통 점검으로 표현한다. 기존 승인 이력·공통 제품 설명·장면·고정 10쪽 자료는 보존한다.",
+  "updates": [
+    {
+      "path": ["ir", "pages", 1, "headline"],
+      "value": ["교대 기록이 나뉘어 있으면", "끝낸 점검을 다시 묻게 될 수 있습니다."]
+    },
+    {
+      "path": ["ir", "pages", 2, "callouts", 2, "text"],
+      "value": "남은 점검 확인"
+    }
+  ]
+}

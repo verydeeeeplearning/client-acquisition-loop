@@ -9,6 +9,7 @@ export function fisherGreater(a,b,c,d) {
  return Math.min(1,p);
 }
 export async function proposeImprovement(db,{release,industryId,config,validateCandidate,proposal,now=new Date()}) {
+ requireValue(config.releases.proposal_format!=='booklet-6p','Six-page material changes require the approval inbox','FORMAT_REQUIRES_APPROVAL_INBOX');
  const active=(await db.query("SELECT * FROM experiments WHERE industry_id=$1 AND status='active'",[industryId])).rows[0];
  if(active)return {decision:'keep',reason:'experiment_already_active',experiment_id:active.id};
  if(proposal?.decision==='keep')return {decision:'keep',reason:proposal.reason,agent_recommendation:proposal};

@@ -26,6 +26,9 @@ import { PlaywrightRenderer } from './playwright-renderer.mjs';
 import { YamlPackRepository } from './yaml-pack-repository.mjs';
 import { loadMaster } from '../../master/index.mjs';
 import { approvedSixPageCards } from '../../orchard/six-page-plan.mjs';
+import { hash, requireValue } from '../../core/util.mjs';
+import { PACK_FINGERPRINT_VERSION } from '../../master/release.mjs';
+import { LocalArtifactStore } from '../../providers/storage.mjs';
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const sha256 = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -73,7 +76,36 @@ export function createBookletService({ root = REPOSITORY_ROOT, dataDir, env = {}
     hash: sha256,
     clock,
   };
+  async function verifyFrozen(product) {
+    const frozen = product?.master;
+    requireValue(frozen?.pack_fingerprint_version === PACK_FINGERPRINT_VERSION && frozen.pack_inputs?.length && frozen.pack_content_hash === hash({ version: PACK_FINGERPRINT_VERSION, inputs: frozen.pack_inputs }), 'A complete new six-page pack release is required', 'PACK_RELEASE_INVALID');
+    let snapshot;
+    try { snapshot = await ports.packs.snapshot(frozen.pack_inputs.map(input => input.card_id)); }
+    catch (error) { throw Object.assign(new BookletError('PACK_RELEASE_CHANGED', `Frozen pack inputs cannot be verified: ${error.code ?? error.message}`), { cause: error }); }
+    requireValue(snapshot.content_hash === frozen.pack_content_hash, 'Pack content changed after the batch froze its release', 'PACK_RELEASE_CHANGED');
+    return snapshot;
+  }
+  async function snapshotPorts(snapshot, cardId) {
+    if (!snapshot) return ports;
+    const loaded = snapshot.entries.get(cardId);
+    requireValue(loaded, 'The card is outside the frozen release', 'CARD_NOT_CONFIGURED');
+    const store = new LocalArtifactStore({ root: path.join(dataDir, 'booklet-inputs') });
+    const scenes = {};
+    for (const [key, bytes] of loaded.sceneBytes) {
+      const filename = `${hash(bytes)}${path.extname(loaded.assets.scenes[key])}`;
+      try { await store.put({ key: filename, body: bytes, contentType: 'image/jpeg' }); }
+      catch (error) { if (error.code !== 'EEXIST') throw error; }
+      requireValue(hash(await store.get(filename)) === hash(bytes), 'Verified scene cache bytes changed', 'PACK_RELEASE_CHANGED');
+      scenes[key] = await store.path(filename);
+    }
+    return { ...ports, packs: { loadCard: async id => {
+      requireValue(id === cardId, 'The composed card differs from its snapshot', 'CARD_NOT_CONFIGURED');
+      return { ...loaded, assets: { scenes } };
+    } } };
+  }
   return {
+    snapshot: cardIds => ports.packs.snapshot(cardIds),
+    verifyFrozen,
     listPacks: () => listPacks(ports),
     getCard: input => getCard(input, ports),
     validateProfile: input => validateCustomerProfile(input, ports),
@@ -87,9 +119,12 @@ export function createBookletService({ root = REPOSITORY_ROOT, dataDir, env = {}
       return previewBooklet({ ...input, draft_version: draft.version }, { ...ports, packs: { loadCard: async () => ({ pack: draft.pack, card: draft.card, assets: { scenes } }) } });
     },
     getRun: input => getRun(input, ports),
-    approvedCards: async ({ segment, approvedCardIds }) => {
-      const cards = await ports.packs.allCards();
-      return approvedSixPageCards({ segment, cards, approvedCardIds: approvedCardIds ?? cards.map(card => card.id) });
+    approvedCards: async ({ segment, approvedCardIds, product, industryIds }) => {
+      const cards = product?.master?.pack_inputs?.map(input => input.card) ?? await ports.packs.allCards();
+      const released = product ? new Set(product.scenarios.map(scenario => scenario.id)) : null;
+      const configured = new Set(approvedCardIds ?? cards.map(card => card.id));
+      const candidates = cards.filter(card => card.status === 'approved' && configured.has(card.id) && (!released || released.has(card.id)) && (!industryIds || industryIds.includes(card.industry_id)));
+      return segment ? approvedSixPageCards({ segment, cards: candidates, approvedCardIds: [...configured] }) : candidates;
     },
     saveCardDraft: input => {
       const scenes = Object.fromEntries(Object.entries(input.card?.scenes ?? {}).map(([key, file]) => [key, path.join('master', 'packs', input.pack.industry_id, file).split(path.sep).join('/')]));
@@ -100,10 +135,16 @@ export function createBookletService({ root = REPOSITORY_ROOT, dataDir, env = {}
     }).generate(args) } }),
     registerSceneImage: input => registerSceneImage(input, ports),
     proposePackChange: input => proposePackChange(input, ports),
-    draftProfile: input => draftProfile(input, ports),
-    composeRecordedProfile: input => composeRecordedProfile(input, ports),
-    renderAndCheck: async ({ ir, outDir }) => {
-      const rendered = await renderBooklet({ ir, outDir }, ports);
+    draftProfile: async (input, snapshot) => draftProfile(input, snapshot ? { ...ports, packs: { loadCard: async id => {
+      requireValue(snapshot.entries.has(id), 'The card is outside the frozen release', 'CARD_NOT_CONFIGURED');
+      return snapshot.entries.get(id);
+    } } } : ports),
+    composeRecordedProfile: async (input, snapshot) => composeRecordedProfile(input, await snapshotPorts(snapshot, input.plan.hero_card_id)),
+    renderAndCheck: async ({ ir, outDir, snapshot }) => {
+      const captured = snapshot?.entries.get(ir.cards.hero)?.sceneBytes;
+      requireValue(!snapshot || captured, 'The rendered card is outside the frozen release', 'CARD_NOT_CONFIGURED');
+      const renderPorts = captured ? { ...ports, renderer: { render: (input, folder) => ports.renderer.render(input, folder, { sceneBytes: captured }) } } : ports;
+      const rendered = await renderBooklet({ ir, outDir }, renderPorts);
       return { rendered, check: await checkRenderedBooklet({ ir, rendered }, ports) };
     },
   };

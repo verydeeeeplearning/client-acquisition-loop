@@ -8,6 +8,8 @@ import { YamlPackRepository } from '../packages/booklet/infrastructure/yaml-pack
 import { draftProfile } from '../packages/booklet/application/draft-profile.mjs';
 import { composeRecordedProfile } from '../packages/booklet/application/compose-recorded-profile.mjs';
 import { researchFacts, passLenses, emailDraft, seedBooklet } from './helpers/booklet-fixture.mjs';
+import { enqueueMessage } from '../packages/core/delivery.mjs';
+import { hash } from '../packages/core/util.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const repository = new YamlPackRepository({ root });
@@ -20,6 +22,8 @@ const assets = { shared: new AssetResolver({ root }).shared };
 function sixPage(renderPasses = () => true) {
   let renders = 0;
   return {
+    // A component-test port: these B3 golden IR tests do not certify a production pack release.
+    verifyFrozen: async () => undefined,
     draftProfile: input => draftProfile(input, { packs }),
     composeRecordedProfile: input => composeRecordedProfile(input, { packs, assets }),
     async renderAndCheck({ ir, outDir }) {
@@ -42,11 +46,11 @@ function sixPage(renderPasses = () => true) {
   };
 }
 
-async function readyAtWrite(t, renderPasses, sender, prepOptions = {}) {
+async function readyAtWrite(t, renderPasses, sender, prepOptions = {}, brochure = null) {
   const service = sixPage(renderPasses);
   const ctx = await seedBooklet(t, {
     prepOptions: { sixPage: service, ...prepOptions },
-    configure: config => { config.releases.proposal_format = 'booklet-6p'; if (sender) { config.booklet = { sender }; config.delivery.initial_user_check_sends = 10; } },
+    configure: config => { config.releases.proposal_format = 'booklet-6p'; if (sender || brochure) config.booklet = { ...(sender ? { sender } : {}), ...brochure }; if (sender) config.delivery.initial_user_check_sends = 10; },
   });
   await ctx.service.drain({ send: false });
   const member = (await ctx.db.query('SELECT id FROM members')).rows[0];
@@ -178,6 +182,9 @@ test('six-page outreach packages one checked version and queues the clickable li
   const pack = (await ctx.db.query('SELECT * FROM packs')).rows[0];
   assert.equal(pack.manifest.format, 'booklet-6p');
   assert.equal(pack.manifest.booklet_version, 1);
+  const used = (await ctx.db.query('SELECT ir FROM booklet_versions')).rows[0].ir.features_used;
+  assert.deepEqual(pack.manifest.features_used, [...new Set(used)]);
+  assert.deepEqual(pack.manifest.planned_feature_ids, [...new Set(used)].filter(id => ctx.release.features.some(feature => feature.id === id && feature.status === 'planned')));
   assert.equal(pack.manifest.files.filter(file => file.kind === 'booklet_page').length, 6);
   assert.equal(pack.manifest.files.filter(file => file.kind === 'booklet_pdf').length, 1);
   await ctx.service.drain({ send: false });
@@ -185,6 +192,7 @@ test('six-page outreach packages one checked version and queues the clickable li
   assert.equal(message.status, 'awaiting_user_check');
   assert.match(message.payload.html, new RegExp(`<a href="http://127\\.0\\.0\\.1:4318/p/${pack.token}">`));
   assert.match(message.payload.text, new RegExp(`http://127\\.0\\.0\\.1:4318/p/${pack.token}`));
+  assert.equal((message.payload.html.match(/<img /g) ?? []).length, 6);
 });
 
 test('an opted-in six-page pack includes the common product guide without personalization', async t => {
@@ -223,7 +231,44 @@ test('an invalid common guide cannot produce a passing six-page render', async t
   const {ctx,claim,draft} = await readyAtWrite(t, undefined, undefined, {productDetailRenderer:async()=>({role:'common',layout:{passed:false,pdf_pages:9},files:[]})});
   const saved=await ctx.prep.saveBookletProfile({claim_id:claim.claim_id,profile:draft.profile});
   const rendered=await ctx.prep.renderBooklet({claim_id:saved.next_claim.claim_id});
-  assert.equal(rendered.layout.passed,false);
-  assert.equal(rendered.next_stage,'booklet_write');
-  assert.ok(rendered.layout.instructions.some(text=>text.includes('PRODUCT_DETAIL_INVALID')));
+  assert.equal(rendered.held,true);
+  assert.equal(rendered.code,'PRODUCT_DETAIL_INVALID');
+  assert.equal(rendered.next_claim,undefined);
+  assert.match((await ctx.db.query('SELECT reason FROM members')).rows[0].reason,/^PRODUCT_DETAIL_INVALID/);
+});
+
+test('coldcall pins the product PDF, sends six ordered images once and keeps both links on follow-up', async t => {
+  const pdf = Buffer.from('pinned brochure fixture');
+  const version = '2.0';
+  const productDetailRenderer = async ({ cacheDir, pdfSha256 }) => {
+    assert.equal(pdfSha256, hash(pdf));
+    await fs.mkdir(cacheDir, { recursive: true });
+    const files = [];
+    for (const [name, kind, mime, body] of [['catalogue.pdf', 'catalogue_pdf', 'application/pdf', pdf], ['catalogue.html', 'catalogue_html', 'text/html', Buffer.from('guide link')]]) {
+      const file = path.join(cacheDir, name);
+      await fs.writeFile(file, body);
+      files.push({ name, kind, mime, path: file, sha256: hash(body) });
+    }
+    return { role: 'common', format: 'product-brochure-10p', version, fingerprint: hash(pdf), reused: true, layout: { passed: true, pdf_pages: 10 }, files };
+  };
+  const { ctx, claim, draft } = await readyAtWrite(t, undefined, { company: '테스트 회사', contact: 'ops@example.test' }, { productDetailRenderer }, { product_brochure_version: version, product_brochure_sha256: hash(pdf) });
+  const saved = await ctx.prep.saveBookletProfile({ claim_id: claim.claim_id, profile: draft.profile });
+  const rendered = await ctx.prep.renderBooklet({ claim_id: saved.next_claim.claim_id });
+  const reviewed = await ctx.prep.recordReview({ claim_id: rendered.next_claim.claim_id, booklet_version: 1, verdict: 'pass', lenses: passLenses });
+  await ctx.prep.saveEmailDraft({ claim_id: reviewed.next_claim.claim_id, draft: emailDraft });
+  await ctx.prep.markReady({ claim_id: reviewed.next_claim.claim_id });
+  await ctx.service.drain({ send: false });
+  const pack = (await ctx.db.query('SELECT * FROM packs')).rows[0];
+  const member = (await ctx.db.query('SELECT * FROM members')).rows[0];
+  const first = (await ctx.db.query('SELECT * FROM outbound_messages')).rows[0];
+  const images = [...first.payload.html.matchAll(/<img src="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(images, Array.from({ length: 6 }, (_, index) => `${ctx.env.CAL_PUBLIC_BASE_URL}/p/${pack.token}/files/page-0${index + 1}.png`));
+  assert.ok(first.payload.text.includes(`/p/${pack.token}/files/catalogue.pdf`));
+  const next = await enqueueMessage(ctx.db, { member, pack, config: ctx.config, baseUrl: ctx.env.CAL_PUBLIC_BASE_URL, env: ctx.env, touch: 2 });
+  assert.equal((next.payload.html.match(/<img /g) ?? []).length, 0);
+  assert.ok(next.payload.html.includes(`/p/${pack.token}/files/catalogue.pdf`));
+  assert.ok(next.payload.text.includes(`/p/${pack.token}`));
+  const tampered = structuredClone(pack);
+  tampered.manifest.files.find(file => file.kind === 'catalogue_pdf').sha256 = '0'.repeat(64);
+  await assert.rejects(enqueueMessage(ctx.db, { member, pack: tampered, config: ctx.config, baseUrl: ctx.env.CAL_PUBLIC_BASE_URL, touch: 3 }), { code: 'PRODUCT_BROCHURE_VERSION_CHANGED' });
 });

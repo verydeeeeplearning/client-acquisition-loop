@@ -210,6 +210,8 @@ test('Skills declare frontmatter, name only CAL tools and avoid forbidden tools'
 test('Hermes sync installs the Skills, checks the MCP block and registers agent crons', async t => {
   const campaign = JSON.parse(await fs.readFile(path.join(root, 'config/campaign.example.json'), 'utf8'));
   campaign.monthly_research = { ...campaign.monthly_research, enabled: false };
+  campaign.releases.proposal_format = 'category-v1';
+  delete campaign.booklet;
   assert.deepEqual(agentSchedules(campaign), [], 'category-v1 campaigns keep the no-agent schedules only');
   Object.assign(campaign.releases, { proposal_format: 'booklet-v1', summary_total_pages: 6 });
   campaign.agents = { ...campaign.agents, executor: 'hermes_mcp', companies_per_run: 2 };

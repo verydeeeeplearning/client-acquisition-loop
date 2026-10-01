@@ -4,6 +4,7 @@
 import { HERMES_STAGES } from '../core/store.mjs';
 import { usableMaster } from '../master/index.mjs';
 import { ADJUSTABLE_TARGETS } from '../booklet/ir.mjs';
+import { CARD_ID } from '../booklet/domain/card-draft.mjs';
 import { recordProposal, campaignStatus, PROPOSAL_SOURCES } from '../prep/campaign.mjs';
 
 export const SERVER_NAME = 'cal';
@@ -19,7 +20,7 @@ const claimNext = { type: 'boolean', description: 'false면 다음 단계 처리
 const read = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const write = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
-function masterView(master, mode, section) {
+function masterView(master, mode, section, cards) {
   const usable = usableMaster(master, { mode });
   const { charter, segments, pilot } = usable;
   const sections = {
@@ -31,8 +32,8 @@ function masterView(master, mode, section) {
       approved_values: charter.checks.approved_values,
       labels: charter.checks.labels,
     }),
-    features: () => usable.features.map(feature => ({ id: feature.id, name: feature.name, short_name: feature.short_name ?? null, status: feature.status, scene: feature.scene, users: feature.users })),
-    cards: () => usable.cards.map(card => ({ id: card.id, industry_id: card.industry_id, role: card.role, area: card.area, size_bands: card.size_bands, title: card.title, target: card.target, scene: card.scene, cause: card.cause, features: card.features, personalization: card.personalization, lead_status: card.lead_status })),
+    features: () => usable.features.map(feature => ({ id: feature.id, name: feature.name, short_name: feature.short_name ?? null, status: feature.status, scene: feature.scene, users: feature.users, evidence: feature.evidence ?? [], screens: feature.screens ?? [], limits: feature.limits ?? null })),
+    cards: () => cards ?? usable.cards.map(card => ({ id: card.id, industry_id: card.industry_id, role: card.role, area: card.area, size_bands: card.size_bands, title: card.title, target: card.target, scene: card.scene, cause: card.cause, features: card.features, personalization: card.personalization, lead_status: card.lead_status })),
     segments: () => ({
       industries: segments.industries.items.map(industry => ({ id: industry.id, label: industry.label, subsegments: industry.subsegments.map(item => ({ id: item.id, label: item.label, aliases: item.aliases ?? [], ftc_categories: item.ftc_categories })) })),
       roles: segments.roles.items.map(role => ({ id: role.id, label: role.label, rule: role.rule })),
@@ -40,7 +41,7 @@ function masterView(master, mode, section) {
       fact_kinds: segments.fact_kinds.items.map(kind => ({ id: kind.id, label: kind.label, value: kind.value })),
       slots: segments.slots.items.map(slot => ({ key: slot.key, fact_kind: slot.fact_kind ?? null, source: slot.source ?? null })),
     }),
-    pilot: () => ({ scope: pilot.scope, duration: pilot.duration, cost: pilot.cost }),
+    pilot: () => ({ scope: pilot.scope, duration: pilot.duration, cost: pilot.cost, agreement: pilot.agreement, report: pilot.report }),
   };
   const chosen = section ? [section] : Object.keys(sections);
   return { mode, content_hash: master.content_hash, versions: master.versions, issues: usable.issues, ...Object.fromEntries(chosen.map(name => [name, sections[name]()])) };
@@ -101,7 +102,13 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
       name: 'get_master', title: '승인된 마스터 콘텐츠 읽기', annotations: read,
       description: '이 캠페인 모드에서 쓸 수 있는 헌장 규칙, 기능, 카드, 세그먼트 모델, 파일럿 조건을 읽는다. 쓰기 도구는 없다.',
       inputSchema: record({ section: { type: 'string', enum: ['rules', 'features', 'cards', 'segments', 'pilot'] } }, []),
-      handler: async ({ section }) => masterView(await prep.master(), config.mode, section),
+      handler: async ({ section }) => {
+        const cards = sixPage && (!section || section === 'cards') ? (await prep.campaignCards(config)).map(card => ({
+          id: card.id, version: card.version, status: card.status, industry_id: card.industry_id, segment_id: card.segment_id,
+          segment_variants: card.segment_variants ?? [], perspective: card.perspective, features_used: card.features_used, slots: card.slots, card_ref: card.card_ref,
+        })) : undefined;
+        return masterView(await prep.master(), config.mode, section, cards);
+      },
     },
     {
       name: 'record_facts', title: '조사 사실 기록', annotations: write,
@@ -161,11 +168,12 @@ export function createCalTools({ db, config, prep, master, clock = () => new Dat
       name: 'propose_improvement', title: '개선 제안 기록', annotations: write,
       description: '카드, 문구, 조사 방식의 개선 제안을 근거와 함께 제안함에 남긴다. 마스터 콘텐츠는 바뀌지 않고, 사용자가 검토한다.',
       inputSchema: record({
-        source: { type: 'string', enum: [...PROPOSAL_SOURCES] }, card_id: str(3, { pattern: '^[A-Z][0-9]{1,2}$' }), segment,
+        source: { type: 'string', enum: [...PROPOSAL_SOURCES] }, card_id: str(16, { pattern: CARD_ID.source }), segment,
+        card_ref: record({ release_id: str(100), card_version: { type: 'integer', minimum: 1 }, pack_content_hash: str(64, { pattern: '^[a-f0-9]{64}$' }) }),
         proposal: record({ summary: str(200), change: str(1000), reason: str(1000) }),
         evidence: list(record({ kind: { type: 'string', enum: ['metric', 'review', 'reply', 'fact'] }, ref: str(200), note: str(300) }, ['kind', 'ref']), 10, 1),
       }, ['source', 'proposal', 'evidence']),
-      handler: async proposal => recordProposal(db, { campaignId: config.campaign_id, master: await prep.master(), now: new Date(clock()), proposal }),
+      handler: async proposal => recordProposal(db, { campaignId: config.campaign_id, master: await prep.master(), ...(sixPage ? { cards: await prep.proposalCards(config) } : {}), now: new Date(clock()), proposal }),
     },
     {
       name: 'status', title: '캠페인 진행 현황', annotations: read,

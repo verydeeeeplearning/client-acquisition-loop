@@ -4,7 +4,45 @@
 
 진행 갱신(2026-09-28): 4단계는 커밋 `8171093`, 5단계는 커밋 `5333604`, 6단계는 커밋 `4c65041`로 완료했다. 7단계는 Windows Hermes 모델 실연동과 위임 검토에 따른 C-R1 승인까지 진행했다. 아래 2~5장의 '3단계 완료'와 '다음 작업: 4단계'는 인계 당시 기록이다. 현재 상태와 검증 근거는 [구현 계획](PLAN_cal-booklet-mcp.md)의 4~7단계 및 10장을 따른다.
 
-## 현재 작업: 7단계
+## 현재 작업: v0.8 구현 재개
+
+원격 게시 승인(2026-10-01): 사용자가 push를 요청했다. 검증된 패키지 입력만 `claude/cal-booklet-mcp`에 커밋하고 같은 원격 브랜치에 게시한다. 기본 master 브랜치 병합·운영 배포·실제 발송은 이 요청에 포함하지 않는다. Git checkout에서도 고정 브로슈어 입력의 원본 바이트를 보존하도록 attributes를 지정했고, 설치 안내는 해당 브랜치와 압축 패키지의 절차를 구분한다. 원격 게시 완료는 아래 이력과 실제 원격 ref 검증으로 기록한다.
+
+최신 패키징 인계(2026-10-01): 사용자 pull-ready 요청으로 mcp:setup/mcp:doctor/mcp/mcp:pack을 추가했다. R6는 동일 원본 bytes를 vendor/storemanager에 포함하고 기본 asset 경로를 독립 패키지로 연결했다. fresh npm/Chromium 설치, 다른 cwd의 직접 Node MCP 22종, 7곳 실제 42쪽 렌더를 검증했다. 전체 540/540·browser 22/22·fail/skip 0이며 마지막 output 경로 guard는 추가 targeted 검사했다. 기존 공개 server·승인 콘텐츠·발송/검토 정책은 유지했다. [빠른 연결](../runbooks/mcp-quickstart.md)과 runtime/mcp-packaging의 최신 source/archive/clean-install 근거를 따른다. 실제 native Gate7과 원격 commit/push는 미완료이며 source 패키징 합격과 구분한다.
+
+최종 제한 실행 결과(2026-10-01): 승인 보완은 GCAF v4·CR1 v3에 반영 완료, 전체 535/535·browser 22/22·fail/cancel/skip/todo 0, 최신 kit-Gg5MW1 523개 파일·미추적 입력 34개 검증 완료다. 보호 원본 73개는 역사적 카드 원문 포함 보존했고 현재 카드 경로 2개만 승인 범위에서 변경했다. 실제 GCAF v4는 CLI review 시간 초과 후 정확한 해당 실행만 종료했으며 record_review/메일/ready/제안이 없다. 실제 CR1 v3는 업종 검토 1개·제안 저장 후 나머지 검토/record_review/메일/ready를 완료하지 않았다. 두 사례 모두 review row 0·pack/outbox/worker 접수 0, 설정·auth는 복원/보존됐다. 이를 review held 또는 전체 인수 완료로 표시하지 않는다. 추가 유료 재시도를 중단하고 [v0.8 최종 실행 기록](PLAN_v0.8_cal-mcp.md#2026-10-01-보완-승인-반영과-최종-제한-실행)과 runtime/cal-mcp-v0.8/20261001-card-revision/progress-report.json을 인계 기준으로 사용한다. 추가 사용자 카드 승인을 다시 요구하지 않는다.
+
+최신 승인 반영(2026-10-01): 새 버전 보완은 사용자가 승인했고 현재 GCAF v4·CR1 v3으로 반영했다. 각각 가상 고객 3종 렌더·운영자 시각 검토와 기존 approvePackDraft를 거쳤다. GCAF v1~v3·CR1 v1~v2 원문/승인·장면·고정 10쪽 PDF를 보존했다. 전체 회귀 535/535·fail/cancel/skip/todo 0이며 실제 Hermes 마지막 제한 실행과 최종 증거 감사는 [v0.8 정본](PLAN_v0.8_cal-mcp.md)을 따른다. get_master는 기존 feature evidence/screens/limits 및 pilot agreement/report를 읽기 전용으로 제공한다. 새 도구·발송 권한·마스터 수정 권한은 추가하지 않았다. 과거 '새 카드 승인 대기'는 이력이며 현재 사람에게 같은 승인을 다시 요구하지 않는다. 전체 완료와는 별개다.
+
+현재 인계(2026-10-01): 전체 미완료. 배포 입력의 공통 read-only 검증·캠페인 pin doctor를 구현했고 cached deploy·rollback·recovery가 ledger 기록/인계 전에 잘못된 후보를 거부한다. 독립 검토 HIGH를 RED 재현 후 수정해 관련 27건 통과, code-reviewer APPROVE·architect WATCH(단일 호스트 준비 잠금)로 이번 변경의 합성 판정은 COMMENT다. guard 변경본의 전체 532/532·browser 22/22·fail/skip 0, source 253개·보호 입력 73개 변경 0·bundle 현재 소스 일치를 20261001-release-inputs/progress-report.json에 기록했다. 실제 stdio는 fixture-Q2xjLt, 초기 확인은 fixture-cBUrQK다. 최신 kit-YWAgtq는 필수 5종·R6 포함 506개 파일과 미추적 17개, 깨끗한 npm ci/build/stdio·tar 추출 SHA를 입증한 로컬 kit다. 정식 Git 릴리스·실제 Mac 배포로 취급하지 않는다. 모든 관련 프로세스·DB는 종료했고 새 모델 호출·외부 발송은 없었다. GCAF·CR1 새 버전 보완 결정과 실제 Hermes 전체 준비·최종 인수는 아직 남았다. 아래 2026-09-30 기록은 해당 소스·실행 당시 이력이다.
+
+현재 인계(2026-09-30): Gate 6 완료, 전체 529/529·browser 22/22·fail/skip 0이다. 실제 stdio 최신 근거는 fixture-jL7Vpk, 초기 확인은 fixture-P335p8이다. 실제 Hermes GCAF(20260930_214143_ee92af)·CR1(20260930_215919_52c7e2)이 각각 실제 하위 검토 3개와 native PNG 6장을 수행했지만 고정 콘텐츠 품질 때문에 review held로 종료했다. GCAF는 5쪽 대안 비교, CR1은 대안 설명과 1·3·4쪽 인건비 문구/화면 불일치다. 실제 pack/outbox 0·worker dispatch 0이며 outreach/mark_ready 성공은 미완료다. 두 카드의 새 승인 버전 보완 여부를 사용자에게 요청했다. 기존 승인 원본 73개는 그대로이며 모든 모델·MCP·시험 프로세스와 DB는 종료했다. 원래 CAL·delegation·다른 설정·auth 바이트도 보존됐다.
+
+다음 작업은 사용자 카드 보완 결정과 연결한 새 버전 검증, 실제 두 사례의 준비 완료·모의 접수, 최소 배포 입력·최종 요구사항 감사다. Gate 7 전체를 체크하지 않는다. runtime/cal-mcp-v0.8/20260930-gate6/progress-report.json 및 각 fixture-uzTWOM·fixture-ljqVSK의 hermes-native-proof.json·hermes-database-proof.json에 현 소스와 실제 상태를 남겼다. 계획의 현재 실행 기록과 Windows 런북을 먼저 읽는다. 아래 실행 중 문단은 이력이다.
+
+최신 구현 재개(2026-09-30): 사용자가 상세 계획대로 진행하도록 지시했다. 발송 정책·최종 gate·중복 수신·KST·공유 오류 반례를 보완했고 관련 134건 및 팩/MCP/공통 자료 23건이 통과했다. 실제 GCAF·CR1의 초기 확인 시험도 통과했다(runtime/cal-mcp-v0.8/fixture-epX4Wa/calibration-proof.json). 전체 회귀를 다시 실행하고 Gate 6를 판정한 뒤 실제 Hermes로 진행한다. 다음 GCAF 입력은 fixture-uzTWOM이며 research 대기까지 준비했다. 아래 계획 우선·구현 미재개 문장은 이전 요청의 이력이다.
+
+최신 요청 반영(2026-09-30): 사용자가 구현에 앞서 설계 기반 계획을 아주 상세하게 정리하도록 요청했다. 현재 작업은 계획 정리이며 코드·시험·모델·전송·배포를 재개하지 않는다. [v0.8 정본](PLAN_v0.8_cal-mcp.md) 20~28장에 현재 기준, 설계별 작업 11개, 업체 입출력·오류, Gate 6 정책 검사 18개, 실제 Hermes native 검토·상한, 배포 파일·요구사항 추적과 복구를 추가했다. 기존 0~5단계 완료·6단계 일부 구현 기록은 보존했고 완료 체크를 늘리지 않았다. 아래 '다음 작업'은 구현을 재개할 때의 순서다.
+
+이전 구현 지시와 실행 기록(2026-09-30): 상세 계획을 기반으로 전체 구현하라는 사용자 goal에 따라 작업했다. [v0.8 상세 구현 계획](PLAN_v0.8_cal-mcp.md)이 실행 정본이다. 0~5단계는 구현·검증했고, 6단계 안전 감사가 남아 있다. 실제 stdio 7곳·모의 접수·HTTP·28개 browser 검사와 프로세스·단계 복구를 통과했다. 단계 0~8은 Windows 개발 목표이며 9단계 Mac·실제 운영은 별도 조건과 승인이 필요하다. 아래 이전 계획 수립·진단 당시 문단은 이력이다.
+
+현 구현: 공통 CARD_ID, 같은 booklet service의 승인/캠페인/릴리스 교집합, frozen card_ref 개선 제안·중복·한도·과거 조회, frozen product 기반 used/planned 지표를 연결했다. 새 입력 지문은 pack projection·카드 원문·승인·scene SHA를 포함한다. 같은 snapshot으로 조립하고 장면은 검증한 바이트로 렌더 포트에 넘긴다. 불완전한 old6p·pin 누락·schema·다른 material은 claim 전 거부하며, scope·장시간 render fence·공통 오류 hold를 검사했다.
+
+최신 검증: 전체 490/490·실패·skip 0, 실제 stdio 7곳과 역할별 렌더·mock 접수·reply stop·28개 browser 검사 통과다. runtime/cal-mcp-v0.8/fixture-Tc5lCV/에 stdio-report.json·trace·DB·자료가 있다. 별도 q8PYvg process-recovery 및 nYrVyv·St18Fc·SrfLC8·P1OnH7 stage-recovery가 render 종료와 classify·write·review·outreach 재점유를 입증한다. 서로 중복되는 단위 묶음은 합산하지 않는다. 승인 보호 파일 73개의 SHA는 동일하다.
+
+다음 작업: 6.20~21 발송 안전 감사와 Gate 6를 마치고 실제 Windows Hermes GCAF·CR1으로 진행한다. 공유 factory·explicit config/release/accounts·typed profile·지문·자료 pin은 구현됐다. CR1의 business_hours→opening_hours 근거 연결도 실제 경로로 검증했다. 6p feedback과 batch는 legacy 자료 실험을 적용하지 않으며 기존 규칙은 유지한다. 6단계 변경 뒤 최종 stdio/browser 회귀를 다시 실행해야 한다. 모델 호출·외부 메일·Mac 배포·운영 DB 수정은 이번 실행에서 하지 않았다.
+
+Hermes 주의: 기존 CLI는 HERMES_HOME=C:/Users/aquap/hermes-cal 및 HERMES_RUNTIME_DIR=같은 홈의 tools를 설정해야 관리 환경이 로드된다. 이를 생략한 help는 ruamel 누락으로 실패했으나 올바른 환경의 help는 정상이다. 실제 모델은 기존 openai-codex/gpt-6-sol, auth 파일 존재만 관찰했고 키·토큰을 출력하지 않았다. cal 블록은 여전히 이전 runtime/hermes-local에 연결돼 있어 새 isolated fixture로 연결해야 한다. 인증·모델·기존 예약을 변경하거나 재로그인하지 않는다.
+
+현재 설계 기준(2026-09-30): 진단을 반영한 [Hermes Agent와 CAL MCP 전체 설계 v0.8](../system-design-v0.8.md)을 먼저 읽는다. 주 목적은 Agent가 MCP로 고객 작업을 수행하는 서버이며, 자료·미리보기는 그 산출물이다. 아래 로컬 6개 업종 통과는 fixture 앱 경로다. 실제 시험용 stdio MCP는 도구 22개 조회와 research 처리권 발급 뒤 `get_account`가 `MASTER_CHANGED`로 실패한다. 새 카드 조회·개선 제안 ID·팩 동결 검사·기능 집계의 진단 5건도 미수정이다. 전체 회귀 455건 통과가 최신 Hermes 종단 합격을 뜻하지 않는다.
+
+다음 구현은 v0.8의 17장 원칙을 상세화한 PLAN_v0.8_cal-mcp.md의 단계·gate를 따른다. 기존 원고·디자인·회귀 결과는 보존하고, 진단 반례와 일치하는 MCP 시험 구성부터 연결한다. 문서 작성은 완료했지만 이번 요청에서 런타임 수정·새 모델 호출·외부 발송은 하지 않았다. 오래된 인계 당시 상태와 이전 탐색 문단은 현재 구현 판정으로 사용하지 않는다.
+
+최신 추가 작업(2026-09-30): 사용자 요청에 따라 확정된 고정 제품 브로슈어 v2.0(A4 세로 10쪽)을 Coldcall 메일 루프에 연결했다. 첫 메일에는 업종별 맞춤 카탈로그 PNG 6장과 공통 제품 PDF 링크가 들어가며, 후속 메일은 이미지를 반복하지 않고 두 자료 링크를 유지한다. 제품 자료는 고객별로 변경하지 않고 버전·SHA를 캠페인에 고정한다. 소스·렌더러·PDF·캐시 불일치를 거부하며 기존 준비 검사·발송 경계·회신 중지 규칙은 유지한다. [2종 자료 메일 런북](../runbooks/coldcall-two-materials.md)에 설정과 재현 절차가 있다.
+
+최신 검증(2026-09-30): `npm run coldcall:preview`에서 카페·소매·피트니스·뷰티·교육·세탁 6개 합성 업체가 실제 렌더링·검토·게시 뒤 모의 발송 접수까지 완료됐다. 회신 후 후속 중지·중복 회신과 PC 1440px·모바일 390px의 메일·자료·목록 26개 검사를 통과했다. 결과는 `output/coldcall-preview/index.html`과 `report.json`이다. Node 24.21.0의 문법 237개·JSON 11개·전체 회귀 455건과 기존 책자·MCP·자료 링크·소매 재사용 브라우저 9건도 통과했다. 외부 발송, Mac mini 배포, 운영 발신 정보 설정은 수행하지 않았다. 아래의 '새 디자인 미확정'과 '10쪽 전체 적용 별도' 문단은 이전 탐색 이력이며 현재 제품 틀은 [브로슈어 명세](../product-detail/product-brochure-spec.md)를 따른다.
+
+이번 연결에서 승인된 팩과 마스터 분류·릴리스 목록의 불일치를 수정했다. 일반 6쪽 카드가 지정한 관점·세부 업종만 처리하며 전문 서비스 GPRO와 미승인 카드는 계속 보류한다. 기존 `booklet-v1`은 유지한다. 새 캠페인 샘플은 `booklet-6p`·Hermes MCP·고정 브로슈어 버전과 PDF SHA를 선언하지만 비활성·dry-run·발신 정보 공란인 예제이므로 실제 운영 설정으로 사용하지 않는다.
 
 새로운 관점 D/E/F(2026-09-28): 사용자가 이전 안으로 판단하기 어려워 전혀 다른 VIEW를 요청했다. 운영의 하루·운영의 지도·도입 전 대화를 각 3쪽으로 제작했고, `output/pdf/product-marketing-perspectives/`에 3종 PDF·비교 9쪽·열람을 저장했다. 기존 캐릭터와 기능 근거는 유지하고 원고·서사·이미지 표현을 새로 구성했다. 지도 일러스트 1개는 내장 이미지 생성으로 만들어 원본·프롬프트·해시를 기록했다. 관련 시험 22/22, 독립 시각·주장 검토 GO다. [새 관점 QA](../product-detail/marketing-perspectives-qa.md)를 따른다. 선택과 최종 10쪽 적용은 아직 별도다.
 

@@ -1,6 +1,14 @@
 # 마이파이소 제품 자료: 마케팅 디자인 방향 탐색
 
-작성일: 2026-09-28 · 버전: 0.5 · 상태: A/B/C에 이어 새로운 관점 D/E/F 비교 시안 완료, 최종 10쪽 적용 전
+작성일: 2026-09-28 · 갱신일: 2026-09-30 · 버전: 0.8 · 상태: Deline 참조의 세로형 10쪽 개편·검증 완료
+
+세로형 개편(2026-09-30): 사용자가 [Deline Design one-pagers](https://www.delinedesign.com/work/saas-startup-one-pagers)의 설명 구조와 디자인 형태를 요청했다. 실제 웹 사례를 확인하고 가치 제목 → 색면의 업무 도식 → 구체적 기능 패널 → 운영 가치의 흐름으로 10쪽 전체를 A4 세로형으로 재편집했다. 원고 v2.0은 업무별 지원 기능을 보강하고 개발 상태·제품 화면은 넣지 않는다. 결과는 `output/pdf/product-brochure/`이며 이전 가로형 PDF는 `product-brochure-landscape-v1.pdf`에 보존했다. [개편 명세](../product-detail/product-brochure-spec.md)와 [최신 검증](../product-detail/product-brochure-qa.md)에 수리·검토 결과를 기록했다.
+
+10쪽 제작(2026-09-29): 사용자가 선별 방향의 제작을 승인하고 **개발 여부·개발 현황은 브로슈어에서 언급하지 말 것**을 지정했다. 이번 고객용 판본에는 개발 상태표·로드맵·내부 기능 ID를 넣지 않는다. 아래 과거 라운드의 상태 표시 규칙보다 이 최신 지시를 우선한다. 기능 근거와 제한은 내부 제작 명세에서 관리하고, 고객용 문구는 실제 지원 역할과 사람의 결정 범위를 설명한다. 원고는 `fixtures/booklet/product-brochure/content.json`, 결과는 `output/pdf/product-brochure/`이며 기존 결과물은 변경하지 않는다. [제작 명세](../product-detail/product-brochure-spec.md)와 [검증 기록](../product-detail/product-brochure-qa.md)을 따른다.
+
+완료 확인: 10쪽 A4 가로 PDF·페이지 PNG·HTML 열람을 출력했다. 관련 Node 테스트 20개, PDF 본문 보존·한글 검색, 1440px·390px 열람, 전체 쪽 시각 검사와 검토 후 수리를 완료했다. 외부 발송은 수행하지 않았다.
+
+외부 레퍼런스 재선별(2026-09-29): 사용자의 검색 요청으로 공개 소프트웨어 자료 11개 PDF의 대표 페이지를 시각 확인했다. 제품 브로슈어와 데이터시트·교육 가이드를 구분하고, Zoho One의 전체 서사·Salesforce의 가치 중심 페이지 위계·YOOBIC의 필요와 기능 연결 방식을 주참조로 추천한다. 마이파이소의 기존 색·R6·화면 제외·공통 독자 조건은 유지한다. [조사와 선별 근거, 10쪽 구성 제안](../product-detail/brochure-reference-selection-2026-09-29.md)에 기록했으며 새 시안은 아직 제작하지 않았다. 아래 기존 라운드의 기록과 결과물은 보존한다.
 
 새 관점 라운드(2026-09-28): 사용자는 이전 안으로 아직 판단하기 어려워 '아예 색다른 VIEW'를 요청했다. 단순 배치 비교에서 시간·공간·질문이라는 서사 관점으로 바꾸어 D 운영의 하루·E 운영의 지도·F 도입 전 대화를 각 3쪽으로 제작했다. 이번 원고는 같은 기능 근거로 새로 작성했으며, UI 없는 운영 사진·새 개념 지도·인쇄 문답을 각각 활용한다. `output/pdf/product-marketing-perspectives/`에 PDF 3종·비교 9쪽·열람을 제공한다. [새 관점 명세](../product-detail/marketing-perspectives-spec.md)와 [검증 기록](../product-detail/marketing-perspectives-qa.md)을 따른다. 기존 모든 안은 보존한다.
 

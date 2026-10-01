@@ -1,0 +1,35 @@
+{
+  "card_id": "CR1",
+  "base_version": 2,
+  "base_sha256": "e8f15c4ae6bfe70a8fd4437c7272ef698be7ae388ca408bb821d051d637e2bba",
+  "authorization": "2026-10-01 사용자 CR1 새 버전 보완 승인 범위에서 실제 검토의 조건부 불편·운영 관찰 근거·설치와 보관 설명을 보완한다. 기존 역할·기능·슬롯을 유지하고 공통 observed_note만 선택 필드로 추가한다. v1·v2 원본과 장면·고정 제품 자료는 보존한다.",
+  "updates": [
+    {
+      "path": ["slots", "observed_note"],
+      "operation": "add",
+      "value": { "label": "근무 기록 운영 상황", "needs_text": true }
+    },
+    {
+      "path": ["ir", "pages", 1, "headline"],
+      "value": ["교대 변경을 종이 근무표에 옮기다 보면", "변경·정정 기록을 다시 확인할 수 있습니다."]
+    },
+    {
+      "path": ["ir", "pages", 1, "observed"],
+      "value": {
+        "$if": "$observed_note",
+        "$then": { "text": "{=slots.observed_note.text}", "evidence_ids": "{=slots.observed_note.fact_ids}" },
+        "$else": {
+          "$if": "$opening_hours",
+          "$then": { "text": "{=slots.opening_hours.text}", "evidence_ids": "{=slots.opening_hours.fact_ids}" }
+        }
+      }
+    },
+    {
+      "path": ["ir", "pages", 4, "qa", 1],
+      "value": {
+        "q": "근무자 이용과 자료 보관은요?",
+        "a": "앱 설치 없이 초대 링크로 브라우저에 접속합니다. 근무표·출근 기록만 입력하고, 보관 위치·삭제 절차는 파일럿 합의서에 정합니다."
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { composeBookletIr } from '../packages/booklet/compose.mjs';
 import { createBookletFormatHandlers } from '../packages/prep/booklet-formats.mjs';
 import { master } from './helpers/booklet-fixture.mjs';
+import { masterRelease } from '../packages/master/release.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const samples = JSON.parse(await fs.readFile(path.join(root, 'fixtures/booklet/samples.json'), 'utf8'));
@@ -39,9 +40,24 @@ for (const entry of cases) {
     const numbers = handler.emailNumbers({ version: { ir: entry.ir, profile: { values: {} } }, member: { research: { facts: [] } }, content: master, config });
     assert.ok(numbers instanceof Set);
     const fields = handler.manifestFields({ plan: { supporting_card_ids: sample.supporting }, ir: entry.ir });
-    assert.deepEqual(Object.keys(fields).sort(), ['planned_feature_ids', 'supporting_card_ids']);
+    assert.deepEqual(Object.keys(fields).sort(), (entry.format === 'booklet-6p' ? ['features_used', 'planned_feature_ids', 'supporting_card_ids'] : ['planned_feature_ids', 'supporting_card_ids']));
     assert.deepEqual(fields.supporting_card_ids, entry.expectedSupporting);
-    const files = [...Array.from({ length: 6 }, () => ({ kind: 'booklet_page' })), { kind: 'booklet_pdf' }];
-    assert.equal(handler.validateReady({ latest: { checks: { ok: true }, ir: entry.ir }, files, member: {}, config }), undefined);
+    const files = [...Array.from({ length: 6 }, (_, i) => ({ name: `page-0${i + 1}.png`, kind: 'booklet_page', mime: 'image/png' })), { kind: 'booklet_pdf', name: 'booklet.pdf', mime: 'application/pdf' }];
+    const input = { latest: { checks: { ok: true }, render: { pdf_pages: 6 }, ir: entry.ir }, files, member: {}, config };
+    assert.equal(handler.validateReady(input), undefined);
+    if (entry.format === 'booklet-6p') {
+      for (const bad of [files.toReversed(), files.map((file, i) => i ? file : { ...file, mime: 'image/jpeg' }), files.map((file, i) => i ? file : { ...file, name: 'page-02.png' })]) assert.throws(() => handler.validateReady({ ...input, files: bad }), { code: 'ARTIFACT_INVALID' });
+    }
   });
 }
+
+test('T07/T08: six-page used features are separate from frozen planned features', () => {
+  const product = masterRelease(master);
+  const used = ['F01', 'F02', 'TSK', 'ONB'];
+  const fields = handlers['booklet-6p'].manifestFields({ ir: { features_used: used }, product });
+  assert.deepEqual(fields.features_used, used);
+  assert.deepEqual(fields.planned_feature_ids, []);
+  const planned = product.features.find(feature => feature.status === 'planned');
+  assert.ok(planned);
+  assert.deepEqual(handlers['booklet-6p'].manifestFields({ ir: { features_used: [...used, planned.id] }, product }).planned_feature_ids, [planned.id]);
+});

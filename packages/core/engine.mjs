@@ -33,7 +33,7 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
  const monthly=createMonthlyResearch({db,config,release,agents,env,clock});
  // Work contract 3: the worker runs Hermes stages itself only with the fixture executor.
  let prepService=null;
- const prep=()=>prepService??=createPrepService({db,dataDir,env,clock:now,executor:'worker',master,masterDirectory:config.master?.directory,limit:browser,...(bookletRenderer?{renderer:bookletRenderer}:{}),...(catalogueRenderer?{catalogueRenderer}:{}),...(orchard?{orchard}:{})});
+ const prep=()=>prepService??=createPrepService({db,dataDir,env,clock:now,executor:'worker',master,masterDirectory:config.master?.directory,campaignId:config.campaign_id,mode:config.mode,proposalFormat:config.releases.proposal_format,limit:browser,...(bookletRenderer?{renderer:bookletRenderer}:{}),...(catalogueRenderer?{catalogueRenderer}:{}),...(orchard?{orchard}:{})});
  async function initialize(){
   await fs.mkdir(dataDir,{recursive:true});
   if(release)await registerRelease(db,release);
@@ -369,6 +369,11 @@ export function createService({db,config,release,accounts=[],dataDir,store,provi
  }
  async function feedback({command}={}){
   workAllowed();
+  if(config.releases.proposal_format==='booklet-6p'){
+   const metrics=await campaignMetrics(db,{campaignId:config.campaign_id,now:now()});
+   const open=Number((await db.query("SELECT count(*)::integer n FROM improvement_proposals WHERE campaign_id=$1 AND status='open'",[config.campaign_id])).rows[0].n);
+   return {format:'booklet-6p',decision:'approval_inbox_only',automatic_material_changes:false,metrics,open_proposals:open,decisions:[],evaluated:[]};
+  }
   const decisions=[];
   for(const industryId of config.audience.industry_ids){
    let proposal;

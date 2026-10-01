@@ -37,7 +37,7 @@
   },
   "releases": {
     "proposal_harness_enabled": false,
-    "proposal_format": "category-v1",
+    "proposal_format": "booklet-6p",
     "product_release_id": null,
     "industry_pack_release_ids": {},
     "industry_pack_files": [],
@@ -55,6 +55,16 @@
     "demo_mode": "versioned_template_with_synthetic_data",
     "free_form_product_claims": false
   },
+  "booklet": {
+    "product_brochure_version": "2.0",
+    "product_brochure_sha256": "a8d616dd11bd2125a84582ca46af2ddef429cecec22ebb240f4dd1a01ef3866a",
+    "sender": { "company": "", "contact": "" },
+    "approved_cards": {
+      "cafe_restaurant": ["GCAF"], "retail": ["GRET", "CR1"],
+      "fitness": ["GFIT"], "beauty_wellness": ["GBEA"],
+      "education": ["GEDU"], "home_services": ["GHOM"]
+    }
+  },
   "models": {
     "primary_generation_model": null,
     "primary_generation_provider": null,
@@ -69,6 +79,7 @@
   },
   "agents": {
     "enabled": true,
+    "executor": "hermes_mcp",
     "workflow_version": "smb-acquisition-v1",
     "roles": {
       "research": {}, "strategy": {}, "proposal": {},

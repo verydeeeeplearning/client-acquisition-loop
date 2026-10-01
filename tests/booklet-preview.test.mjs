@@ -70,12 +70,12 @@ test('listPacks returns every industry pack with its cards and approval states',
   const result = await listPacks({ packs });
   assert.deepEqual(result.packs.map(pack => [pack.industry_id, pack.label, pack.cards.map(card => `${card.id}:${card.status}:${card.version}`)]), [
     ['beauty_wellness', '뷰티·웰니스', ['GBEA:approved:1']],
-    ['cafe_restaurant', '카페·음식점', ['B3:draft:1', 'GCAF:approved:1']],
+    ['cafe_restaurant', '카페·음식점', ['B3:draft:1', 'GCAF:approved:4']],
     ['education', '교육', ['EB1:draft:1', 'GEDU:approved:1']],
     ['fitness', '피트니스', ['GFIT:approved:1']],
     ['home_services', '생활 서비스', ['GHOM:approved:1']],
     ['professional_services', '전문 서비스', ['GPRO:draft:1']],
-    ['retail', '소매', ['CR1:approved:1', 'GRET:approved:1']],
+    ['retail', '소매', ['CR1:approved:3', 'GRET:approved:1']],
   ]);
 });
 

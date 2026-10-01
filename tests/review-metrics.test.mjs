@@ -107,3 +107,15 @@ test('metrics count sends, demo visits, replies and pilots by card, segment and 
   const status = await ctx.service.command('metrics');
   assert.deepEqual(status.by_card, metrics.by_card);
 });
+
+test('T09: historical six-page planned misclassification is filtered through the frozen product', async t => {
+  const ctx = await seedBooklet(t, { executor: 'fixture' });
+  await ctx.service.drain({ send: false });
+  const pack = (await rows(ctx.db, 'SELECT id,manifest FROM packs'))[0];
+  const original = { ...pack.manifest, format: 'booklet-6p', features_used: ['F01', 'N09'], planned_feature_ids: ['F01', 'N09', 'UNKNOWN'] };
+  await ctx.db.query('UPDATE packs SET manifest=$2 WHERE id=$1', [pack.id, original]);
+  await ctx.db.query("UPDATE outbound_messages SET status='accepted',accepted_at=$1", [now]);
+  const metrics = await ctx.service.metrics();
+  assert.deepEqual(metrics.planned_features.map(feature => feature.feature_id), ['N09']);
+  assert.deepEqual((await rows(ctx.db, 'SELECT manifest FROM packs WHERE id=$1', [pack.id]))[0].manifest, original, 'published history is not rewritten');
+});

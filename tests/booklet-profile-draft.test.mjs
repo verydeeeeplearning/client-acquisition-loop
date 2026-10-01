@@ -16,6 +16,19 @@ const facts = [
 const ports = given => ({ packs: { loadCard: async () => ({ pack: { industry_id: 'education' }, card: given ?? card }) } });
 const input = () => ({ account, segment, facts, plan: { hero_card_id: 'EB1', slots: [] } });
 
+test('declared factual slots retain current evidence and leave conflicting hours for review', async () => {
+  const given = { ...input(), facts: [...facts,
+    { id: 'F10', kind: 'business_hours', value: '오전 6시부터 밤 12시까지', text: '가상 매장은 오전 6시부터 밤 12시까지 운영합니다.', as_of_date: '2026-09-29' },
+    { id: 'F11', kind: 'business_hours', value: '오전 9시부터 오후 6시까지', text: '이전 운영시간입니다.', as_of_date: '2026-09-01' }] };
+  const withHours = { ...card, slots: { ...card.slots, opening_hours: { label: '영업시간', needs_text: true } } };
+  const current = await draftProfile(given, ports(withHours));
+  assert.deepEqual(current.profile.values.opening_hours, { value: given.facts.at(-2).value, text: given.facts.at(-2).text, fact_ids: ['F10'] });
+  given.facts.push({ id: 'F12', kind: 'business_hours', value: '24시간', text: '상충하는 운영시간입니다.', as_of_date: '2026-09-29' });
+  const ambiguous = await draftProfile(given, ports(withHours));
+  assert.equal(ambiguous.profile.values.opening_hours, undefined);
+  assert.deepEqual(ambiguous.missing.find(item => item.slot === 'opening_hours').candidate_fact_ids, ['F10', 'F11', 'F12']);
+});
+
 test('drafts a profile from recorded facts and lists missing card slots with evidence candidates', async () => {
   const result = await draftProfile(input(), ports());
   assert.equal(result.profile.schema, 'cal-booklet-profile/v0.1');

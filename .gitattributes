@@ -10,3 +10,9 @@
 
 # Preserve the supplied evidence snapshot byte for byte.
 references/** -text -eol
+
+# Preserve byte-pinned product brochure inputs across Git checkouts.
+fixtures/booklet/product-brochure/content.json -text -eol
+packages/booklet/product-brochure/html.mjs -text -eol
+output/pdf/product-brochure/manifest.json -text -eol
+output/pdf/product-brochure/pdf-check.json -text -eol whitespace=cr-at-eol

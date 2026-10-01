@@ -26,12 +26,13 @@ export async function createCalMcpServer({ db, config, dataDir, env = {}, clock 
   validateConfig(config);
   requireValue(config.mode === 'fixture' || (env.CAL_DEPLOYMENT_ROLE === 'mac_mini_production_worker' && config.enabled === true), 'Outside fixture mode the MCP server needs the Mac production role and an enabled campaign', 'WORKER_ROLE_REQUIRED');
   const accounts = BOOKLET_FORMATS.includes(config.releases?.proposal_format);
+  const packService = booklet ?? createBookletService({ dataDir, env, clock });
   const tools = [];
   if (accounts) {
-    const prep = createPrepService({ db, dataDir, env, clock, masterDirectory: config.master?.directory, campaignId: config.campaign_id, mode: config.mode, ...prepOptions });
+    const prep = createPrepService({ db, dataDir, env, clock, sixPage: packService, masterDirectory: config.master?.directory, campaignId: config.campaign_id, mode: config.mode, proposalFormat: config.releases.proposal_format, ...prepOptions });
     const master = await prep.master();
     tools.push(...createCalTools({ db, config, prep, master, clock }));
   }
-  tools.push(...createPackTools({ booklet: booklet ?? createBookletService({ dataDir, env, clock }) }));
+  tools.push(...createPackTools({ booklet: packService }));
   return createMcpServer({ name: 'client-acquisition-loop', version: pkg.version, instructions: instructions(accounts), tools, log });
 }
