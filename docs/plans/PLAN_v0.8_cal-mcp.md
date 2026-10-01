@@ -1270,7 +1270,7 @@ CR1 실제 검증 종료: 세션 20260930_215919_52c7e2는 사실 6건·convenie
 - [x] 처음 깨끗한 설치에서 기존 Playwright CLI의 비공개 subpath 문제가 재현돼 scripts/setup-browser.mjs를 exported package.json의 bin.playwright로 수정했다. 실패 로그는 보존했고 수정 후 새 설치를 재검증했다. 전체 회귀 540/540·browser 22/22·fail/cancel/skip/todo 0, 마지막 output 경로 guard는 추가 targeted 재검증했다. 이 수치들은 native Hermes gate 합격이 아니다.
 - [x] 독립 code-reviewer APPROVE·architect CLEAR는 이번 fixture MCP 패키징 범위에 한한다. 실제 Windows Node24에서 검증했으며 Mac/Linux 물리 호스트·실제 Orchard/메일·운영 인수는 별도다.
 - [x] 원격 게시 승인: 2026-10-01 사용자가 push를 요청했다. 검증된 패키지 입력을 claude/cal-booklet-mcp 브랜치에 게시하며 master 병합·운영 배포·실제 발송은 하지 않는다. Git의 줄바꿈 변환으로 고정 브로슈어 검증 입력이 바뀌지 않도록 원본 바이트를 보존한다.
-- [ ] 원격 commit/push 완료: 게시 후 원격 SHA와 새 checkout의 설치·MCP 연결 결과를 대조해 기록한다.
+- [x] 원격 commit/push 완료: 구현 커밋 770e2854ce08d5a64b5ffbc08c4bd6f1f60fdb71을 origin/claude/cal-booklet-mcp에 게시했다. 원격 ref와 GitHub의 새 shallow clone HEAD가 일치하고, Node 24.21.0/npm 11.19.0의 npm ci·새 Chromium 설치·mcp:setup·22종 도구·다른 cwd의 연결·7개 업종 42쪽 PNG/7개 PDF·관련 검사 13/13이 통과했다. 원격 source 599개를 대조했고 일반 텍스트 19개만 Git의 LF 정규화 차이가 있으며 고정 브로슈어·승인 master 바이트는 같다. 근거: runtime/mcp-packaging/remote-pull-proof.json, remote-clone/setup/tests.log. DB·인증·모델 로그·대형 미리보기는 게시하지 않았다. master 병합·Mac 배포·실제 모델/발송과 native Gate7 완료는 별도다.
 
 게시 전 파일 감사에서 docs 아래의 Git-ignored .omc 상태 8개가 기존 로컬 source archive에 포함된 것을 발견했다. 해당 archive는 원격에 게시하지 않았으며 새 패키지는 .omc/.omx를 모든 하위 폴더에서 제외한다. 회귀 검사는 실제 중첩 상태 파일을 생성해 압축에 없음을 확인한다. 앞의 607개 로컬 archive 검증은 이 수정 이전의 역사적 근거이며, 게시 대상 패키지와 새 Git checkout은 별도로 검증한다.
 
